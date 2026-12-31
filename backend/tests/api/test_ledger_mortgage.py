@@ -192,4 +192,73 @@ def test_what_cannot_be_sold_is_refused(client: TestClient, account: int) -> Non
 def test_no_claude_tool_reads_it() -> None:
     source = inspect.getsource(catalog)
     assert "repay-mortgage" not in source
+    assert "mortgage-history" not in source
     assert "planner/mortgage" not in source
+
+
+def test_the_tracks_are_compared_on_the_holding(client: TestClient, account: int) -> None:
+    """The picked track's row is its option; one whose fee the holding cannot pay has no bar."""
+    linked = {"amount": 333_000, "months": 288, "rate_pct": 3.2, "linked": True}
+    got = run(client, account, tracks=[*MORTGAGE["tracks"], linked])
+    for way, option in zip(got["tracks"][0]["ways"], got["options"], strict=True):
+        assert way["bars"][1] == option["bar"]["nominal_pct"]
+        assert way["fee"] == option["fee"]["total"]
+    assert all(way["bars"][1] is not None for way in got["tracks"][1]["ways"])
+    # All of the holding leaves 30 above the repayment: no fee on the linked track, 60 on prime.
+    tried = {"account_id": account, "symbol": "AAA", "price": 200, "units": 2000}
+    net = client.post("/api/ledger/sale", json=tried).json()["now"]["net"]
+    prime = {"amount": 400_000, "months": 288, "kind": "prime", "rate_pct": -0.5}
+    tracks = [{**linked, "amount": 400_000}, prime]
+    first, second = run(client, account, tracks=tracks, amount=net - 30)["tracks"]
+    assert all(way["bars"][1] is not None for way in first["ways"])
+    assert [way["bars"] for way in second["ways"]] == [[None] * 3] * 2
+    assert [way["fee"] for way in second["ways"]] == [60, 60]
+
+
+def swept(client: TestClient, **changes: Any) -> dict[str, Any]:
+    job = post(client, "ledger/mortgage-history/job", **changes)
+    assert job.status_code == 200, job.text
+    ident = job.json()["id"]
+    while client.get(f"/api/planner/jobs/{ident}").json()["state"] == "running":
+        pass
+    done = client.get(f"/api/ledger/mortgage-history/jobs/{ident}")
+    assert done.status_code == 200, done.text
+    return done.json()
+
+
+def test_the_sweep_of_todays_portfolio(client: TestClient, account: int) -> None:
+    """One dollar share held: the sweep of the Market tab's mix of it, but for the tax, whose index
+    is the CPI and not the dollar, and the dividends."""
+    for day, symbol, units in (("2026-01-05", "AAPL", 100), ("2026-01-05", "ZZZ", 10)):
+        add(client, account, day, kind="deposit", currency="USD", amount=20_000)
+        buy = {"kind": "buy", "currency": "USD", "symbol": symbol, "units": units, "price": 100}
+        add(client, account, day, **buy)
+    loan = {"tracks": [{"amount": 333_000, "months": 108, "rate_pct": 4.8}]}
+    got = swept(client, **loan)
+    assert got["own"] == 60
+    assert [s["months"] for s in got["sweeps"]] == [60, 120, 180, 240]
+    assert [(m["symbol"], m["weight_pct"]) for m in got["mix"]] == [("AAPL", 100)]
+    assert got["mix"][0]["parts"][0]["symbol"] == "AAPL"
+    said = " ".join(got["warnings"])
+    assert "AAA: No daily prices" in said
+    assert "ZZZ: No daily prices" in said
+    assert "chosen knowing how they did" in said
+    windows = got["sweeps"][0]["windows"]
+    assert windows[0]["start"] >= got["since"]
+    mix = {"assets": [{"symbol": "AAPL"}], "taxes": {"dividend_pct": 0}}
+    same = post(client, "planner/mortgage/history", **loan, tax_pct=0, market=mix).json()
+    free = swept(client, **loan, tax_pct=0)
+    by_day = {w["start"]: w["ways"] for w in same["sweeps"][0]["windows"]}
+    shared = [w for w in free["sweeps"][0]["windows"] if w["start"] in by_day]
+    assert len(shared) > 50
+    for w in shared:
+        for mine, theirs in zip(w["ways"], by_day[w["start"]], strict=True):
+            assert mine["fee"] == theirs["fee"]
+            assert mine["earned_pct"] == pytest.approx(theirs["earned_pct"], abs=0.2)
+
+
+def test_a_portfolio_with_no_prices_has_no_sweep(client: TestClient, account: int) -> None:
+    assert account
+    got = post(client, "ledger/mortgage-history/job")
+    assert got.status_code == 422
+    assert got.json()["detail"] == "No security of today's portfolio has daily prices"

@@ -6732,6 +6732,133 @@
         }
       }
     },
+    "/api/planner/mortgage/history": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage History",
+        "description": "The repayment against the Market tab's mix, from every start.",
+        "operationId": "mortgage_history_api_planner_mortgage_history_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MortgageHistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgageHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/mortgage/history/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage History Job",
+        "description": "The same in the background (``/planner/jobs``).",
+        "operationId": "mortgage_history_job_api_planner_mortgage_history_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MortgageHistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/mortgage/history/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage History Result",
+        "description": "A background sweep's result, or its error as the endpoint would give it.",
+        "operationId": "mortgage_history_result_api_planner_mortgage_history_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgageHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/constant": {
       "post": {
         "tags": [
@@ -10778,7 +10905,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SweepRequest"
+                "$ref": "#/components/schemas/app__api__evaluate__SweepRequest"
               }
             }
           },
@@ -16017,6 +16144,91 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HoldingMortgageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/mortgage-history/job": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Mortgage History Job",
+        "description": "The repayment against today's portfolio, from every start since 2000, in the background\n(``/planner/jobs``). Nothing is written.",
+        "operationId": "mortgage_history_job_api_ledger_mortgage_history_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__mortgage_history__SweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/mortgage-history/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Mortgage History Result",
+        "description": "A background sweep's result, or its error.",
+        "operationId": "mortgage_history_result_api_ledger_mortgage_history_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioMortgageHistory"
                 }
               }
             }
@@ -44659,6 +44871,22 @@
             "title": "Worlds",
             "description": "Drawn; null: none"
           },
+          "rates_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Rates Pct",
+            "description": "The Bank of Israel rate after the repayment: a point down, as assumed, a point up"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageTrackOut"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Each of the loan's, in its order"
+          },
           "symbol": {
             "type": "string",
             "title": "Symbol"
@@ -44706,6 +44934,8 @@
           "keep",
           "options",
           "worlds",
+          "rates_pct",
+          "tracks",
           "symbol",
           "currency",
           "held",
@@ -65297,6 +65527,295 @@
         "title": "MortgageFeeOut",
         "description": "In shekels; ``total`` is the sum of the parts less the reduction, and not below 0."
       },
+      "MortgageHistoryOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "own": {
+            "type": "integer",
+            "title": "Own",
+            "description": "The months left of the loan itself"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "sweeps": {
+            "items": {
+              "$ref": "#/components/schemas/SweepOut"
+            },
+            "type": "array",
+            "title": "Sweeps",
+            "description": "By length, the shortest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "own",
+          "amount",
+          "sweeps",
+          "assumptions"
+        ],
+        "title": "MortgageHistoryOut"
+      },
+      "MortgageHistoryRequest": {
+        "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "track": {
+            "type": "integer",
+            "exclusiveMaximum": 3.0,
+            "minimum": 0.0,
+            "title": "Track",
+            "description": "The one repaid, from 0",
+            "default": 0
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Repaid of it; null: all that is left"
+          },
+          "fee_way": {
+            "$ref": "#/components/schemas/FeeWay",
+            "description": "How the bank discounts a shorter term; its choice",
+            "default": "dearer"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct",
+            "description": "The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day"
+          },
+          "granted_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Pct",
+            "description": "The same on the day of the grant"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct",
+            "description": "On the account's real gain at the end; null: Settings'"
+          },
+          "return_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Return Pct",
+            "description": "The account's, a year, after its fees",
+            "default": 6.0
+          },
+          "draw": {
+            "type": "boolean",
+            "title": "Draw",
+            "description": "Also the bars over drawn worlds of the rate and the CPI",
+            "default": false
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start",
+            "description": "Of the repayments; null: the first there is history for"
+          },
+          "last_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Start"
+          },
+          "step_months": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Step Months",
+            "default": 1
+          },
+          "follow_rates": {
+            "type": "boolean",
+            "title": "Follow Rates",
+            "description": "Move the rates with the Bank of Israel rate of the start's time",
+            "default": true
+          },
+          "market": {
+            "$ref": "#/components/schemas/MarketOptionIn",
+            "description": "Its mix and its fees; its deposits are not read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks",
+          "market"
+        ],
+        "title": "MortgageHistoryRequest"
+      },
       "MortgageKeepOut": {
         "properties": {
           "payment": {
@@ -65336,6 +65855,35 @@
         ],
         "title": "MortgageKeepOut",
         "description": "The loan as it is, and the money invested."
+      },
+      "MortgageMixPart": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "weight_pct": {
+            "type": "number",
+            "title": "Weight Pct",
+            "description": "Of the securities with a path"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPathPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Whose prices it takes, the latest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "weight_pct",
+          "parts"
+        ],
+        "title": "MortgageMixPart",
+        "description": "A security of today's portfolio in the sweep."
       },
       "MortgageOptionOut": {
         "properties": {
@@ -65520,6 +66068,22 @@
             ],
             "title": "Worlds",
             "description": "Drawn; null: none"
+          },
+          "rates_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Rates Pct",
+            "description": "The Bank of Israel rate after the repayment: a point down, as assumed, a point up"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageTrackOut"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Each of the loan's, in its order"
           }
         },
         "type": "object",
@@ -65535,6 +66099,8 @@
           "keep",
           "options",
           "worlds",
+          "rates_pct",
+          "tracks",
           "assumptions"
         ],
         "title": "MortgageOut"
@@ -65739,6 +66305,68 @@
         ],
         "title": "MortgageRequest",
         "description": "A loan of up to three tracks, all from one day, and what is repaid of one of them."
+      },
+      "MortgageTrackOut": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Repaid: the request's, or all that is left when it is less"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageTrackWayOut"
+            },
+            "type": "array",
+            "title": "Ways",
+            "description": "As ``options``"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "left",
+          "ways"
+        ],
+        "title": "MortgageTrackOut",
+        "description": "The same money taken to one of the loan's tracks alone."
+      },
+      "MortgageTrackWayOut": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/After"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "bars": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Bars",
+            "description": "``nominal_pct`` at each of ``rates_pct``; null: no return makes the two equal, or the holding is not enough"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after",
+          "fee",
+          "bars"
+        ],
+        "title": "MortgageTrackWayOut"
       },
       "Move": {
         "properties": {
@@ -72639,6 +73267,68 @@
           "model"
         ],
         "title": "PortfolioModel"
+      },
+      "PortfolioMortgageHistory": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "own": {
+            "type": "integer",
+            "title": "Own",
+            "description": "The months left of the loan itself"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "sweeps": {
+            "items": {
+              "$ref": "#/components/schemas/SweepOut"
+            },
+            "type": "array",
+            "title": "Sweeps",
+            "description": "By length, the shortest first"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since",
+            "description": "The first day of the portfolio's path"
+          },
+          "mix": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageMixPart"
+            },
+            "type": "array",
+            "title": "Mix",
+            "description": "The largest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "own",
+          "amount",
+          "sweeps",
+          "since",
+          "mix",
+          "assumptions"
+        ],
+        "title": "PortfolioMortgageHistory"
       },
       "PortfolioOut": {
         "properties": {
@@ -91099,142 +91789,66 @@
         "title": "SweepDefaults",
         "description": "The panel's Sweep when it first opens (ES3c, ADR 0111)."
       },
-      "SweepRequest": {
+      "SweepOut": {
         "properties": {
-          "symbol": {
-            "type": "string",
-            "maxLength": 20,
-            "minLength": 1,
-            "title": "Symbol"
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "Left of each of its loans"
           },
-          "strategy": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/RulesStrategy"
-              },
-              {
-                "$ref": "#/components/schemas/PythonStrategy"
-              }
-            ],
-            "title": "Strategy",
-            "discriminator": {
-              "propertyName": "kind",
-              "mapping": {
-                "python": "#/components/schemas/PythonStrategy",
-                "rules": "#/components/schemas/RulesStrategy"
-              }
-            }
-          },
-          "interval": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Interval"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A decision interval of the profile; null = its default"
-          },
-          "until": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Until",
-            "description": "Replay cursor (inclusive)"
-          },
-          "history_limit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000000.0,
-                "minimum": 50000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "History Limit",
-            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start",
-            "description": "First bar traded (inclusive)"
-          },
-          "settings": {
-            "$ref": "#/components/schemas/BacktestSettings"
-          },
-          "cursor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cursor",
-            "description": "Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)"
-          },
-          "axes": {
+          "windows": {
             "items": {
-              "$ref": "#/components/schemas/Axis"
+              "$ref": "#/components/schemas/SweepWindowOut"
             },
             "type": "array",
-            "maxItems": 2,
-            "minItems": 1,
-            "title": "Axes"
+            "title": "Windows"
           },
-          "metric": {
-            "type": "string",
-            "enum": [
-              "sharpe",
-              "cagr",
-              "calmar",
-              "net_profit"
+          "separate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Metric",
-            "default": "sharpe"
+            "title": "Separate",
+            "description": "About how many of the starts do not overlap"
           },
-          "name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name",
-            "description": "For its idea",
-            "default": "Strategy"
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "Why no earlier start runs; null: none was asked for"
           },
-          "family": {
-            "$ref": "#/components/schemas/FamilyParams",
-            "description": "The tests on its points (QB3)"
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "Why no later start does"
           }
         },
         "type": "object",
         "required": [
-          "symbol",
-          "strategy",
-          "axes"
+          "months",
+          "windows",
+          "separate",
+          "before",
+          "after"
         ],
-        "title": "SweepRequest"
+        "title": "SweepOut"
       },
       "SweepResponse": {
         "properties": {
@@ -91512,6 +92126,77 @@
           "independent"
         ],
         "title": "SweepStatsResponse"
+      },
+      "SweepWayOut": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/After"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "ahead": {
+            "type": "number",
+            "title": "Ahead",
+            "description": "What investing leaves above it, in the money of the start's day"
+          },
+          "earned_pct": {
+            "type": "number",
+            "title": "Earned Pct",
+            "description": "What the money made a year, after the account's fees"
+          },
+          "bar_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Pct",
+            "description": "What it needed on the same months; null: no return makes the two equal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after",
+          "fee",
+          "ahead",
+          "earned_pct",
+          "bar_pct"
+        ],
+        "title": "SweepWayOut"
+      },
+      "SweepWindowOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate on the day"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/SweepWayOut"
+            },
+            "type": "array",
+            "title": "Ways",
+            "description": "Shorter, then lower"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "rate_pct",
+          "ways"
+        ],
+        "title": "SweepWindowOut"
       },
       "SymbolEvidence": {
         "properties": {
@@ -101660,6 +102345,143 @@
         ],
         "title": "AxisOut"
       },
+      "app__api__evaluate__SweepRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/Axis"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Axes"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "calmar",
+              "net_profit"
+            ],
+            "title": "Metric",
+            "default": "sharpe"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "description": "For its idea",
+            "default": "Strategy"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyParams",
+            "description": "The tests on its points (QB3)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy",
+          "axes"
+        ],
+        "title": "SweepRequest"
+      },
       "app__api__hindsight_periods__LeftOut": {
         "properties": {
           "shift": {
@@ -101790,6 +102612,245 @@
           "symbols"
         ],
         "title": "WindowOut"
+      },
+      "app__api__mortgage_history__SweepRequest": {
+        "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "track": {
+            "type": "integer",
+            "exclusiveMaximum": 3.0,
+            "minimum": 0.0,
+            "title": "Track",
+            "description": "The one repaid, from 0",
+            "default": 0
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Repaid of it; null: all that is left"
+          },
+          "fee_way": {
+            "$ref": "#/components/schemas/FeeWay",
+            "description": "How the bank discounts a shorter term; its choice",
+            "default": "dearer"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct",
+            "description": "The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day"
+          },
+          "granted_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Pct",
+            "description": "The same on the day of the grant"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct",
+            "description": "On the account's real gain at the end; null: Settings'"
+          },
+          "return_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Return Pct",
+            "description": "The account's, a year, after its fees",
+            "default": 6.0
+          },
+          "draw": {
+            "type": "boolean",
+            "title": "Draw",
+            "description": "Also the bars over drawn worlds of the rate and the CPI",
+            "default": false
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start",
+            "description": "Of the repayments; null: the first there is history for"
+          },
+          "last_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Start"
+          },
+          "step_months": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Step Months",
+            "default": 1
+          },
+          "follow_rates": {
+            "type": "boolean",
+            "title": "Follow Rates",
+            "description": "Move the rates with the Bank of Israel rate of the start's time",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks"
+        ],
+        "title": "SweepRequest",
+        "description": "A loan and its repayment, to start at every month of the past."
       },
       "app__api__ranking_run__LeftOut": {
         "properties": {

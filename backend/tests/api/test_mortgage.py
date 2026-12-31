@@ -272,3 +272,28 @@ def test_a_refusal_names_its_field(
     detail, at = refused(client, **changes)
     assert says in detail
     assert at == field
+
+
+def test_the_same_money_to_each_track(client: TestClient) -> None:
+    """A row of ``tracks`` is that track picked, its averages the published ones, and its bars the
+    ones of the rate typed."""
+    small = {**PRIME, "amount": 60_000}
+    loan = {"tracks": [FIXED, small, RESET], "track": 2, "rate_pct": 3.0}
+    got = run(client, **loan, average_pct=1.5, granted_pct=1.0)
+    assert got["rates_pct"] == pytest.approx([2, 3, 4])
+    assert [t["amount"] for t in got["tracks"]] == pytest.approx([100_000, 60_000, 100_000])
+    assert [t["left"] for t in got["tracks"]] == pytest.approx([333_000, 60_000, 334_000])
+    for i, row in enumerate(got["tracks"]):
+        typed = {"average_pct": 1.5, "granted_pct": 1.0} if i == 2 else {}
+        for k, rate in enumerate(got["rates_pct"]):
+            one = run(
+                client, **{**loan, "track": i, "amount": row["amount"], "rate_pct": rate, **typed}
+            )
+            for way, option in zip(row["ways"], one["options"], strict=True):
+                assert way["after"] == option["after"]
+                assert way["fee"] == pytest.approx(option["fee"]["total"], rel=1e-9)
+                assert way["bars"][k] == pytest.approx(option["bar"]["nominal_pct"], rel=1e-9)
+    # A fixed rate does not hear of it; prime does, a point for a point, and the tax adds to it.
+    fixed, prime, _ = (t["ways"][1]["bars"] for t in got["tracks"])
+    assert fixed[0] == fixed[1] == fixed[2]
+    assert 2 < prime[2] - prime[0] < 2 / 0.75

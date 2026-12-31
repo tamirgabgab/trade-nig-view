@@ -158,13 +158,13 @@ class LedgerStress(BaseModel):
     warnings: list[str]
 
 
-def _part(p: stress.Part) -> LedgerPathPart:
+def path_part(p: stress.Part) -> LedgerPathPart:
     return LedgerPathPart(**asdict(p))
 
 
 def _line(x: stress.Line) -> LedgerStressLine:
     return LedgerStressLine(
-        name=x.name, value=x.value, change=x.change, stand_ins=[_part(p) for p in x.stand_ins]
+        name=x.name, value=x.value, change=x.change, stand_ins=[path_part(p) for p in x.stand_ins]
     )
 
 
@@ -288,7 +288,7 @@ def portfolio_stress(
                 symbol=symbol,
                 name=None if info is None else info.name,
                 value=value,
-                parts=[_part(x) for x in parts.get(symbol, ())],
+                parts=[path_part(x) for x in parts.get(symbol, ())],
                 chosen=_stand_in(saved.get(symbol)),
                 suggested=_stand_in(rest[0] if rest else None),
             )

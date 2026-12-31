@@ -39,6 +39,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from itertools import pairwise
 from statistics import NormalDist
 from typing import Literal
 
@@ -129,6 +130,24 @@ def paths(p: stress.Portfolio, price_of: PriceOf, fx: Prices | None) -> Paths:
             printed[:, j] &= dollar
         printed[i, j] = True  # a path starts from a close
     return Paths(p.grid, level, printed, start, own, typed)
+
+
+def restored(p: stress.Portfolio, level: FloatArray, first: date) -> tuple[IntArray, FloatArray]:
+    """(weekdays, level): 1 at the close of ``first`` in the securities of ``p`` by their shekels
+    today, brought back to them at each month's last close, on their paths ``level``
+    (:class:`Paths`). A security joins at the first month's end its path has; until then the others
+    have its part."""
+    i = max(int(np.searchsorted(p.grid, first.toordinal(), side="right")) - 1, 0)
+    days = p.grid[i:]
+    month = (days - date(1970, 1, 1).toordinal()).astype("datetime64[D]").astype("datetime64[M]")
+    ends = np.flatnonzero(month[1:] != month[:-1])
+    value = np.array([0.0 if c.cash else c.value for c in p.columns])
+    out = np.ones(len(days))
+    for a, b in pairwise(sorted({0, *ends.tolist(), len(days) - 1})):
+        on = np.isfinite(level[i + a]) & (value > 0)
+        grown = level[i + a + 1 : i + b + 1, on] / level[i + a, on]
+        out[a + 1 : b + 1] = out[a] * (grown @ value[on]) / value[on].sum()
+    return days, out
 
 
 @dataclass(frozen=True, slots=True)

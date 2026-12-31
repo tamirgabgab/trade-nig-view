@@ -2486,6 +2486,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/mortgage/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage History
+         * @description The repayment against the Market tab's mix, from every start.
+         */
+        post: operations["mortgage_history_api_planner_mortgage_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/mortgage/history/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage History Job
+         * @description The same in the background (``/planner/jobs``).
+         */
+        post: operations["mortgage_history_job_api_planner_mortgage_history_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/mortgage/history/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mortgage History Result
+         * @description A background sweep's result, or its error as the endpoint would give it.
+         */
+        get: operations["mortgage_history_result_api_planner_mortgage_history_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/constant": {
         parameters: {
             query?: never;
@@ -5906,6 +5966,47 @@ export interface paths {
          * @description Repay a part of a mortgage with a sale of a holding, or keep both. Nothing is written.
          */
         post: operations["repay_from_holding_api_ledger_repay_mortgage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/mortgage-history/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage History Job
+         * @description The repayment against today's portfolio, from every start since 2000, in the background
+         *     (``/planner/jobs``). Nothing is written.
+         */
+        post: operations["mortgage_history_job_api_ledger_mortgage_history_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/mortgage-history/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mortgage History Result
+         * @description A background sweep's result, or its error.
+         */
+        get: operations["mortgage_history_result_api_ledger_mortgage_history_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -18880,6 +18981,16 @@ export interface components {
              * @description Drawn; null: none
              */
             worlds: number | null;
+            /**
+             * Rates Pct
+             * @description The Bank of Israel rate after the repayment: a point down, as assumed, a point up
+             */
+            rates_pct: number[];
+            /**
+             * Tracks
+             * @description Each of the loan's, in its order
+             */
+            tracks: components["schemas"]["MortgageTrackOut"][];
             /** Symbol */
             symbol: string;
             /**
@@ -28306,6 +28417,149 @@ export interface components {
              */
             other: number | null;
         };
+        /** MortgageHistoryOut */
+        MortgageHistoryOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Own
+             * @description The months left of the loan itself
+             */
+            own: number;
+            /** Amount */
+            amount: number;
+            /**
+             * Sweeps
+             * @description By length, the shortest first
+             */
+            sweeps: components["schemas"]["SweepOut"][];
+        };
+        /** MortgageHistoryRequest */
+        MortgageHistoryRequest: {
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Track
+             * @description The one repaid, from 0
+             * @default 0
+             */
+            track: number;
+            /**
+             * Amount
+             * @description Repaid of it; null: all that is left
+             */
+            amount?: number | null;
+            /**
+             * @description How the bank discounts a shorter term; its choice
+             * @default dearer
+             */
+            fee_way: components["schemas"]["FeeWay"];
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Average Pct
+             * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
+             */
+            average_pct?: number | null;
+            /**
+             * Granted Pct
+             * @description The same on the day of the grant
+             */
+            granted_pct?: number | null;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * Tax Pct
+             * @description On the account's real gain at the end; null: Settings'
+             */
+            tax_pct?: number | null;
+            /**
+             * Return Pct
+             * @description The account's, a year, after its fees
+             * @default 6
+             */
+            return_pct: number;
+            /**
+             * Draw
+             * @description Also the bars over drawn worlds of the rate and the CPI
+             * @default false
+             */
+            draw: boolean;
+            /**
+             * First Start
+             * @description Of the repayments; null: the first there is history for
+             */
+            first_start?: string | null;
+            /** Last Start */
+            last_start?: string | null;
+            /**
+             * Step Months
+             * @default 1
+             */
+            step_months: number;
+            /**
+             * Follow Rates
+             * @description Move the rates with the Bank of Israel rate of the start's time
+             * @default true
+             */
+            follow_rates: boolean;
+            /** @description Its mix and its fees; its deposits are not read */
+            market: components["schemas"]["MarketOptionIn"];
+        };
         /**
          * MortgageKeepOut
          * @description The loan as it is, and the money invested.
@@ -28326,6 +28580,24 @@ export interface components {
             money: number;
             /** Money Real */
             money_real: number;
+        };
+        /**
+         * MortgageMixPart
+         * @description A security of today's portfolio in the sweep.
+         */
+        MortgageMixPart: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Weight Pct
+             * @description Of the securities with a path
+             */
+            weight_pct: number;
+            /**
+             * Parts
+             * @description Whose prices it takes, the latest first
+             */
+            parts: components["schemas"]["LedgerPathPart"][];
         };
         /** MortgageOptionOut */
         MortgageOptionOut: {
@@ -28432,6 +28704,16 @@ export interface components {
              * @description Drawn; null: none
              */
             worlds: number | null;
+            /**
+             * Rates Pct
+             * @description The Bank of Israel rate after the repayment: a point down, as assumed, a point up
+             */
+            rates_pct: number[];
+            /**
+             * Tracks
+             * @description Each of the loan's, in its order
+             */
+            tracks: components["schemas"]["MortgageTrackOut"][];
         };
         /**
          * MortgageRequest
@@ -28533,6 +28815,35 @@ export interface components {
              * @default false
              */
             draw: boolean;
+        };
+        /**
+         * MortgageTrackOut
+         * @description The same money taken to one of the loan's tracks alone.
+         */
+        MortgageTrackOut: {
+            /**
+             * Amount
+             * @description Repaid: the request's, or all that is left when it is less
+             */
+            amount: number;
+            /** Left */
+            left: number;
+            /**
+             * Ways
+             * @description As ``options``
+             */
+            ways: components["schemas"]["MortgageTrackWayOut"][];
+        };
+        /** MortgageTrackWayOut */
+        MortgageTrackWayOut: {
+            after: components["schemas"]["After"];
+            /** Fee */
+            fee: number;
+            /**
+             * Bars
+             * @description ``nominal_pct`` at each of ``rates_pct``; null: no return makes the two equal, or the holding is not enough
+             */
+            bars: (number | null)[];
         };
         /**
          * Move
@@ -31761,6 +32072,42 @@ export interface components {
              * @description Fixed weights: its % of the equity
              */
             weight?: number | null;
+        };
+        /** PortfolioMortgageHistory */
+        PortfolioMortgageHistory: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Own
+             * @description The months left of the loan itself
+             */
+            own: number;
+            /** Amount */
+            amount: number;
+            /**
+             * Sweeps
+             * @description By length, the shortest first
+             */
+            sweeps: components["schemas"]["SweepOut"][];
+            /**
+             * Since
+             * Format: date
+             * @description The first day of the portfolio's path
+             */
+            since: string;
+            /**
+             * Mix
+             * @description The largest first
+             */
+            mix: components["schemas"]["MortgageMixPart"][];
         };
         /** PortfolioOut */
         PortfolioOut: {
@@ -40127,51 +40474,30 @@ export interface components {
              */
             metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
         };
-        /** SweepRequest */
-        SweepRequest: {
-            /** Symbol */
-            symbol: string;
-            /** Strategy */
-            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
-            /** @description A decision interval of the profile; null = its default */
-            interval?: components["schemas"]["Interval"] | null;
+        /** SweepOut */
+        SweepOut: {
             /**
-             * Until
-             * @description Replay cursor (inclusive)
+             * Months
+             * @description Left of each of its loans
              */
-            until?: string | null;
+            months: number;
+            /** Windows */
+            windows: components["schemas"]["SweepWindowOut"][];
             /**
-             * History Limit
-             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             * Separate
+             * @description About how many of the starts do not overlap
              */
-            history_limit?: number | null;
+            separate: number | null;
             /**
-             * Start
-             * @description First bar traded (inclusive)
+             * Before
+             * @description Why no earlier start runs; null: none was asked for
              */
-            start?: string | null;
-            settings?: components["schemas"]["BacktestSettings"];
+            before: string | null;
             /**
-             * Cursor
-             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             * After
+             * @description Why no later start does
              */
-            cursor?: string | number | null;
-            /** Axes */
-            axes: components["schemas"]["Axis"][];
-            /**
-             * Metric
-             * @default sharpe
-             * @enum {string}
-             */
-            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
-            /**
-             * Name
-             * @description For its idea
-             * @default Strategy
-             */
-            name: string;
-            /** @description The tests on its points (QB3) */
-            family?: components["schemas"]["FamilyParams"];
+            after: string | null;
         };
         /** SweepResponse */
         SweepResponse: {
@@ -40277,6 +40603,45 @@ export interface components {
              * @description About this many purchase periods do not overlap (t0 swept, H fixed)
              */
             independent: number | null;
+        };
+        /** SweepWayOut */
+        SweepWayOut: {
+            after: components["schemas"]["After"];
+            /** Fee */
+            fee: number;
+            /**
+             * Ahead
+             * @description What investing leaves above it, in the money of the start's day
+             */
+            ahead: number;
+            /**
+             * Earned Pct
+             * @description What the money made a year, after the account's fees
+             */
+            earned_pct: number;
+            /**
+             * Bar Pct
+             * @description What it needed on the same months; null: no return makes the two equal
+             */
+            bar_pct: number | null;
+        };
+        /** SweepWindowOut */
+        SweepWindowOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate on the day
+             */
+            rate_pct: number;
+            /**
+             * Ways
+             * @description Shorter, then lower
+             */
+            ways: components["schemas"]["SweepWayOut"][];
         };
         /**
          * SymbolEvidence
@@ -44775,6 +45140,52 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** SweepRequest */
+        app__api__evaluate__SweepRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
+            /** Axes */
+            axes: components["schemas"]["Axis"][];
+            /**
+             * Metric
+             * @default sharpe
+             * @enum {string}
+             */
+            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
+            /**
+             * Name
+             * @description For its idea
+             * @default Strategy
+             */
+            name: string;
+            /** @description The tests on its points (QB3) */
+            family?: components["schemas"]["FamilyParams"];
+        };
         /** LeftOut */
         app__api__hindsight_periods__LeftOut: {
             /** Shift */
@@ -44836,6 +45247,125 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
+        };
+        /**
+         * SweepRequest
+         * @description A loan and its repayment, to start at every month of the past.
+         */
+        app__api__mortgage_history__SweepRequest: {
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Track
+             * @description The one repaid, from 0
+             * @default 0
+             */
+            track: number;
+            /**
+             * Amount
+             * @description Repaid of it; null: all that is left
+             */
+            amount?: number | null;
+            /**
+             * @description How the bank discounts a shorter term; its choice
+             * @default dearer
+             */
+            fee_way: components["schemas"]["FeeWay"];
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Average Pct
+             * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
+             */
+            average_pct?: number | null;
+            /**
+             * Granted Pct
+             * @description The same on the day of the grant
+             */
+            granted_pct?: number | null;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * Tax Pct
+             * @description On the account's real gain at the end; null: Settings'
+             */
+            tax_pct?: number | null;
+            /**
+             * Return Pct
+             * @description The account's, a year, after its fees
+             * @default 6
+             */
+            return_pct: number;
+            /**
+             * Draw
+             * @description Also the bars over drawn worlds of the rate and the CPI
+             * @default false
+             */
+            draw: boolean;
+            /**
+             * First Start
+             * @description Of the repayments; null: the first there is history for
+             */
+            first_start?: string | null;
+            /** Last Start */
+            last_start?: string | null;
+            /**
+             * Step Months
+             * @default 1
+             */
+            step_months: number;
+            /**
+             * Follow Rates
+             * @description Move the rates with the Bank of Israel rate of the start's time
+             * @default true
+             */
+            follow_rates: boolean;
         };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
@@ -49307,6 +49837,103 @@ export interface operations {
             };
         };
     };
+    mortgage_history_api_planner_mortgage_history_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MortgageHistoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MortgageHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_history_job_api_planner_mortgage_history_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MortgageHistoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_history_result_api_planner_mortgage_history_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MortgageHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     constant_rates_api_planner_constant_post: {
         parameters: {
             query?: never;
@@ -52135,7 +52762,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SweepRequest"];
+                "application/json": components["schemas"]["app__api__evaluate__SweepRequest"];
             };
         };
         responses: {
@@ -55802,6 +56429,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HoldingMortgageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_history_job_api_ledger_mortgage_history_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__mortgage_history__SweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_history_result_api_ledger_mortgage_history_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioMortgageHistory"];
                 };
             };
             /** @description Validation Error */

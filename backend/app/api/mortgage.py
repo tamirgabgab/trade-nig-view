@@ -26,6 +26,7 @@ from app.api.ledger_performance import israel_today
 from app.api.planner import InvalidPlanError, Percent, WorldsIn, filled
 from app.api.scenario_constant import CurvePointOut
 from app.display import fmt
+from app.errors import ChartLabError
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
 from app.models.settings import Planner
@@ -62,6 +63,8 @@ CURVE_POINTS = 81
 DECILES = (0.1, 0.5, 0.9)
 #: A payment below half an agora is none.
 NOTHING = 0.005
+#: The tracks are compared at the Bank of Israel rate assumed, and a point below and above it.
+RATE_MOVES = (-0.01, 0.0, 0.01)
 
 ASSUMPTIONS = (
     "Every way takes the same money out of the household each month: what a repayment saves is "
@@ -190,6 +193,23 @@ class MortgageKeepOut(BaseModel):
     money_real: float
 
 
+class MortgageTrackWayOut(BaseModel):
+    after: After
+    fee: float
+    bars: list[float | None] = Field(
+        description="``nominal_pct`` at each of ``rates_pct``; null: no return makes the two "
+        "equal, or the holding is not enough"
+    )
+
+
+class MortgageTrackOut(BaseModel):
+    """The same money taken to one of the loan's tracks alone."""
+
+    amount: float = Field(description="Repaid: the request's, or all that is left when it is less")
+    left: float
+    ways: list[MortgageTrackWayOut] = Field(description="As ``options``")
+
+
 class MortgageOut(Noted):
     day: dt.date
     amount: float = Field(description="Repaid")
@@ -201,6 +221,11 @@ class MortgageOut(Noted):
     keep: MortgageKeepOut
     options: list[MortgageOptionOut] = Field(description="Shorter, then lower")
     worlds: int | None = Field(description="Drawn; null: none")
+    rates_pct: list[float] = Field(
+        description="The Bank of Israel rate after the repayment: a point down, as assumed, a "
+        "point up"
+    )
+    tracks: list[MortgageTrackOut] = Field(description="Each of the loan's, in its order")
 
 
 Needs = Mapping[After, float]
@@ -276,14 +301,18 @@ class _Averages(NamedTuple):
     granted: MortgageAverageOut | None
 
 
-def _averages(
+def last_set(track: Track, month: int) -> int:
+    """The payment after which the rate was granted: section 4(4), when it last changed."""
+    return month - month % track.reset_months if track.kind is RateKind.VARIABLE else 0
+
+
+def averages_of(
     body: MortgageRequest, track: Track, month: int, day: dt.date, discounted: int
 ) -> _Averages:
     """The published averages the fee needs, or the typed ones."""
     if not discounted:
         return _Averages(None, None)
-    # Section 4(4): a rate that changes was granted when it last did.
-    since = month - month % track.reset_months if track.kind is RateKind.VARIABLE else 0
+    since = last_set(track, month)
 
     def of(typed: float | None, on: dt.date) -> MortgageAverageOut | None:
         if typed is not None:
@@ -333,36 +362,60 @@ def _notes(
     return out
 
 
-def answer(
-    body: MortgageRequest,
-    macro: MacroService,
-    source: Callable[[Needs], Sides] = new_money,
-) -> MortgageOut:
-    """The three ways of ``body`` (its settings filled), the money coming from ``source``."""
+@dataclass(frozen=True, slots=True)
+class Asked:
+    """What a request repays, and when."""
+
+    loan: _Loan
+    today: dt.date
+    day: dt.date
+    amount: float
+    left: float
+    #: The repayment is on a payment's own day.
+    on_day: bool
+
+
+def asked(body: MortgageRequest, macro: Macro) -> Asked:
     today = israel_today()
     day = body.day or today
-    memo = MacroMemo(macro)
-    loan = _loan(body, day, today, memo)
-    i, month = body.track, loan.month
-    track, table, path = loan.tracks[i], loan.tables[i], loan.path
-    left = loan.balance(i)
+    loan = _loan(body, day, today, macro)
+    left = loan.balance(body.track)
     amount = left if body.amount is None else body.amount
     if amount > left + NOTHING:
         raise PlanError(
-            f"Track {i + 1} has {fmt(left, 'money', currency='₪')} left on the day: repay up to it",
+            f"Track {body.track + 1} has {fmt(left, 'money', currency='₪')} left on the day: "
+            "repay up to it",
             "amount",
         )
     amount = min(amount, left)  # typed to the agora, or a scaled track's rounding
-    on_day = add_months(body.start, month) == day
-    discounted = discounted_months(track, month, on_day=on_day)
-    averages = _averages(body, track, month, day, discounted)
+    return Asked(loan, today, day, amount, left, add_months(body.start, loan.month) == day)
+
+
+@dataclass(frozen=True, slots=True)
+class _Cost:
+    """A repayment of one track: what is left of it, and its fee."""
+
+    paid: dict[After, Repaid]
+    fees: dict[After, Fees]
+    needs: Needs
+    discounted: int
+    averages: _Averages
+
+
+def _cost(body: MortgageRequest, ask: Asked, i: int, amount: float, macro: Macro) -> _Cost:
+    """``amount`` repaid of track ``i``; the averages typed are the picked one's."""
+    loan, month = ask.loan, ask.loan.month
+    track, path = loan.tracks[i], loan.path
+    if i != body.track:
+        body = body.model_copy(update={"average_pct": None, "granted_pct": None})
+    discounted = discounted_months(track, month, on_day=ask.on_day)
+    averages = averages_of(body, track, month, ask.day, discounted)
     if discounted and averages.now is None:
         raise PlanError("The average rate on the day is not known: type it", "average")
-
     paid: dict[After, Repaid] = {}
     fees: dict[After, Fees] = {}
     for after in After:
-        paid[after] = repay(track, table, month, amount, after, path.cpi)
+        paid[after] = repay(track, loan.tables[i], month, amount, after, path.cpi)
         fees[after] = early_fee(
             track,
             *path,
@@ -372,10 +425,67 @@ def answer(
             average=averages.now.pct / 100 if averages.now is not None else 0.0,
             average_at_grant=None if averages.granted is None else averages.granted.pct / 100,
             notice=body.notice,
-            index_change=index_change(day, memo),
-            on_day=on_day,
+            index_change=index_change(ask.day, macro),
+            on_day=ask.on_day,
         )
     needs = {after: amount + f.by(body.fee_way).total for after, f in fees.items()}
+    return _Cost(paid, fees, needs, discounted, averages)
+
+
+def _track(
+    body: MortgageRequest,
+    ask: Asked,
+    i: int,
+    macro: Macro,
+    source: Callable[[Needs], Sides],
+    tax: float,
+) -> MortgageTrackOut:
+    """The money taken to track ``i`` alone: its fee, and its bar at each rate."""
+    loan, month = ask.loan, ask.loan.month
+    left = loan.balance(i)
+    amount = min(ask.amount, left)
+    cost = _cost(body, ask, i, amount, macro)
+    try:
+        sides = source(cost.needs)
+    except ChartLabError:  # a holding that is not enough for this track's fee
+        sides = None
+    tables: list[Schedule] = []
+    for move in RATE_MOVES:
+        anchor = loan.path.anchor.copy()
+        anchor[month + 1 :] += move
+        tables.append(amortize(loan.tracks[i], anchor, loan.path.cpi))
+
+    def way(after: After) -> MortgageTrackWayOut:
+        bars = [np.nan] * len(RATE_MOVES)
+        if sides is not None:
+            saved = [
+                repay(loan.tracks[i], table, month, amount, after, loan.path.cpi).saved
+                for table in tables
+            ]
+            index = loan.path.cpi[month : loan.tracks[i].months + 1]
+            bars = breakeven(sides.invest, sides.repay[after], np.array(saved), index, tax)
+        return MortgageTrackWayOut(
+            after=after,
+            fee=cost.fees[after].by(body.fee_way).total,
+            bars=[100 * float(b) if np.isfinite(b) else None for b in bars],
+        )
+
+    return MortgageTrackOut(amount=amount, left=left, ways=[way(k) for k in After])
+
+
+def answer(
+    body: MortgageRequest,
+    macro: MacroService,
+    source: Callable[[Needs], Sides] = new_money,
+) -> MortgageOut:
+    """The three ways of ``body`` (its settings filled), the money coming from ``source``."""
+    memo = MacroMemo(macro)
+    ask = asked(body, memo)
+    loan, day, amount, left = ask.loan, ask.day, ask.amount, ask.left
+    i, month = body.track, loan.month
+    track, table, path = loan.tracks[i], loan.tables[i], loan.path
+    cost = _cost(body, ask, i, amount, memo)
+    paid, fees, needs, averages = cost.paid, cost.fees, cost.needs, cost.averages
     sides = source(needs)
 
     assert body.tax_pct is not None  # noqa: S101 - filled
@@ -441,7 +551,7 @@ def answer(
         amount=amount,
         left=left,
         owed=sum(loan.balance(k) for k in range(len(loan.tracks))),
-        discounted=discounted,
+        discounted=cost.discounted,
         average=averages.now,
         granted=averages.granted,
         keep=MortgageKeepOut(
@@ -454,6 +564,8 @@ def answer(
         ),
         options=[option(k) for k in After],
         worlds=body.runs if body.draw else None,
+        rates_pct=[100 * (float(path.anchor[month + 1]) + move) for move in RATE_MOVES],
+        tracks=[_track(body, ask, k, memo, source, tax) for k in range(len(loan.tracks))],
         warnings=notes,
     )
 

@@ -536,3 +536,41 @@ def test_typed_prices_are_in_no_days_walk() -> None:
     week = tail.Walk(paths, today, "week", MODEL, real=False).last()
     assert week is not None
     assert week[1].covered == 10_000
+
+
+def test_securities_restored_every_month_against_a_scalar_model() -> None:
+    """From 2010 on two shares, a third joining at the end of the month its prices start in."""
+    young = {d: v for d, v in walk(13, date(2012, 7, 10), sd=0.01).items() if d.day != 3}
+    table_of = table(
+        SPY=prices(SPY), US=prices(NYSE), BANK=prices(TASE, "ILS"), YOUNG=prices(young, "ILS")
+    )
+    lines = [*LINES, held("YOUNG", 4000, "ILS"), held("GONE", 500, "ILS")]
+    p = stress.portfolio(lines, table_of, FX, none, END)
+    first = date(2010, 6, 16)
+    days, level = tail.restored(p, tail.paths(p, table_of, FX).level, first)
+
+    def close(name: str, day: date) -> float | None:
+        if name == "US":
+            a, b = carried(NYSE, day), carried(RATE, day)
+            return None if a is None or b is None else a * b
+        return carried(TASE if name == "BANK" else young, day)
+
+    weights = {"US": 5000.0, "BANK": 3000.0, "YOUNG": 4000.0}
+    units: dict[str, float] = {}
+    got = dict(zip(days.tolist(), level.tolist(), strict=True))
+    value, before = 1.0, first
+    assert got[first.toordinal()] == 1
+    for day in [first, *weekdays(first + timedelta(1), END)]:
+        if units:
+            value = sum(n * (close(s, day) or 0.0) for s, n in units.items())
+            assert got[day.toordinal()] == pytest.approx(value, rel=1e-9)
+        after = day + timedelta(1)
+        while after.weekday() > 4:
+            after += timedelta(1)
+        if not units or after.month != day.month:
+            held_now = {s: x for s in weights if (x := close(s, day)) is not None}
+            whole = sum(weights[s] for s in held_now)
+            units = {s: value * weights[s] / whole / x for s, x in held_now.items()}
+        before = day
+    assert before == date.fromordinal(int(days[-1]))
+    assert "YOUNG" in units

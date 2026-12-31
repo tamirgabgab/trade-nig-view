@@ -154,7 +154,16 @@ Asked in Hebrew before each round, with a recommendation:
 | MG2 | The return of the money invested | **Answered:** a number of the user's (6% at first), with a chart of the difference by the return |
 | MG2 | From which track is it repaid? | **Answered:** one track, which the user picks; the tracks are compared in MG3 |
 | MG2 | The rate ahead, for prime and variable tracks | **Answered:** it stays (editable); a button draws worlds, which adds a range |
-| MG3 | The portfolio's own past return, or today's mix over a long past? | Both, the long one first: the own past is short |
+| MG3 | The portfolio's own past return, or today's mix over a long past? | **Answered 2026-12-31:** a mix that is picked, and today's portfolio since 2000 with its stand-ins |
+| MG3 | Where does the sweep over the starts go, with its histogram? | **Answered:** a sweep of its own in Mortgage; in Compare a histogram is added to **Run history**, whose numbers stay |
+| MG3 | The rate of a loan moved to another time | **Answered:** the typed one plus the move of the Bank of Israel rate; prime follows by itself, a linked track keeps its real rate; a switch keeps today's rates |
+| MG3 | The fee at each start | **Answered:** computed for each: the average rates move with the Bank of Israel rate too, an estimate |
+| MG3 | What the sweep runs over | **Answered:** the start; the length; and the histogram is split by the Bank of Israel rate on the start's day |
+| MG3 | A length other than the loan's | **Answered:** every loan of a sweep has one length and only its start moves (1990-2010 up to 2000-2020 and all between); so a sweep of 10 years is of loans with 10 years left, never of a longer one stopped on the way |
+| MG3 | The mix of the sweep | **Answered:** the Market tab's assets, weights and fees |
+| MG3 | How today's portfolio is held through the years | **Answered:** back to today's weights every month |
+| MG3 | What the histogram shows | **Answered:** a choice: shekels of the start's day (investing ahead or behind), or points of yearly return above or below the one needed |
+| MG3 | Which track first | **Answered:** the same amount from each track, no split |
 | MG4 | The fee: paid in cash, or added to the new loan? | A choice, cash at first |
 
 ## Numbers kept for this phase
