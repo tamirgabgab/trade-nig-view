@@ -68,8 +68,9 @@ MOST_YEARS = 10
 
 ASSUMPTIONS = (
     "The gain is what the payments left are worth on the day, the old ones less the new, by the "
-    "average rate of new mortgages for the time the old track has left: the rate its fee is "
-    "discounted by. A linked track's is above the rise of prices",
+    "average rate of new mortgages for the time the old track has left. It is the rate the fee of "
+    "a fixed track is discounted by; a variable one's fee takes the average until its next "
+    "change. A linked track's is above the rise of prices",
     "The fee is the most the Banking Order of 2002 (as of 2014) allows, for each track as a loan "
     "of its own: ₪60 each, and a track below the average rate does not lower another's fee; the "
     "bank's own statement decides",

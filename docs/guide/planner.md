@@ -646,7 +646,7 @@ old one?
   **Track 1 new length** is as long as is left, or typed. Another kind is compared by the Bank of Israel rate and the prices
   you assume in **The years ahead**, so its answer depends on them.
 - **What is gained** is all the payments saved, in the value of the day: each is worth less the later it is, by the average
-  rate of new mortgages for the time your track has left. That is the rate the law discounts the fee by. **What is paid from
+  rate of new mortgages for the time your track has left. For a fixed rate, that is the rate the law discounts the fee by. **What is paid from
   now on** is beside it in plain sums: a longer loan pays more and may still gain. **That is back after** is when the payments
   saved have covered what was paid on the day.
 - **Track by track:** each has a gain of its own, so you can refinance one and leave another. **Pays below** is the new rate

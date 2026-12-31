@@ -14,7 +14,7 @@ and offers that open on today's average.
 ## Decisions
 ### The gain
 - $G = \sum_k (o_k - w_k) D_k - c$: the old payments less the new, each discounted by the average rate of new mortgages for the time the old track has left ($D_k$, in real terms for a linked one), less the fee and the other
-  costs. It is the rate the law discounts the fee by, so the two are measured by one price of money.
+  costs. For a fixed track it is the rate the law discounts the fee by, so the two are measured by one price of money; a variable one's fee takes the average until its next change.
 - **So a fall of the rates alone gives only the reduction.** At the average rate, $G = dF - ₪60$, with $F$ the fee's discounting and $d$ its reduction (0, then 20% after three years, 30% after five). It holds for a fixed
   track whose own rate was not above the average at the grant for the time that is left. A variable rate's fee is counted to its next change alone and its gain to the last payment, as if no rate moves, so it may gain or lose more. Everything else is the offer against the average, and the screen shows the two apart.
 - One kind replaced by another is discounted by the old track's rate too. Its payments then rest on the Bank of Israel rate and the inflation typed, and the answer says so.
