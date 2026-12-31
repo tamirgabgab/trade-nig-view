@@ -2263,6 +2263,44 @@ def _mortgage(api: Api) -> str:
     return f"{equal}; what is sold for it leaves the repayment and its fee, at the simulator's tax"
 
 
+def _mortgage_history(api: Api) -> str:
+    """The repayment from every start (MG3): into one share, then into your portfolio."""
+    day = datetime.now(UTC).date()
+    loan = {
+        "start": day.replace(year=day.year - 4, day=min(day.day, 28)).isoformat(),
+        "tracks": [{"amount": 400_000, "months": 240, "rate_pct": 4.8}],
+        "amount": 40_000,
+        "step_months": 12,
+    }
+
+    def check(sweeps: list[dict[str, Any]], what: str) -> None:
+        counts = [len(s["windows"]) for s in sweeps]  # the shortest loan first
+        need(counts[0] > 0, f"{what}: no start of the shortest loan")
+        need(counts == sorted(counts, reverse=True), f"{what}: a longer loan has more starts")
+        found = [w for s in sweeps for w in s["windows"]]
+        need(all(w["rate_pct"] >= 0 for w in found), f"{what}: a rate below 0")
+        ways = [way for w in found for way in w["ways"]]
+        need(len(ways) == 2 * len(found), f"{what}: a start without its two ways")
+        need(all(way["fee"] >= 0 for way in ways), f"{what}: a fee below 0")
+
+    path = "/planner/mortgage/history"
+    check(api.post(path, {**loan, "market": {"assets": [{"symbol": "AAPL"}]}})["sweeps"], "a share")
+    share = "a repayment from every start runs, the longer the loan the fewer"
+    what, path = "a repayment against your portfolio", "/ledger/mortgage-history"
+    status, got = api.answer("POST", f"{path}/job", loan)
+    if status < 400:  # noqa: PLR2004 - HTTP's error range
+        while private(api, f"/planner/jobs/{got['id']}", what)["state"] == "running":
+            time.sleep(0.5)
+        status, got = api.answer("GET", f"{path}/jobs/{got['id']}")
+    if status in {404, 409, 422}:
+        return f"{share}; your portfolio has no start to run it from"
+    need(status < 400, f"{what}: HTTP {status}")  # noqa: PLR2004
+    check(got["sweeps"], what)
+    whole = math.fsum(part["weight_pct"] for part in got["mix"])
+    need(math.isclose(whole, 100.0, abs_tol=1e-6), f"{what}: its parts are not all of it")
+    return f"{share}, on your portfolio too"
+
+
 def _return_needed(api: Api) -> str:
     """The return a withdrawal needs, by the law and with a purchase date (CR3, CR4), typed back."""
     plan = {
@@ -2843,6 +2881,7 @@ CHECKS: list[Check] = [
     Check("2372 [DH8]", "every background service works, waits or is off", _services),
     Check("2373 [DH8]", "the monthly report against Performance", _month_report),
     Check("2387 [MG2]", "a mortgage repaid early, or its money invested", _mortgage),
+    Check("2399 [MG3]", "a mortgage repaid early, from every start in history", _mortgage_history),
 ]
 
 

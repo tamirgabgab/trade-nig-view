@@ -28,6 +28,7 @@ import { PlannerTable } from '../PlannerTable.tsx';
 import { useAnswer } from '../useAnswer.ts';
 import {
   byRate,
+  disagree,
   FIELDS,
   historyFile,
   historyStory,
@@ -191,6 +192,7 @@ function Answer({ got }: { got: History }) {
     ...s,
     got: spreadOf(valuesOf(s.windows, after, measure)),
   }));
+  const flips = disagree(sweep.windows, after);
   const [begin, end] = [sweep.windows[0], sweep.windows.at(-1)];
   return (
     <>
@@ -255,7 +257,10 @@ function Answer({ got }: { got: History }) {
           ['Loans of', (r) => named(r.months)],
           ['Starts', (r) => format(r.windows.length, 'count')],
           ['Separate, about', (r) => format(r.separate, 'number')],
-          ['Investing ahead', (r) => percent(r.got?.ahead)],
+          [
+            measure === 'ahead' ? 'Investing ahead' : 'Passed the return needed',
+            (r) => percent(r.got?.ahead),
+          ],
           ['A tenth are below', (r) => (r.got === null ? '—' : shown(measure, r.got.low))],
           ['Half are below', (r) => (r.got === null ? '—' : shown(measure, r.got.middle))],
           ['A tenth are above', (r) => (r.got === null ? '—' : shown(measure, r.got.high))],
@@ -267,8 +272,10 @@ function Answer({ got }: { got: History }) {
           .filter((r) => r.windows.length === 0)
           .map((r) => `No loan of ${span(r.months)}: ${datesIn(r.before ?? '')}. `)}
         {measure === 'points'
-          ? 'What the money made a year after its fees, less what it needed on the same months. The payments saved are invested later, in months of their own, so near 0 it may differ from the shekels.'
+          ? 'What the money made a year after its fees, less the constant return it needed.'
           : 'What investing leaves above repaying at the end, after tax, in the money of the day of the repayment.'}
+        {flips > 0 &&
+          ` In ${format(flips, 'count')} of the ${format(sweep.windows.length, 'count')} loans of ${span(sweep.months)} the two measures disagree: the money passed the return it needed and still left less, or the other way round, because the payments saved were invested later, at other prices. The shekels are what was left.`}
       </p>
       {got.mix !== undefined && (
         <>

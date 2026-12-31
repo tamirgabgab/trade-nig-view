@@ -4,8 +4,9 @@ import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
 
 /**
- * Phase MG's demo (MG2): a part of a mortgage repaid early or its money invested, the bank's fee,
- * the return that decides, and the loan and the money of the other screens.
+ * Phase MG's demo: a part of a mortgage repaid early or its money invested, the bank's fee, the
+ * return that decides, the loan and the money of the other screens (MG2), and the same repayment
+ * from every start in history (MG3).
  * `scripts/demo-videos MG` records it.
  */
 
@@ -200,6 +201,140 @@ test('mortgage: the loan and the money of the other screens (MG2)', async ({ pag
       expect(stays).toBeGreaterThanOrEqual(60_000 + owed);
       expect(number((await values(sold, /^This year’s tax/))[0] ?? '')).toBeGreaterThan(0);
       expect(await (await page.request.get('/api/ledger/transactions')).text()).toBe(ledger);
+    },
+  );
+});
+
+test('mortgage: the same repayment from every start in history (MG3)', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/#/planner/mortgage');
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+  const market = planner.getByRole('tabpanel', { name: 'Market' });
+  const history = tab.getByRole('region', { name: 'Every start in history' });
+  const lengths = history.getByRole('table', { name: 'Every length' });
+  // The bars' titles start as the sentences do.
+  const said = (text: RegExp) => history.getByRole('paragraph').filter({ hasText: text });
+
+  await demoStep(
+    page,
+    '2390',
+    'Which track to repay first: the return investing needs against each, and with the rate a point down or up',
+    async () => {
+      await tab.getByRole('button', { name: 'Run', exact: true }).click();
+      const tracks = tab.getByRole('table', { name: 'Which track to repay first' });
+      await expect(tracks).toBeVisible();
+      const [, , down = 0, same = 0, up = 0] = (await values(tracks, /^Track 2/)).map(number);
+      expect(down).toBeLessThan(same);
+      expect(same).toBeLessThan(up);
+      const fixed = (await values(tracks, /^Track 1/)).map(number).slice(2);
+      expect(new Set(fixed).size).toBe(1);
+      await expect(tab.getByText(/hardest to beat: investing needs/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2391',
+    'Every start in history: the mix is the Market tab’s, and Change the mix opens it',
+    async () => {
+      await history.getByRole('button', { name: 'Change the mix' }).click();
+      await market.getByLabel('Ticker 1').fill('aapl');
+      // The E2E data has no dollar rate before 2015: the prices as they are, since 2001.
+      await market.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+      await planner.getByRole('tab', { name: 'Mortgage' }).click();
+      await expect(history.getByText(/^AAPL 100\.00%, with the Market tab’s fees/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2392',
+    'Run every start: loans of one length, one from every month, and how many left more by investing',
+    async () => {
+      await history.getByLabel('A start every').selectOption('3 months');
+      await history.getByRole('button', { name: 'Run every start' }).click();
+      await expect(said(/^All the starts: .* of the starts are/)).toBeVisible({ timeout: 60_000 });
+      await history.getByLabel('Loans of').selectOption('10 years');
+      const [starts = 0, separate = 0] = (await values(lengths, /^10 years/)).map(number);
+      expect(starts).toBeGreaterThan(20);
+      expect(separate).toBeLessThan(3);
+      await expect(history.getByText(/hold only about .* separate loans/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2393',
+    'The starts split by the Bank of Israel rate on their day: low, in between and high',
+    async () => {
+      await expect(
+        history.getByText(/^Bank of Israel rate up to .* of the starts are/),
+      ).toBeVisible();
+      await expect(said(/^Rate above .* of the starts are/).first()).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2394',
+    'The same in points of yearly return: how often it passed the needed one, and the worst tenth',
+    async () => {
+      await history.getByLabel('Measured in').selectOption({ index: 1 });
+      await expect(
+        lengths.getByRole('columnheader', { name: 'Passed the return needed' }),
+      ).toBeVisible();
+      const row = await values(lengths, /^10 years/);
+      expect(row[2]).toMatch(/%$/);
+      const [low = 0, middle = 0, high = 0] = row.slice(3).map(number);
+      expect(low).toBeLessThanOrEqual(middle);
+      expect(middle).toBeLessThanOrEqual(high);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2395',
+    'Today’s portfolio in place of the mix, with the warning that it was chosen knowing how it did',
+    async () => {
+      const made = await page.request.post('/api/ledger/accounts', {
+        data: { name: 'Brokerage', currency: 'ILS', kind: 'brokerage' },
+      });
+      const account = ((await made.json()) as { id: number }).id;
+      for (const row of [
+        { kind: 'deposit', currency: 'USD', amount: 200_000, day: '2024-01-02' },
+        { kind: 'buy', currency: 'USD', symbol: 'AAPL', units: 1000, price: 10, day: '2024-01-03' },
+      ])
+        await page.request.post('/api/ledger/transactions', {
+          data: { account_id: account, ...row },
+        });
+      await history.getByLabel('The money goes into').selectOption('Today’s portfolio');
+      await history.getByRole('button', { name: 'Run every start' }).click();
+      const held = history.getByRole('table', { name: 'The portfolio of the sweep' });
+      await expect(held).toBeVisible({ timeout: 60_000 });
+      expect((await values(held, /^AAPL/))[0]).toBe('100.00%');
+      await expect(history.getByText(/were chosen knowing how they did/)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2396',
+    'Compare, Run history: every start as a histogram too, by the end value or the yearly return',
+    async () => {
+      const home = planner.getByRole('tabpanel', { name: 'Apartment' });
+      const compare = planner.getByRole('tabpanel', { name: 'Compare' });
+      await planner.getByRole('tab', { name: 'Apartment' }).click();
+      await home.getByLabel('Value path', { exact: true }).selectOption('historical');
+      await home.getByLabel('Bank of Israel rate', { exact: true }).selectOption('historical');
+      await planner.getByRole('tab', { name: 'Compare' }).click();
+      await compare.getByRole('button', { name: 'Run history' }).click();
+      await expect(
+        compare.getByRole('heading', { name: 'Distribution over the starts' }),
+      ).toBeVisible({ timeout: 60_000 });
+      await compare.getByLabel('Measure').selectOption('Yearly return');
+      const market = compare.getByRole('paragraph').filter({ hasText: /^Market: / });
+      await expect(market).toContainText(/% of the starts are between .*% and .*%/);
     },
   );
 });

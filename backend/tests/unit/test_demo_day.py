@@ -7,6 +7,7 @@ import itertools
 import subprocess
 import sys
 from collections.abc import Callable, Iterator, Mapping
+from copy import deepcopy
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -87,6 +88,7 @@ EXPLAINED = "/ledger/explain?number=value"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
 MORTGAGE, FROM_HOLDING = "/planner/mortgage", "/ledger/repay-mortgage"
+STARTS, FROM_START = "/planner/mortgage/history", "/ledger/mortgage-history"
 COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
 EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
@@ -1297,6 +1299,19 @@ def _good() -> dict[str, Any]:
                 "options": [{"fee": {"total": 60.0}}],
             },
         ),
+        STARTS: (200, {"sweeps": _sweeps()}),
+        f"{FROM_START}/job": (200, {"id": "sweep"}),
+        "/planner/jobs/sweep": (200, {"state": "done"}),
+        f"{FROM_START}/jobs/sweep": (
+            200,
+            {
+                "sweeps": _sweeps(),
+                "mix": [
+                    {"symbol": SECRET_SYMBOL, "weight_pct": 60.0},
+                    {"symbol": "AAPL", "weight_pct": 40.0},
+                ],
+            },
+        ),
         "/planner/constant": (200, _constant()),
         HINDSIGHT: _best(),
         COMPARED: _compared(),
@@ -1797,6 +1812,12 @@ def _withdrawal(
         return 200, {"needed_return": {"solutions": list(solutions)}, "summary": summary}
 
     return answer
+
+
+def _sweeps() -> list[dict[str, Any]]:
+    """A repayment from two starts of a short loan, and from none of a long one."""
+    window = {"rate_pct": 4.5, "ways": [{"fee": 60.0}, {"fee": 0.0}]}
+    return [{"windows": [deepcopy(window) for _ in range(count)]} for count in (2, 0)]
 
 
 def _repaid(bar: float | None = 5.0, off: float = 0.0) -> Callable[[Any], tuple[int, Any]]:
@@ -2377,6 +2398,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2387 [MG2]", _set(FROM_HOLDING, "sales", 0, "tax", to=1.0), "FAIL", "the simulator's"),
     ("2387 [MG2]", _set(FROM_HOLDING, "sales", 0, "net", to=1.0), "FAIL", "do not leave the rep"),
     ("2387 [MG2]", _set("/ledger/if-sold", to=(422, {})), "PASS", "no holding with a known tax"),
+    ("2399 [MG3]", _set(STARTS, "sweeps", 0, "windows", to=[]), "FAIL", "no start of the short"),
+    ("2399 [MG3]", _set(STARTS, "sweeps", 0, "windows", 0, "ways", to=[]), "FAIL", "two ways"),
+    ("2399 [MG3]", _set(STARTS, to=(422, {})), "FAIL", "HTTP 422"),
+    ("2399 [MG3]", _set(f"{FROM_START}/job", to=(409, {})), "PASS", "has no start to run it"),
+    ("2399 [MG3]", _set(f"{FROM_START}/job", to=(500, {})), "FAIL", "portfolio: HTTP 500"),
+    ("2399 [MG3]", _set(f"{FROM_START}/jobs/sweep", to=(422, {})), "PASS", "has no start to run"),
+    ("2399 [MG3]", _set(f"{FROM_START}/jobs/sweep", "mix", to=[]), "FAIL", "are not all of it"),
     ("2362 [DH6]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
     ("2362 [DH6]", _set("/today", "upcoming", "end", to="2026-06-01"), "FAIL", "out of place"),
     ("2362 [DH6]", _set("/calendar", "events", to=[]), "FAIL", "are not the calendar's"),

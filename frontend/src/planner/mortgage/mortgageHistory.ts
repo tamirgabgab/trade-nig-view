@@ -29,12 +29,20 @@ export const valuesOf = (windows: readonly Window[], after: After, measure: Meas
     return way.bar_pct === null ? [] : [way.earned_pct - way.bar_pct];
   });
 
-/** All the starts, then the thirds of them by the Bank of Israel rate on their day. */
+/** The starts whose two measures disagree: the money passed the return it needed and still left
+ *  less, or the other way round (the payments saved went in later, at other prices). */
+export const disagree = (windows: readonly Window[], after: After): number =>
+  windows.filter(({ ways }) => {
+    const way = ways.find((w) => w.after === after);
+    return way && way.bar_pct !== null && way.ahead > 0 !== way.earned_pct > way.bar_pct;
+  }).length;
+
+/** All the starts, then the thirds of them by the Bank of Israel rate on their day (none when it
+ *  never moved). */
 export function byRate(windows: readonly Window[]): { name: string; windows: readonly Window[] }[] {
   const rates = windows.map((w) => w.rate_pct).sort((a, b) => a - b);
   const [low, high] = [quantile(rates, 1 / 3), quantile(rates, 2 / 3)];
-  return [
-    { name: 'All the starts', windows },
+  const thirds = [
     {
       name: `Bank of Israel rate up to ${pct(low)}`,
       windows: windows.filter((w) => w.rate_pct <= low),
@@ -45,6 +53,7 @@ export function byRate(windows: readonly Window[]): { name: string; windows: rea
     },
     { name: `Rate above ${pct(high)}`, windows: windows.filter((w) => w.rate_pct > high) },
   ].filter((g) => g.windows.length > 0);
+  return [{ name: 'All the starts', windows }, ...(thirds.length > 1 ? thirds : [])];
 }
 
 /** How the starts of loans of one length came out: the share with investing ahead, the value a tenth

@@ -27,8 +27,9 @@ rate on the real gain by the law. What investing leaves above repaying is in the
 start's day.
 
 **The return.** What the money made a year after the account's fees, against the bar of the same
-months (``prepay.breakeven``). The payments saved go in later, in months of their own, so near zero
-the two may have different signs.
+months (``prepay.breakeven``), which is a constant return. The payments saved go in later, at the
+prices of their own months, so the money may pass its bar and still leave less than they do (and
+the other way round), by much: what is left is ``ahead``.
 """
 
 from __future__ import annotations

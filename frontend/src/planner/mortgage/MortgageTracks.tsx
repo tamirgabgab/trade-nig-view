@@ -27,7 +27,7 @@ export function MortgageTracks({
   const [down, same, up] = result.rates_pct;
   const at = (rate: number | undefined, k: number, note: string) =>
     [
-      `Needed at a rate of ${pct(rate)}${note}`,
+      `Needed at ${pct(rate)}${note}`,
       ({ way }: (typeof rows)[number]) => pct(way?.bars[k]),
     ] as const;
   const first = firstToRepay(rows.map((r) => r.way?.bars[1] ?? null));

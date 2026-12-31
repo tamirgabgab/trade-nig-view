@@ -35,6 +35,7 @@ ANYWHERE = {
     "2247",
     "2248",
     "2387",
+    "2399",
 }
 #: The checks of the ledger that the sample has rows for.
 LEDGER = {
@@ -56,7 +57,7 @@ def test_the_demo_day_on_the_app(
         return got.status_code, got.json() if got.content else None
 
     noon = datetime(DAY.year, DAY.month, DAY.day, 12, tzinfo=UTC).timestamp()
-    clock = SimpleNamespace(time=lambda: noon, monotonic=time.monotonic)
+    clock = SimpleNamespace(time=lambda: noon, monotonic=time.monotonic, sleep=time.sleep)
     monkeypatch.setattr(demo_day, "subprocess", SimpleNamespace(run=planner))
     monkeypatch.setattr(demo_day, "time", clock)
 
