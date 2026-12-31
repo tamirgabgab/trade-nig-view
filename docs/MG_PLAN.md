@@ -1,6 +1,7 @@
 # Phase MG — Repay the mortgage early, or invest (plan)
 
-- Status: **MG1 to MG4 are built** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md), [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md), [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md), [ADR 0303](adr/0303-refinance-the-mortgage.md)); MG5, the close, is planned; its questions are asked before it.
+- Status: **built, MG1 to MG5** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md), [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md), [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md), [ADR 0303](adr/0303-refinance-the-mortgage.md),
+  [ADR 0304](adr/0304-what-the-review-of-phase-mg-corrected.md)); the review is [MG_REVIEW.md](MG_REVIEW.md). It waits for the demo and for the user's approval.
 - Asked for by the user on 2026-12-30, as one of four directions: early repayment, refinancing and a shorter term against leaving the money
   invested; linked and unlinked tracks, a variable rate, the fees, the rate a point up or down, and the return at which investing wins, with a proof.
 - **In theory.** The user has no mortgage now. So the phase starts from an example loan that is typed, and a real loan is one more way
@@ -114,7 +115,8 @@ average, or from a fee that is lower by section 3(4). It also says when waiting 
 | MG4 | **Refinancing:** a new rate, a new term, the fee paid in cash or added to the loan; from which rate it pays, and what waiting for the next reduction is worth | M | MG2 |
 | MG5 | **The close:** a learn page with an example solved by hand, a review of the phase, the guide, one demo | M | all |
 
-**MG2 is done** (2026-12-31, [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)), **MG3** (2026-12-31, [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md)) and **MG4** (2026-12-31, [ADR 0303](adr/0303-refinance-the-mortgage.md)).
+**MG2 is done** (2026-12-31, [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)), **MG3** (2026-12-31, [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md)) **MG4** (2026-12-31, [ADR 0303](adr/0303-refinance-the-mortgage.md)) and **MG5** (2026-12-31,
+[ADR 0304](adr/0304-what-the-review-of-phase-mg-corrected.md), [MG_REVIEW.md](MG_REVIEW.md)).
 
 **What each round leaves:** an ADR; the formulas and their proof in the docstring; numbered demo steps, automated in `e2e/demo-mg.spec.ts` with its video; checks of the demo day where real data is read
 (MG2 and MG3: the portfolio's tax and its mix); at most five steps for the eye; the guide.
@@ -176,6 +178,7 @@ Asked in Hebrew before each round, with a recommendation:
 | MG5 | Exercises to solve alone? | **Answered:** three, one for each subject (the fee, the return needed, refinancing), with their answers at the end |
 | MG5 | The early-repayment fee that Apartment, Withdraw and Net worth type as a percent, beside the law's fee here | **Answered:** the typed one stays, with a line that points to Mortgage |
 | MG5 | The CPI-linked variable track moves with the Bank of Israel's rate in the table of tracks: keep it? | **Answered:** yes, with a note that it is an estimate |
+| MG5 | What the review found, each measured before and after: a later day's fee; an unlinked variable rate in the history of refinancings; a linked one there; today's rate at every start, and a typed average | **Answered 2026-12-31:** corrected by the law; corrected to agree with the answer of the tab; a linked one stays, with a note; both corrected |
 
 ## Numbers kept for this phase
 ADR 0300 to 0309 and demo steps 2378 to 2449; `app.db` stays at version 21. Phase TX, which may be built at the same time, has its own
