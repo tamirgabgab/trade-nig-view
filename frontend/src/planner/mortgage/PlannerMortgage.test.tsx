@@ -139,19 +139,26 @@ describe('PlannerMortgage', () => {
     expect(screen.queryByText('Repay up to it')).toBeNull();
   });
 
-  it('keeps the run on screen when its draw fails', async () => {
+  it('keeps the run on screen when its draw fails, and says so after an edit too', async () => {
     const user = userEvent.setup();
+    let refuse = (): void => undefined;
     const problem = { status: 503, title: 'x', detail: 'The rates are busy', code: 'x' };
     stubApi({
       ...LEDGER,
       [PATH]: (_url, init) =>
         (JSON.parse(init?.body as string) as MortgageRequest).draw
-          ? jsonResponse(problem, 503)
+          ? new Promise((resolve) => {
+              refuse = () => {
+                resolve(jsonResponse(problem, 503));
+              };
+            })
           : jsonResponse(MORTGAGE),
     });
     renderWithQuery(<PlannerMortgage hidden={false} />);
     await user.click(press('Run'));
     await user.click(await screen.findByRole('button', { name: /^Draw worlds/ }));
+    await user.click(screen.getByLabelText('All of the track'));
+    refuse();
     expect(await screen.findByText(/The rates are busy/)).toBeVisible();
     expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
   });

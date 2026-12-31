@@ -119,7 +119,7 @@ export function MortgageRepaid() {
         {form.ownAverage && (
           <PlannerField
             label="Average rate on the day % a year"
-            text="Typed"
+            text="Rate now"
             unit="%"
             value={form.average}
             max={50}
@@ -141,7 +141,7 @@ export function MortgageRepaid() {
         {form.ownGranted && (
           <PlannerField
             label="Average rate at the grant % a year"
-            text="Typed"
+            text="Rate at the grant"
             unit="%"
             value={form.granted}
             max={50}

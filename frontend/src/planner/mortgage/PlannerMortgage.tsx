@@ -39,11 +39,13 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
     form: MortgageForm;
     ran: Ran;
   } | null>(null);
-  // The error, with the inputs it was for: an edit clears it.
-  const [failed, setFailed] = useState<{ problem: PlannerProblem; form: MortgageForm } | null>(
-    null,
-  );
-  const error = failed?.form === form ? failed.problem : null;
+  // The error, with the inputs it was for: an edit clears it. A draw's has none (null): it is of the
+  // run on screen, whatever the inputs are now.
+  const [failed, setFailed] = useState<{
+    problem: PlannerProblem;
+    form: MortgageForm | null;
+  } | null>(null);
+  const error = failed?.form === null || failed?.form === form ? failed.problem : null;
   const inputs = useRef<HTMLFormElement>(null);
   useRequestSources();
   const missing = lacks(form);
@@ -59,7 +61,7 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
         setShown({ result, form: of, ran: ranWith(request) });
       })
       .catch((cause: unknown) => {
-        setFailed({ problem: problemOf(cause), form });
+        setFailed({ problem: problemOf(cause), form: draw ? null : form });
         // Never an error above the results of an earlier, different request; a draw is of the same.
         if (!draw) setShown(null);
       })
