@@ -211,21 +211,19 @@ def early_fee(
     known = index.copy()
     known[month:] = index[month]
     schedule = amortize(track, anchor, known)
-    balance = _balance(track, schedule, month, amount)
+    _balance(track, schedule, month, amount)  # refuses an amount that is not owed
     if on_change(track, month):
         only = Fee(OPERATIONAL, 0.0, 0.0, 0.0, 0.0)
         return Fees(only, only)
     h = discounted_months(track, month)
     loan = float(schedule.rate[month]) / 12.0
 
-    def fee(paid: Repaid | None) -> Fee:
+    def fee(how: After) -> Fee:
+        paid = repay(track, schedule, month, amount, how, known)
         x = 0.0
         if h:
-            old, new = schedule, None if paid is None else paid.schedule
-            flows = old.payment[month : month + h].copy() if paid is None else paid.saved[:h].copy()
-            flows[-1] += old.balance[month + h - 1] - (0.0 if new is None else new.balance[h - 1])
-            if paid is None:
-                flows *= amount / balance if balance else 0.0
+            flows = paid.saved[:h].copy()
+            flows[-1] += schedule.balance[month + h - 1] - paid.schedule.balance[h - 1]
             granted = loan if average_at_grant is None else _monthly(average_at_grant)
             x = _worth(flows, _monthly(average)) - _worth(flows, min(loan, granted))
         let_off = next((part for months, part in REDUCTIONS if month >= months), 0.0)
@@ -237,10 +235,9 @@ def early_fee(
             reduction=max(x, 0.0) * let_off,
         )
 
-    share = fee(None)
-    if after is After.LOWER:
-        return Fees(share, share)
-    return Fees(share, fee(repay(track, schedule, month, amount, after, known)))
+    # A share of the whole loan's payments is what lower payments save.
+    share = fee(After.LOWER)
+    return Fees(share, share if after is After.LOWER else fee(After.SHORTER))
 
 
 def _monthly(effective: float) -> float:
