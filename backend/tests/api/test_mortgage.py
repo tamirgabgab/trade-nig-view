@@ -229,8 +229,8 @@ def test_all_of_a_linked_track_is_repaid_in_every_drawn_world(client: TestClient
         for amount in (333_000, 333_333.33, 333_500, 333_777.77):
             for repaid in (None, amount):
                 tracks = [{**track, "amount": amount}]
-                got = run(client, tracks=tracks, amount=repaid, draw=True, runs=5)
-                assert got["worlds"] == 5
+                got = run(client, tracks=tracks, amount=repaid, draw=True, runs=10)
+                assert got["worlds"] == 10
 
 
 def test_one_payment_left_and_a_fee_that_is_most_of_the_money(client: TestClient) -> None:
