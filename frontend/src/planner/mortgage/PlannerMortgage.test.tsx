@@ -142,14 +142,20 @@ describe('PlannerMortgage', () => {
   it('keeps the run on screen when its draw fails, and says so after an edit too', async () => {
     const user = userEvent.setup();
     let refuse = (): void => undefined;
-    const problem = { status: 503, title: 'x', detail: 'The rates are busy', code: 'x' };
+    const problem = {
+      status: 422,
+      title: 'x',
+      detail: 'The day has passed',
+      code: 'invalid_plan',
+      field: 'mortgage_day',
+    };
     stubApi({
       ...LEDGER,
       [PATH]: (_url, init) =>
         (JSON.parse(init?.body as string) as MortgageRequest).draw
           ? new Promise((resolve) => {
               refuse = () => {
-                resolve(jsonResponse(problem, 503));
+                resolve(jsonResponse(problem, 422));
               };
             })
           : jsonResponse(MORTGAGE),
@@ -159,7 +165,8 @@ describe('PlannerMortgage', () => {
     await user.click(await screen.findByRole('button', { name: /^Draw worlds/ }));
     await user.click(screen.getByLabelText('All of the track'));
     refuse();
-    expect(await screen.findByText(/The rates are busy/)).toBeVisible();
+    expect(await screen.findByText(/The day has passed/)).toBeVisible();
+    expect(screen.getByLabelText('Repaid on')).toBeValid(); // the refused one is of the earlier run
     expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
   });
 

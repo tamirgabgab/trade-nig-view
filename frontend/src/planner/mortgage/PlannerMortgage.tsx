@@ -39,8 +39,8 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
     form: MortgageForm;
     ran: Ran;
   } | null>(null);
-  // The error, with the inputs it was for: an edit clears it. A draw's has none (null): it is of the
-  // run on screen, whatever the inputs are now.
+  // The error, with the inputs it was for: an edit clears it. A draw's has none (null) and is under
+  // no field: it is of the run on screen, whatever the inputs are now.
   const [failed, setFailed] = useState<{
     problem: PlannerProblem;
     form: MortgageForm | null;
@@ -61,7 +61,8 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
         setShown({ result, form: of, ran: ranWith(request) });
       })
       .catch((cause: unknown) => {
-        setFailed({ problem: problemOf(cause), form: draw ? null : form });
+        const problem = problemOf(cause);
+        setFailed(draw ? { problem: { message: problem.message }, form: null } : { problem, form });
         // Never an error above the results of an earlier, different request; a draw is of the same.
         if (!draw) setShown(null);
       })
