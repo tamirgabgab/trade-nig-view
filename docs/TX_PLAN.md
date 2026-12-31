@@ -1,13 +1,13 @@
 # Phase TX — The tax page of the whole year (plan)
 
-- Status: **planned** (2026-12-30). No code yet. Four rounds, TX1 to TX4, one at a time; the questions of each are asked before it.
+- Status: **TX1 and TX2 under way, together** (from 2026-12-31; their answers are [below](#the-answers-for-tx1-and-tx2)). TX3 and TX4 are planned, and their questions are asked before them.
 - Asked for by the user on 2026-12-30: not only a list at the year's end, but at any moment what a loss would take off this year's tax, what it costs to put a sale off, what
   is lost on 31 December, and the last safe day of each kind of security; each with its whole sum, and with "what if I do nothing". The user will build it in spare time, so this plan stands alone.
 - **An estimate, not tax advice.** The page says so at its top, as Income & tax does. It recommends no sale, names no replacement and writes nothing.
 - **Safety, unchanged** (CLAUDE.md §10): the ledger is personal. No Claude tool reads the new page until Settings › Keys & privacy's switch is on.
 
 Contents: [what exists](#what-exists-do-not-build-it-again) · [what is worth building](#what-is-worth-building-and-what-is-not) · [the formulas](#the-formulas-and-their-proofs) ·
-[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
+[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · [answers](#the-answers-for-tx1-and-tx2) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
 
 ## What exists: do not build it again
 
@@ -105,6 +105,24 @@ one that is typed. In an account with tax withheld the tax leaves with the sale,
 | TX2 | Should Today mention it all year, or from October? | From October |
 | TX3 | How long a wait to show at most? | To the end of January |
 | TX4 | Is section 92(b)'s text, on a carried loss, read by then? | It is read before TX2 says anything of an end |
+
+## The answers for TX1 and TX2
+
+Asked and answered on 2026-12-31.
+
+| Question | Answer |
+|---|---|
+| Which markets? | Tel Aviv, New York, London; also crypto, and an Israeli mutual fund ("ask your bank") |
+| What does the bank's answer on a sale of 31 December change? | Dates and warnings only. A field in Settings › Tax, "not known" at first; the ledger goes on counting a sale in its trade's year, so no amount moves |
+| Where is the page? | At the top of Income & tax; the rest of the tab stays as it is, and is linked to |
+| Which year? | This one, with a choice of the earlier ones. A closed year is a summary, with nothing that could still lower it |
+| What was paid? | Two sums, by the account's kind: with tax withheld, about what the bank should have taken, to hold against the bank's; with none, what is left for you to pay after advances |
+| A loss that nothing used | Both ways, with the amount: it goes on when a yearly return is filed for the loss's year, else it ends on 31 December. No computation changes |
+| When does Today mention it? | In December only, as now |
+| Other lines | The gain that could be made this year with no tax; what is left to the surtax's threshold |
+
+**Section 92(b), read on 2026-12-31** ([the Ordinance's text on Wikisource](https://he.wikisource.org/wiki/%D7%A4%D7%A7%D7%95%D7%93%D7%AA_%D7%9E%D7%A1_%D7%94%D7%9B%D7%A0%D7%A1%D7%94)): what a year could not set off is set against capital gains only,
+in the years after it one after another, with no last year named, provided a return was filed for the year of the loss. So a carried loss does not expire, and the return is the condition.
 
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:
