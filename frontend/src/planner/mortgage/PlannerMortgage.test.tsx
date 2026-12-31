@@ -163,10 +163,13 @@ describe('PlannerMortgage', () => {
     renderWithQuery(<PlannerMortgage hidden={false} />);
     await user.click(press('Run'));
     await user.click(await screen.findByRole('button', { name: /^Draw worlds/ }));
-    await user.click(screen.getByLabelText('All of the track'));
     refuse();
-    expect(await screen.findByText(/The day has passed/)).toBeVisible();
-    expect(screen.getByLabelText('Repaid on')).toBeValid(); // the refused one is of the earlier run
+    expect(await screen.findByText('Worlds not drawn: The day has passed')).toBeVisible();
+    expect(screen.getByLabelText('Repaid on')).toBeInvalid();
+    // After an edit it is of the earlier run alone.
+    await user.click(screen.getByLabelText('All of the track'));
+    expect(screen.getByText('Worlds not drawn: The day has passed')).toBeVisible();
+    expect(screen.getByLabelText('Repaid on')).toBeValid();
     expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
   });
 
