@@ -1398,7 +1398,8 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
   await collect('Planner: Hindsight, many deposits');
 }
 
-/** The Mortgage tab (MG2): the fields its choices show, a run with a holding's money, its worlds. */
+/** The Mortgage tab (MG2, MG3): the fields its choices show, a run with a holding's money, its
+ *  worlds, and every start in history. */
 async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await page.goto('/#/planner/mortgage');
   const tab = page.getByRole('tabpanel', { name: 'Mortgage' });
@@ -1415,6 +1416,12 @@ async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await tab.getByRole('button', { name: 'Draw worlds of the rate and the CPI' }).click();
   await tab.getByRole('row', { name: /^Drawn worlds: half/ }).waitFor({ timeout: 60_000 });
   await collect('Planner: Mortgage, a run');
+  // MG3: every start in history, into the ledger's one holding.
+  await tab.getByLabel('The money goes into').selectOption('Today’s portfolio');
+  await tab.getByLabel('A start every').selectOption('12 months');
+  await tab.getByRole('button', { name: 'Run every start' }).click();
+  await tab.getByRole('table', { name: 'Every length' }).waitFor({ timeout: 60_000 });
+  await collect('Planner: Mortgage, every start');
 }
 
 /** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */

@@ -556,6 +556,48 @@ The yearly return at which investing and repaying leave the same. Above it inves
   Israel's rate and the CPI since 1994. A fixed unlinked track hardly moves; a prime or a CPI-linked one does. Those years had
   rates above 10%, which pull the range up.
 
+### Which track to repay first
+
+The same money to each track by itself (all of a track that has less left): what is repaid, the bank's fee, and the return
+investing needs against it, for the way picked in **Investing against**. The higher that return, the better the track is to
+repay first, and the sentence above the table names it.
+
+- The three last columns are the Bank of Israel's rate a point below the one assumed after the repayment, as assumed, and a
+  point above. Prime moves with it; a variable rate that is not linked moves at its next change; a fixed or a linked one
+  does not.
+- An average rate you typed for the fee is the picked track's alone.
+
+### Every start in history
+
+What if the same repayment had been made at another time? The loan is moved to every month there is history for: as much is
+left, for as long, with the Bank of Israel's rate, the CPI and the market of those months. **Run every start** runs in the
+background, with its progress and a **Cancel**.
+
+![The starts of ten-year loans, split by the Bank of Israel's rate](img/planner-mortgage-history.png)
+
+- **The money goes into** the mix of the [Market](#market) tab with its fees (**Change the mix** opens it), or **Today's
+  portfolio**: your securities by their part today, brought back to it every month since 2000, with the stand-ins of the
+  [Stress](learn:guide-portfolio#stress) tab before a young one had prices. You chose them knowing how they did, so its
+  starts look better than what anyone could have known.
+- **First start**, **Last start** and **A start every** month, 3, 6 or 12 months. With both days empty, every start that can
+  run does: from the Bank of Israel's data of 1994 (a loan taken four years before its repayment starts in 1998) or the
+  mix's first prices, to the last loan that has ended.
+- **The rates move with the Bank of Israel's:** a rate that is not linked was as far above the Bank of Israel's then as it is
+  now, and so were the average rates of the fee; a linked rate stays. It is an estimate: a long fixed rate moves less than
+  that. Unticked, all the rates stay as they are today, but for prime.
+- **Loans of** picks the length: your own, and 5, 10, 15 and 20 years. All the loans of a histogram have one length, and only
+  their start moves. **Every length** has them all in a table, and says why a length has no start.
+- **Against** picks the way of repaying, and **Measured in** what is counted: shekels of the start's day (what investing
+  leaves above repaying), or the points by which the money's yearly return passed the return it needed.
+- The histogram has all the starts, then the thirds of them by the Bank of Israel's rate on their day. The handles start at 0
+  and at the right end, so the first sentence is how often investing won.
+- **The two measures can disagree, and by much.** The return needed is a constant one. In history the payments saved are
+  invested later, at the prices of their own months: after a fall they buy cheap, and may leave more than money that passed
+  its needed return. The screen counts those starts. The shekels are what was left.
+- **Separate loans:** two starts a month apart are nearly the same years. Since 1998 there is hardly more than one separate
+  loan of 20 years, so this is how history went, and little about the next years.
+- **Download CSV** has every start of every length, both ways.
+
 ### The bank's fee
 
 The most the Banking Order on early repayment allows, part by part, for the two ways of repaying. The bank's own statement
@@ -633,8 +675,10 @@ it has none). See [Same money](learn:same-money).
   not CPI-linked moves by the Bank of Israel rate on the window's purchase day less today's). The apartment's value,
   the rates and the CPI follow history only where their tab reads them from history. **Run history** runs the same
   plan from every start: the share of starts each option won (a tie counts half), and the breakeven growth, market
-  return, rate shift and rent. Overlapping windows are not independent; the page counts how many are. Every window
-  uses the same rent yield, since there is no rent history.
+  return, rate shift and rent. **Distribution over the starts** is a histogram of the starts for each option, by the
+  **Measure** picked, with the two handles of the simulation's: a share of the starts, not a chance. Overlapping
+  windows are not independent; the page counts how many are. Every window uses the same rent yield, since there is no
+  rent history.
 - **Simulation:** **Simulation method** (**Block bootstrap**: months of the past drawn in blocks of **Block length
   (months)**, every series of a month moving together, the market as the mix's own history; or **Monte Carlo**: the
   market as one modelled asset in shekels, not the mix, its mean and volatility estimated from the mix's history or

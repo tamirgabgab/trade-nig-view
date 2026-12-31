@@ -1739,6 +1739,25 @@ test('planner: repay the mortgage, or invest', async ({ page }) => {
   await page.screenshot(shot('planner-mortgage'));
 });
 
+test('planner: the repayment from every start in history', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/#/planner/mortgage');
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const market = planner.getByRole('tabpanel', { name: 'Market' });
+  const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+  const history = tab.getByRole('region', { name: 'Every start in history' });
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await history.getByRole('button', { name: 'Change the mix' }).click();
+  await market.getByLabel('Ticker 1').fill('aapl');
+  await market.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByRole('tab', { name: 'Mortgage' }).click();
+  await history.getByRole('button', { name: 'Run every start' }).click();
+  await history.getByLabel('Loans of').selectOption('10 years', { timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await history.locator('figure').screenshot(shot('planner-mortgage-history'));
+});
+
 test('planner: the best route in hindsight', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);
