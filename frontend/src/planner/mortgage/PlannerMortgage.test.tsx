@@ -43,7 +43,7 @@ describe('PlannerMortgage', () => {
       [PATH]: (_url, init) => {
         const request = JSON.parse(init?.body as string) as MortgageRequest;
         sent.push(request);
-        const drawn = { nominal_pct: [4.5, 8.3, 13], real_pct: [2.5, 6.3, 11] };
+        const drawn = [4.5, 8.3, 13];
         return jsonResponse(
           request.draw
             ? { ...MORTGAGE, worlds: 1000, options: MORTGAGE.options.map((o) => ({ ...o, drawn })) }

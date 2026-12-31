@@ -37,6 +37,7 @@ from app.planner.market import PlanError
 from app.planner.mortgage import RateKind, Schedule, Track, amortize
 from app.planner.notes import Assumption, Noted
 from app.planner.prepay import (
+    OPERATIONAL,
     After,
     Fee,
     Fees,
@@ -154,13 +155,6 @@ class MortgageBarOut(BaseModel):
     untaxed_pct: float | None = Field(description="With no tax, now or at the end")
 
 
-class MortgageDrawnOut(BaseModel):
-    """The bar over the drawn worlds: the lowest decile, the median and the highest."""
-
-    nominal_pct: list[float]
-    real_pct: list[float]
-
-
 class MortgageOptionOut(BaseModel):
     after: After
     fee: MortgageFeeOut
@@ -172,7 +166,9 @@ class MortgageOptionOut(BaseModel):
     money_real: float = Field(description="The same in the money of the repayment's day")
     ahead: float = Field(description="What investing leaves above it")
     bar: MortgageBarOut | None = Field(description="null: no return makes the two equal")
-    drawn: MortgageDrawnOut | None
+    drawn: list[float] | None = Field(
+        description="``nominal_pct`` on drawn worlds: the lowest decile, the median, the highest"
+    )
     curve: list[CurvePointOut] = Field(description="``ahead`` by the account's yearly return")
 
 
@@ -199,7 +195,6 @@ class MortgageOut(Noted):
     amount: float = Field(description="Repaid")
     left: float = Field(description="Of the repaid track before it, on the day")
     owed: float = Field(description="Of the whole loan before it, on the day")
-    rate_pct: float = Field(description="The repaid track's in the next month")
     discounted: int = Field(description="The payments the fee discounts")
     average: MortgageAverageOut | None = Field(description="null: nothing is discounted")
     granted: MortgageAverageOut | None = Field(description="null: not known, or not needed")
@@ -276,14 +271,6 @@ def _payments(table: Schedule, month: int = 0) -> int:
     return int(paid[-1]) + 1 if len(paid) else 0
 
 
-def _bars(
-    sides: Sides, after: After, saved: FloatArray, index: FloatArray, tax: float
-) -> tuple[FloatArray, FloatArray]:
-    """Nominal and real, in %: one, or one for each world."""
-    nominal = breakeven(sides.invest, sides.repay[after], saved, index, tax)
-    return 100 * nominal, 100 * real(nominal, index)
-
-
 class _Averages(NamedTuple):
     now: MortgageAverageOut | None
     granted: MortgageAverageOut | None
@@ -332,16 +319,16 @@ def _notes(
             "loan's own rate was used, and typing it may lower the fee"
         )
     if averages.now is not None and track.kind is RateKind.VARIABLE:
-        change = add_months(body.start, month - month % track.reset_months + track.reset_months)
-        if month - month % track.reset_months + track.reset_months < track.months:
+        change = month - month % track.reset_months + track.reset_months
+        if change < track.months:
             out.append(
-                f"The rate of the track changes on {change}: on that day the fee is "
-                f"{fmt(60, 'money', currency='₪')} alone"
+                f"The rate of the track changes on {add_months(body.start, change)}: on that day "
+                f"the fee is {fmt(OPERATIONAL, 'money', currency='₪')} alone"
             )
-    if track.kind is not RateKind.FIXED and not body.draw:
+    if (track.kind is not RateKind.FIXED or track.linked) and not body.draw:
         out.append(
-            "The bar is for the Bank of Israel rate assumed after the repayment: draw worlds to "
-            "see how far it moves"
+            "The return that decides is for the Bank of Israel rate and the prices assumed after "
+            "the repayment: draw worlds to see how far it moves"
         )
     return out
 
@@ -398,8 +385,10 @@ def answer(
     deflate = float(index[0] / index[-1])
     drawn = _drawn(body, track, month, amount, sides, tax, memo) if body.draw else None
 
-    bars = {k: _bars(sides, k, paid[k].saved, index, tax) for k in After}
-    known = [float(b) for b, _ in bars.values() if np.isfinite(b)]
+    bars = {
+        k: float(breakeven(sides.invest, sides.repay[k], paid[k].saved, index, tax)) for k in After
+    }
+    known = [100 * b for b in bars.values() if np.isfinite(b)]
     low = min(0.0, np.floor(min([*known, body.return_pct]) - 1))
     high = max(10.0, np.ceil(max([*known, body.return_pct]) + 2))
     returns = np.linspace(low, high, CURVE_POINTS)
@@ -411,7 +400,7 @@ def answer(
         smaller, saved = paid[after].schedule, paid[after].saved
         money = left_after_tax(sides.repay[after], saved, index, monthly, tax)
         ahead = invested - money
-        nominal, above = bars[after]
+        bar = bars[after]
         untaxed = 100 * breakeven([Lots.new(needs[after])], [], saved, index, 0.0)
         payments = _payments(smaller)
         return MortgageOptionOut(
@@ -425,11 +414,11 @@ def answer(
             money_real=float(money[-1]) * deflate,
             ahead=float(ahead[-1]),
             bar=MortgageBarOut(
-                nominal_pct=float(nominal),
-                real_pct=float(above),
+                nominal_pct=100 * bar,
+                real_pct=100 * float(real(bar, index)),
                 untaxed_pct=float(untaxed) if np.isfinite(untaxed) else None,
             )
-            if np.isfinite(nominal)
+            if np.isfinite(bar)
             else None,
             drawn=None if drawn is None else drawn[after],
             curve=[
@@ -443,7 +432,6 @@ def answer(
         amount=amount,
         left=left,
         owed=sum(loan.balance(k) for k in range(len(loan.tracks))),
-        rate_pct=100 * float(table.rate[month]),
         discounted=discounted,
         average=averages.now,
         granted=averages.granted,
@@ -469,7 +457,7 @@ def _drawn(
     sides: Sides,
     tax: float,
     macro: Macro,
-) -> dict[After, MortgageDrawnOut]:
+) -> dict[After, list[float]]:
     """Each way's bar on drawn worlds of the rate and the CPI, on the same money and fee."""
     runs, seed, block = body.worlds()
     saved: dict[After, list[FloatArray]] = {k: [] for k in After}
@@ -479,14 +467,11 @@ def _drawn(
         index.append(world.cpi[month:])
         for k in After:
             saved[k].append(repay(track, table, month, amount, k, world.cpi).saved)
-    out: dict[After, MortgageDrawnOut] = {}
-    for k in After:
-        nominal, above = _bars(sides, k, np.array(saved[k]), np.array(index), tax)
-        out[k] = MortgageDrawnOut(
-            nominal_pct=np.nanquantile(nominal, DECILES).tolist(),
-            real_pct=np.nanquantile(above, DECILES).tolist(),
-        )
-    return out
+    bars = {
+        k: breakeven(sides.invest, sides.repay[k], np.array(saved[k]), np.array(index), tax)
+        for k in After
+    }
+    return {k: (100 * np.nanquantile(bar, DECILES)).tolist() for k, bar in bars.items()}
 
 
 def refusal(exc: PlanError) -> InvalidPlanError:

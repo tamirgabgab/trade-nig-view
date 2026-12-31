@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { MortgageOption, MortgageResult } from '../../api/mortgage.ts';
+import type { MortgageOption, MortgageResult, MortgageSale } from '../../api/mortgage.ts';
 import { Button } from '../../components/Button.tsx';
 import { formatDay } from '../../components/calendar.ts';
 import { format } from '../../components/formatNumber.ts';
@@ -76,7 +76,7 @@ export function MortgageResults({
     kept,
     ...options.map(cell),
   ];
-  const drawn = (name: string, i: number) => by(name, (o) => pct(o.drawn?.nominal_pct[i]));
+  const drawn = (name: string, i: number) => by(name, (o) => pct(o.drawn?.[i]));
   return (
     <>
       <PlannerStory
@@ -191,10 +191,7 @@ export function MortgageResults({
                 ['The sale’s fee', (s) => money(s.fee, 'ILS')],
                 ['This year’s tax on it', (s) => money(s.tax, 'ILS')],
                 ['What stays', (s) => money(s.net, 'ILS')],
-              ] as const satisfies readonly (readonly [
-                string,
-                (s: NonNullable<MortgageResult['sales']>[number]) => string,
-              ])[]
+              ] as const satisfies readonly (readonly [string, (s: MortgageSale) => string])[]
             ).map(([name, cell]): Line => [name, ...(result.sales ?? []).map(cell)])}
           />
           <p className={styles.note}>

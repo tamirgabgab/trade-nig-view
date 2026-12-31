@@ -199,7 +199,6 @@ export function resolveTaxes(
  *  together draw for draw. */
 const VALUE_SEED = 2;
 
-/** The API request of a form, its two tax tables and the planner's shared inflation. */
 /** A track's terms as the requests write them. */
 export const termsRequest = (t: TrackTerms) =>
   ({
@@ -212,6 +211,7 @@ export const termsRequest = (t: TrackTerms) =>
     grace_full: t.graceFull,
   }) as const;
 
+/** The API request of a form, its two tax tables and the planner's shared inflation. */
 export function toHomeRequest(
   home: HomeForm,
   inflation: PlannerForm['inflation'],

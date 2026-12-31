@@ -44609,11 +44609,6 @@
             "title": "Owed",
             "description": "Of the whole loan before it, on the day"
           },
-          "rate_pct": {
-            "type": "number",
-            "title": "Rate Pct",
-            "description": "The repaid track's in the next month"
-          },
           "discounted": {
             "type": "integer",
             "title": "Discounted",
@@ -44705,7 +44700,6 @@
           "amount",
           "left",
           "owed",
-          "rate_pct",
           "discounted",
           "average",
           "granted",
@@ -65250,31 +65244,6 @@
         "title": "MortgageBarOut",
         "description": "The yearly return of the account, after its fees, from which investing wins."
       },
-      "MortgageDrawnOut": {
-        "properties": {
-          "nominal_pct": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Nominal Pct"
-          },
-          "real_pct": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Real Pct"
-          }
-        },
-        "type": "object",
-        "required": [
-          "nominal_pct",
-          "real_pct"
-        ],
-        "title": "MortgageDrawnOut",
-        "description": "The bar over the drawn worlds: the lowest decile, the median and the highest."
-      },
       "MortgageFeeOut": {
         "properties": {
           "total": {
@@ -65426,12 +65395,17 @@
           "drawn": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MortgageDrawnOut"
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Drawn",
+            "description": "``nominal_pct`` on drawn worlds: the lowest decile, the median, the highest"
           },
           "curve": {
             "items": {
@@ -65497,11 +65471,6 @@
             "title": "Owed",
             "description": "Of the whole loan before it, on the day"
           },
-          "rate_pct": {
-            "type": "number",
-            "title": "Rate Pct",
-            "description": "The repaid track's in the next month"
-          },
           "discounted": {
             "type": "integer",
             "title": "Discounted",
@@ -65560,7 +65529,6 @@
           "amount",
           "left",
           "owed",
-          "rate_pct",
           "discounted",
           "average",
           "granted",

@@ -18861,11 +18861,6 @@ export interface components {
              */
             owed: number;
             /**
-             * Rate Pct
-             * @description The repaid track's in the next month
-             */
-            rate_pct: number;
-            /**
              * Discounted
              * @description The payments the fee discounts
              */
@@ -28286,16 +28281,6 @@ export interface components {
             untaxed_pct: number | null;
         };
         /**
-         * MortgageDrawnOut
-         * @description The bar over the drawn worlds: the lowest decile, the median and the highest.
-         */
-        MortgageDrawnOut: {
-            /** Nominal Pct */
-            nominal_pct: number[];
-            /** Real Pct */
-            real_pct: number[];
-        };
-        /**
          * MortgageFeeOut
          * @description In shekels; ``total`` is the sum of the parts less the reduction, and not below 0.
          */
@@ -28384,7 +28369,11 @@ export interface components {
             ahead: number;
             /** @description null: no return makes the two equal */
             bar: components["schemas"]["MortgageBarOut"] | null;
-            drawn: components["schemas"]["MortgageDrawnOut"] | null;
+            /**
+             * Drawn
+             * @description ``nominal_pct`` on drawn worlds: the lowest decile, the median, the highest
+             */
+            drawn: number[] | null;
             /**
              * Curve
              * @description ``ahead`` by the account's yearly return
@@ -28423,11 +28412,6 @@ export interface components {
              * @description Of the whole loan before it, on the day
              */
             owed: number;
-            /**
-             * Rate Pct
-             * @description The repaid track's in the next month
-             */
-            rate_pct: number;
             /**
              * Discounted
              * @description The payments the fee discounts

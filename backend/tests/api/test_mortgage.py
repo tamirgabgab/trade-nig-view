@@ -70,7 +70,7 @@ def test_three_ways_against_a_scalar_model(client: TestClient) -> None:
         return value - 0.25 * gain
 
     keep = got["keep"]
-    assert (got["left"], got["owed"], got["rate_pct"]) == pytest.approx((333_000, 333_000, 4.8))
+    assert (got["left"], got["owed"]) == pytest.approx((333_000, 333_000))
     assert (keep["payment"], keep["to_pay"]) == pytest.approx((payment, 240 * payment))
     assert (keep["payments"], keep["ends"]) == (240, "2046-12-20")
     invested = account([100_000.0], 0.06)
@@ -203,13 +203,11 @@ def test_drawn_worlds_give_a_range_that_repeats(client: TestClient) -> None:
     assert got["worlds"] == 40
     ranges = [o["drawn"] for o in got["options"]]
     assert ranges == [o["drawn"] for o in again["options"]]
-    assert all(a < b < c for a, b, c in (r[k] for r in ranges for k in ("nominal_pct", "real_pct")))
+    assert all(low < middle < high for low, middle, high in ranges)
     other = run(client, track=1, draw=True, runs=40, seed=7)
     assert other["options"][0]["drawn"] != got["options"][0]["drawn"]
     # A fixed unlinked rate: only the inflation of the real gain's tax moves it.
-    fixed, prime = (
-        o["options"][0]["drawn"]["nominal_pct"] for o in (run(client, draw=True, runs=40), got)
-    )
+    fixed, prime = (o["options"][0]["drawn"] for o in (run(client, draw=True, runs=40), got))
     assert fixed[2] - fixed[0] < (prime[2] - prime[0]) / 2
     assert run(client)["worlds"] is None
 

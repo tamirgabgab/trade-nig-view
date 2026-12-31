@@ -32,7 +32,6 @@ export const MORTGAGE: MortgageResult = {
   amount: 100_000,
   left: 333_000,
   owed: 1_000_000,
-  rate_pct: 4.8,
   discounted: 0,
   average: null,
   granted: null,
