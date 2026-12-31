@@ -237,6 +237,14 @@ describe('PlannerMortgage', () => {
     ]);
     await user.selectOptions(screen.getByLabelText('Investing against'), 'Repay and lower');
     expect(cells(table, /^Track 2/).slice(3)).toEqual(['4.06%', '5.26%', '6.46%']);
+    // Said of a linked variable track alone (MG5).
+    const estimate = /follows the real yield of bonds, which usually moves less/;
+    expect(screen.getByText(estimate)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Remove track 3' }));
+    await user.click(press('Run'));
+    await waitFor(() => {
+      expect(screen.queryByText(estimate)).toBeNull();
+    });
   });
 
   it('moves the loan to every start, and drops the answer when what it was asked changes', async () => {

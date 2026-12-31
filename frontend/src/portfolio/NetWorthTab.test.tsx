@@ -187,12 +187,15 @@ test('if all were sold today: the tax, the fees and the apartment’s costs come
     );
   });
   expect(today().getByRole('row', { name: /^Apartment’s tax/ })).toHaveTextContent('−₪30,000.00');
+  // The early repayment in them is a typed percentage (MG5).
+  expect(screen.getByRole('button', { name: 'Mortgage tab' })).toBeVisible();
   await user.selectOptions(screen.getByRole('combobox', { name: 'Apartment' }), 'None');
   await waitFor(() => {
     expect(today().getByRole('row', { name: /^If all were sold today/ })).toHaveTextContent(
       '₪1,150.00',
     );
   });
+  expect(screen.queryByRole('button', { name: 'Mortgage tab' })).toBeNull();
   expect(screen.getByText(/At their whole value: My fund\./)).toBeInTheDocument();
 });
 

@@ -1,4 +1,5 @@
 import { usePlannerHomeStore, type HomeForm } from '../store/plannerHomeStore.ts';
+import { LawFee } from './mortgage/LawFee.tsx';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
@@ -181,6 +182,7 @@ export function PlannerHomeCosts() {
             }}
           />
         </div>
+        <LawFee typed="The early-repayment fee here is one percentage, paid at the sale." />
       </Card>
     </>
   );

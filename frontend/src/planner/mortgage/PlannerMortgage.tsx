@@ -13,6 +13,7 @@ import {
 import styles from '../Planner.module.css';
 import { PlannerError } from '../PlannerError.tsx';
 import { PlannerGuide } from '../PlannerGuide.tsx';
+import { PlannerLearn } from '../PlannerLearn.tsx';
 import { ProblemContext } from '../plannerProblem.tsx';
 import { PlannerRan } from '../PlannerRan.tsx';
 import { runOnCtrlEnter, useRequestSources } from '../plannerRun.ts';
@@ -110,6 +111,11 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
             onChange={setMode}
             className={styles.modes}
           />
+          {refinancing ? (
+            <PlannerLearn page="refinancing">Refinancing a mortgage</PlannerLearn>
+          ) : (
+            <PlannerLearn page="repay-or-invest">Repay a mortgage early, or invest</PlannerLearn>
+          )}
           <MortgageLoan />
           {refinancing ? (
             <MortgageOffers />

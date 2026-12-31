@@ -7,6 +7,7 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { Explained } from '../explain/Explained.tsx';
+import { LawFee } from '../planner/mortgage/LawFee.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { gainMoney, money } from './ledgerView.ts';
@@ -273,6 +274,9 @@ export function NetWorthTab() {
                   'The other assets are at their whole value: no tax or cost of selling them is counted.'}{' '}
                 An estimate, not tax advice.
               </p>
+              {home !== undefined && home.loan > 0 && (
+                <LawFee typed="The mortgage’s early repayment is the percentage typed in the Planner." />
+              )}
               <NotComputed items={sold.data.not_modelled} />
               <Warnings of={sold.data.warnings} />
             </>

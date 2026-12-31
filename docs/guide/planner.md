@@ -475,7 +475,7 @@ An apartment bought with equity and a mortgage, held and sold.
   a year**), **Vacancy %** and **Tax on the rent %** (rented out only; 10 % by default, no source).
 - **Costs:** **Lawyer % of the price**, **Broker at the purchase %**, **Renovation ₪** (purchase costs), **Maintenance
   % of the value a year**, **Insurance ₪ a year** (CPI-indexed), **Selling costs %** and **Early-repayment fee % of
-  the balance** (at the sale).
+  the balance** (at the sale: one percentage you type; **Mortgage tab** computes [the law's](#the-bank-s-fee)).
 - **Purchase tax:** **Purchase tax table** (the built-in tables, your saved ones, or **No tax**). Each bracket has
   its **Purchase tax bracket 1 up to** and **Purchase tax bracket 1 rate %**; each slice of the price is taxed at its
   own rate. **Add Purchase tax bracket**, **Remove Purchase tax bracket 1**; **Purchase tax: name to save under** and
@@ -883,7 +883,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   a month**, **Vacancy %** and **Rent tax %**), its **Maintenance % a year** and **Insurance ₪ a year**, a fixed-rate
   **Mortgage left ₪** (**Its rate %**, **Years left**, **Linked to the CPI**), **Its sale** (kept and sold only if
   forced, sold on a date after **Sold after, years**, or sold when the account runs out) with its **Selling costs %**
-  and **Early repayment %**, and the **Betterment tax** (a single home, or 25 % of the real gain with the linear
+  and **Early repayment %** (one percentage; **Mortgage tab** computes [the law's fee](#the-bank-s-fee)), and the **Betterment
+  tax** (a single home, or 25 % of the real gain with the linear
   split), from **Cost ₪ (optional)** and **Bought on** when you know them. Only cash counts: a lived-in apartment
   gives none, and a debt left after a sale bears no interest.
 - **What counts as better:** the Planner's one objective, the same as in Compare; here the objectives of

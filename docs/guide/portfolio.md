@@ -892,7 +892,8 @@ less its mortgage, and what else you own and owe.
 - **Net worth today:** the portfolio, the apartment, the mortgage's balance, the [other assets and the
   loans](#other-assets-and-loans), and their sum.
 - **If all were sold today:** the net worth less the portfolio's tax and fees and, with an apartment, its betterment
-  tax, selling costs and early-repayment fee (from the Planner's scenario). The portfolio's tax is of selling
+  tax, selling costs and early-repayment fee (from the Planner's scenario: the percentage typed there; **Mortgage tab** under
+  the table opens the one that computes [the law's](learn:guide-planner#the-bank-s-fee)). The portfolio's tax is of selling
   everything together, on top of the year's sales; when losses would save tax, a note says how much and it is not
   added. A fund and a holding with no price stay at their whole value, and are listed. So do the other assets: no tax or
   cost of selling them is counted.

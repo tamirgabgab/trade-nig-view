@@ -58,7 +58,10 @@ export function MortgageTracks({
         The yearly return investing needs against {AGAINST[after]}, when the same money goes to one
         track alone (all of a track with less left). The rates are the Bank of Israel’s after the
         repayment: a point up or down moves prime, and a variable rate, linked or not, at its next
-        change. An average rate typed above is the picked track’s alone.
+        change.{' '}
+        {form.tracks.some((t) => t.type === 'variable_linked') &&
+          'A linked rate follows the real yield of bonds, which usually moves less, so its outer columns are an estimate. '}
+        An average rate typed above is the picked track’s alone.
       </p>
     </>
   );

@@ -1,5 +1,6 @@
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import type { WithdrawHome } from '../store/plannerStore.ts';
+import { LawFee } from './mortgage/LawFee.tsx';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerFold } from './PlannerFold.tsx';
@@ -297,6 +298,9 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             when it runs out: the two roles are one). Without its cost and purchase day, only growth
             from the first day is taxed.
           </p>
+          {home.loan > 0 && (
+            <LawFee typed="Early repayment is one percentage of the loan left at the sale." />
+          )}
           <PlannerLearn page="rent-or-buy">Rent or buy: the apartment’s ledger</PlannerLearn>
         </>
       )}
