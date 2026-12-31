@@ -63,6 +63,9 @@ user's machine.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
+- **Repay the mortgage early, or invest?** (Planner › Mortgage, ADR 0300 and 0301): repay and shorten, repay and lower, or invest, side by side on
+  the same money every month; the bank's fee by the law, part by part; the yearly return from which investing leaves more, after tax, with
+  its graph and its range over drawn worlds; and the money new, or from a sale of a holding with its real tax. An estimate, not advice.
 - **The best route in hindsight** (Planner › Hindsight, ADR 0279 to 0289): the most a list of stocks could have left on your deposits,
   net of costs and tax, when one may decide only once in a while; every purchase and sale by date, beside an equal split and the
   S&P 500; the money over time, linear or log, painted by what was held, a colour a name; and the net profit between deposits.

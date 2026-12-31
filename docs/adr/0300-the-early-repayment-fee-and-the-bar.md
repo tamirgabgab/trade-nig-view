@@ -50,7 +50,7 @@ the tax on the real gain; and for a rate that moves, a rate of their own that st
 - **Drawn:** the Planner's worlds, blocks of twelve months since 1994, the rate and the index of the same months. The answer is then a range (500 worlds take about a second; how many is the caller's, from Settings › Planner), not a number. The 1990s' rates above 10% are among them,
   and a block may start far from today's rate; it is the Planner's convention everywhere.
 - The assumption starts after the repayment. Until it, where nothing is published yet, the last rate stays and prices rise by the yearly inflation given, in both choices, so they agree on
-  what is owed on the day and on the fee.
+  what is owed on the day and on the fee. **Amended by [ADR 0301](0301-repay-the-mortgage-or-invest.md):** until the repayment prices rise by 2% a year always; what is typed counts from it on.
 
 ## What changed in the plan's numbers
 The engine and a separate model in 40-digit decimals agree with each other and not with two numbers of the plan's table: the tax on the nominal gain gives **5.70%**, not 5.71%, and the fee of 3% gives **5.12%** (5.1150), not

@@ -114,6 +114,8 @@ average, or from a fee that is lower by section 3(4). It also says when waiting 
 | MG4 | **Refinancing:** a new rate, a new term, the fee paid in cash or added to the loan; from which rate it pays, and what waiting for the next reduction is worth | M | MG2 |
 | MG5 | **The close:** a learn page with an example solved by hand, a review of the phase, the guide, one demo | M | all |
 
+**MG2 is done** (2026-12-31, [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md)).
+
 **What each round leaves:** an ADR; the formulas and their proof in the docstring; numbered demo steps, automated in `e2e/demo-mg.spec.ts` with its video; checks of the demo day where real data is read
 (MG2 and MG3: the portfolio's tax and its mix); at most five steps for the eye; the guide.
 
