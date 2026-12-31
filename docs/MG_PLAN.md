@@ -172,6 +172,10 @@ Asked in Hebrew before each round, with a recommendation:
 | MG4 | Waiting for the next reduction | **Answered:** at rates that do not move, and how many points the offer may rise until then |
 | MG4 | A sweep over history here too? | **Answered:** yes: a loan taken in every month since 2013 and refinanced after some years, with a histogram |
 | MG4 | The new rate it opens with | **Answered:** today's average |
+| MG5 | One learn page or two? | **Answered 2026-12-31:** two: repay or invest, and refinancing |
+| MG5 | Exercises to solve alone? | **Answered:** three, one for each subject (the fee, the return needed, refinancing), with their answers at the end |
+| MG5 | The early-repayment fee that Apartment, Withdraw and Net worth type as a percent, beside the law's fee here | **Answered:** the typed one stays, with a line that points to Mortgage |
+| MG5 | The CPI-linked variable track moves with the Bank of Israel's rate in the table of tracks: keep it? | **Answered:** yes, with a note that it is an estimate |
 
 ## Numbers kept for this phase
 ADR 0300 to 0309 and demo steps 2378 to 2449; `app.db` stays at version 21. Phase TX, which may be built at the same time, has its own
