@@ -57,13 +57,13 @@ const waysFile = ({ keep, options }: MortgageResult) =>
 export function MortgageResults({
   result,
   form,
-  drawing,
+  running,
   onDraw,
 }: {
   result: MortgageResult;
   /** The one it ran with. */
   form: MortgageForm;
-  drawing: boolean;
+  running: 'run' | 'draw' | null;
   onDraw: () => void;
 }) {
   const { keep, options, average, granted } = result;
@@ -150,12 +150,13 @@ export function MortgageResults({
         ]}
       />
       <p className={styles.note}>
-        Repaying earns the loan’s rate for certain; no investment’s return is certain.{' '}
+        Repaying earns the loan’s rate for certain, whatever that rate turns out to be; no
+        investment’s return is certain.{' '}
         {result.worlds !== null &&
           `${count(result.worlds)} worlds of the Bank of Israel rate and the CPI, drawn from their history since 1994, which had rates above 10%.`}
       </p>
-      <Button onClick={onDraw} disabled={drawing}>
-        {drawing ? 'Drawing…' : 'Draw worlds of the rate and the CPI'}
+      <Button onClick={onDraw} disabled={running !== null}>
+        {running === 'draw' ? 'Drawing…' : 'Draw worlds of the rate and the CPI'}
       </Button>
       <MortgageTracks result={result} form={form} after={against} />
       <h2 className={styles.heading}>The bank’s fee</h2>
@@ -174,7 +175,7 @@ export function MortgageResults({
       />
       <p className={styles.note}>
         {average === null
-          ? 'Nothing is discounted: the track’s rate is not fixed ahead.'
+          ? 'Nothing is discounted: the track’s rate is not fixed ahead, or changes on this day.'
           : `The discounting is of ${count(result.discounted)} payments, by an average rate of new mortgages of ${pct(average.pct)} a year (${average.month ?? 'typed'})` +
             (granted === null
               ? '.'

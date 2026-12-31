@@ -342,6 +342,11 @@
   padding-left: var(--space-3);
 }
 
+/* A long name gives way before the numbers beside it do. */
+.wraps {
+  white-space: normal;
+}
+
 .table tbody tr:last-child > * {
   border-bottom: 0;
 }

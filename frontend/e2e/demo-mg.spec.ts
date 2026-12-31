@@ -7,7 +7,7 @@ import { freshStart } from './fixtures.ts';
  * Phase MG's demo: a part of a mortgage repaid early or its money invested, the bank's fee, the
  * return that decides, the loan and the money of the other screens (MG2), and the same repayment
  * from every start in history (MG3); and a refinancing: the gain after the fee, the rate that
- * decides, now or later, and every month since 2013 (MG4).
+ * decides, now or later, and every month in history (MG4).
  * `scripts/demo-videos MG` records it.
  */
 
@@ -340,7 +340,7 @@ test('mortgage: the same repayment from every start in history (MG3)', async ({ 
   );
 });
 
-test('mortgage: refinance it, now or later, and in every month since 2013 (MG4)', async ({
+test('mortgage: refinance it, now or later, and in every month in history (MG4)', async ({
   page,
 }) => {
   await freshStart(page);
@@ -441,9 +441,9 @@ test('mortgage: refinance it, now or later, and in every month since 2013 (MG4)'
   await demoStep(
     page,
     '2405',
-    'Run every month: the same track taken in each month since 2013 and refinanced later, as a histogram',
+    'Run every month: the same track taken in each month in history and refinanced later, as a histogram',
     async () => {
-      const history = tab.getByRole('region', { name: 'Every month since 2013' });
+      const history = tab.getByRole('region', { name: 'Every month in history' });
       await history.getByRole('button', { name: 'Run every month' }).click();
       const years = history.getByRole('table', { name: 'By the years until it' });
       await expect(years).toBeVisible({ timeout: 60_000 });

@@ -1399,7 +1399,7 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
 }
 
 /** The Mortgage tab (MG2 to MG4): the fields its choices show, a run with a holding's money, its
- *  worlds, every start in history; and a refinancing, today and in every month since 2013. */
+ *  worlds, every start in history; and a refinancing, today and in every month in history. */
 async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await page.goto('/#/planner/mortgage');
   const tab = page.getByRole('tabpanel', { name: 'Mortgage' });

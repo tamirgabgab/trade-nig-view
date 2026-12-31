@@ -45,7 +45,7 @@ export function MortgageTracks({
       <PlannerTable
         label="Which track to repay first"
         columns={[
-          ['Track', (r) => r.name],
+          ['Track', (r) => <span className={styles.wraps}>{r.name}</span>],
           ['Repaid', (r) => shekels(r.amount)],
           ['The bank’s fee', (r) => shekels(r.way?.fee)],
           [...at(down, 0, '')],

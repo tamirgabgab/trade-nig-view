@@ -140,7 +140,7 @@ after that day are counted too.
   may look better than it will be.
 - **Another kind of loan** (a fixed rate for prime, a linked one for an unlinked one) is compared by the Bank of Israel's rate and
   the rise of prices that you assume. Its answer is as good as they are.
-- **Tracks are counted apart**, ₪60 each, and a track whose rate is below the average does not lower another's fee.
+- **Tracks are counted apart**, ₪60 for each, and a track whose rate is below the average does not lower another's fee.
 - **The other costs are yours to type.** They start at ₪0, and a small gain may be less than them.
 
 ## Exercise

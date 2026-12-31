@@ -1773,7 +1773,7 @@ test('planner: refinance the mortgage', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await page.screenshot(shot('planner-mortgage-refinance'));
-  const history = tab.getByRole('region', { name: 'Every month since 2013' });
+  const history = tab.getByRole('region', { name: 'Every month in history' });
   await history.getByRole('button', { name: 'Run every month' }).click();
   await history.locator('figure').waitFor({ timeout: 60_000 });
   await page.mouse.move(0, 0);

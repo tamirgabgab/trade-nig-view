@@ -179,6 +179,61 @@ describe('PlannerMortgage', () => {
     expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
   });
 
+  it('draws no worlds of the last run while another runs', async () => {
+    const user = userEvent.setup();
+    let answer = (): void => undefined;
+    let runs = 0;
+    stubApi({
+      ...LEDGER,
+      [PATH]: () => {
+        runs += 1;
+        return runs === 1
+          ? jsonResponse(MORTGAGE)
+          : new Promise((resolve) => {
+              answer = () => {
+                resolve(jsonResponse(MORTGAGE));
+              };
+            });
+      },
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    const draw = await screen.findByRole('button', { name: /^Draw worlds/ });
+    await user.click(press('Run'));
+    // Its answer would land over the new run's.
+    expect(draw).toBeDisabled();
+    answer();
+    await waitFor(() => {
+      expect(draw).toBeEnabled();
+    });
+  });
+
+  it('drops the average rates typed when another track is repaid', async () => {
+    const user = userEvent.setup();
+    stubApi(LEDGER);
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    const typeIt = async () => {
+      await user.selectOptions(
+        screen.getByLabelText('Average rate of new mortgages on the day'),
+        'Typed',
+      );
+      await user.selectOptions(
+        screen.getByLabelText('Average rate of new mortgages at the grant'),
+        'Typed',
+      );
+    };
+    const sent = () => useMortgageStore.getState().form;
+    await typeIt();
+    await user.selectOptions(screen.getByLabelText('Repaid from'), '2');
+    expect(sent()).toMatchObject({ track: 2, ownAverage: false, ownGranted: false });
+    // Another track removed leaves them, the repaid one takes them with it.
+    await typeIt();
+    await user.click(press('Remove track 1'));
+    expect(sent()).toMatchObject({ track: 1, ownAverage: true, ownGranted: true });
+    await user.click(press('Remove track 2'));
+    expect(sent()).toMatchObject({ track: 0, ownAverage: false, ownGranted: false });
+  });
+
   it('runs again once a refused rate is not the one used', async () => {
     const user = userEvent.setup();
     stubApi({ ...LEDGER, [PATH]: () => jsonResponse(MORTGAGE) });
@@ -333,6 +388,17 @@ describe('PlannerMortgage', () => {
 });
 
 describe('PlannerMortgage, refinancing', () => {
+  it('says that the new loan has equal payments where the old one has not', async () => {
+    const user = userEvent.setup();
+    stubApi(LEDGER);
+    useMortgageStore.setState({ mode: 'refinance' });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    const equal = 'The new loan has equal payments from its first month.';
+    expect(screen.queryByText(equal)).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Track 1 repayment'), 'balloon');
+    expect(screen.getByText(equal)).toBeVisible();
+  });
+
   it('sends the offers typed, shows the tracks, the rate that decides and the later days', async () => {
     const user = userEvent.setup();
     const sent: RefinanceRequest[] = [];
@@ -378,6 +444,8 @@ describe('PlannerMortgage, refinancing', () => {
       '−₪962.00',
       '+₪18,000.00',
     ]);
+    // A rate that changes today is told in today's row too.
+    expect(cells('Now, or later', /^31\/12\/2026/).slice(1, 3)).toEqual(['20.00%', 'Track 2']);
     expect(cells('Now, or later', /^31\/12\/2027/).slice(1)).toEqual([
       '30.00%',
       'Track 3',
@@ -415,7 +483,7 @@ describe('PlannerMortgage, refinancing', () => {
     useMortgageStore.setState({ mode: 'refinance' });
     renderWithQuery(<PlannerMortgage hidden={false} />);
     await user.click(press('Run'));
-    const history = await screen.findByRole('region', { name: 'Every month since 2013' });
+    const history = await screen.findByRole('region', { name: 'Every month in history' });
     // Prime has no discounting, so nothing to sweep.
     expect(
       within(within(history).getByLabelText('Refinanced in history'))
@@ -429,6 +497,8 @@ describe('PlannerMortgage, refinancing', () => {
     expect(
       await screen.findByText(/^Of 3 loans refinanced after 5 years, 66\.67% gained/),
     ).toBeVisible();
+    // Its button is gone: the keyboard goes on from the answer.
+    expect(history).toHaveFocus();
     expect(cells('By the years until it', /^5 years/).slice(1, 4)).toEqual(['3', '1.20', '66.67%']);
     await user.selectOptions(screen.getByLabelText('Refinanced after'), '1 year');
     expect(screen.getByText(/^2 loans taken from 30\/04\/2013/)).toBeVisible();

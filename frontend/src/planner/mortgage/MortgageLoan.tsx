@@ -76,7 +76,11 @@ export function MortgageLoan() {
             onRemove={() => {
               // The repaid track stays the same one, or is the first when it is removed.
               const next = repaid === index ? 0 : repaid > index ? repaid - 1 : repaid;
-              update({ tracks: tracks.filter((_, i) => i !== index), track: next });
+              update({
+                tracks: tracks.filter((_, i) => i !== index),
+                track: next,
+                ...(repaid === index && { ownAverage: false, ownGranted: false }),
+              });
             }}
           >
             <PlannerField

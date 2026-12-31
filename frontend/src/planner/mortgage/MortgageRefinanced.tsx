@@ -120,7 +120,7 @@ export function MortgageRefinanced({
       <PlannerTable
         label="Track by track"
         columns={[
-          ['Track', (t) => trackName(form.tracks, t.track)],
+          ['Track', (t) => <span className={styles.wraps}>{trackName(form.tracks, t.track)}</span>],
           ['Rate now', (t) => ratesOf(t, form).now],
           ['New rate', (t) => ratesOf(t, form).offer],
           ['Pays below', (t) => ratesOf(t, form).decides],
@@ -150,7 +150,8 @@ export function MortgageRefinanced({
         . The bank’s fee takes the first line of a fixed track, but for the reduction, now{' '}
         {pct(result.reduction_pct)}: a fall of the average rate alone gains no more than that,
         unless the loan was above the average when it was granted. An offer below the average is
-        what gains in the second line.
+        what gains in the second line; for prime, a variable rate, another kind or another length,
+        that line is not ₪0 at the average either.
       </p>
       <h2 className={styles.heading}>The rate that decides</h2>
       {tracks.length > 1 && (
@@ -214,7 +215,7 @@ export function MortgageRefinanced({
                 (w) => w.changes.map((i) => `Track ${String(i + 1)}`).join(', ') || '—',
               ],
               ['The bank’s fee', (w) => shekels(w.fee)],
-              ['Gained, in today’s value', (w) => signedShekels(w.gain)],
+              [`Gained, in the value of ${formatDay(day)}`, (w) => signedShekels(w.gain)],
               [
                 'The offers may rise by',
                 (w) =>
@@ -227,7 +228,7 @@ export function MortgageRefinanced({
               {
                 day,
                 reduction_pct: result.reduction_pct,
-                changes: [] as number[],
+                changes: result.changes,
                 fee: result.fee,
                 gain: result.gain,
                 rise_pct: null,
@@ -236,10 +237,11 @@ export function MortgageRefinanced({
             ]}
           />
           <p className={styles.note}>
-            The later days are those the law makes cheaper: 20% off the discounting three years
-            after the grant and 30% after five, and no discounting on the day a rate changes. The
-            rates of today are taken to stay. The last column is how much every offer may rise until
-            then before waiting leaves less than refinancing now; when the average rate rises too,
+            On the later days the law takes less of the discounting: 20% off three years after the
+            grant, 30% after five, and none of it on the day a rate changes. Where nothing is
+            discounted now, the fee does not fall. The rates of today are taken to stay. The last
+            column is how much every offer may rise until then before waiting leaves less than
+            refinancing now (below 0: how much they have to fall); when the average rate rises too,
             the fee falls and it may rise further.
           </p>
         </>
@@ -267,9 +269,9 @@ export function MortgageRefinanced({
                 : `, and ${pct(granted.pct)} when it was granted (${granted.month ?? 'typed'}). `),
           )
           .join('')}
-        The order speaks of a loan and not of tracks: here each is a loan of its own, so ₪60 is paid
-        for each, and a track below the average rate does not lower another’s fee. An estimate, not
-        financial advice: the bank’s own statement decides.
+        The order speaks of a loan and not of tracks: here each is a loan of its own, so ₪60 is
+        counted for each, and a track whose rate is below the average does not lower another’s fee.
+        An estimate, not financial advice: the bank’s own statement decides.
       </p>
       <MortgageRefinanceHistory form={form} />
     </>

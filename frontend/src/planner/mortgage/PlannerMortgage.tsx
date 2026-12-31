@@ -51,7 +51,7 @@ const REFINANCE = {
   steps: [
     LOAN,
     'Mark the tracks to replace, and type the rate and the length you were offered. A rate starts at today’s average.',
-    'Run: the gain by track, the rate that decides, what waiting is worth, and the same in every month since 2013.',
+    'Run: the gain by track, the rate that decides, what waiting is worth, and the same in every month in history.',
   ],
 };
 
@@ -163,11 +163,7 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
             onAgain={again}
           >
             {repay.shown !== null && (
-              <MortgageResults
-                {...repay.shown}
-                drawing={repay.running === 'draw'}
-                onDraw={repay.draw}
-              />
+              <MortgageResults {...repay.shown} running={repay.running} onDraw={repay.draw} />
             )}
           </PlannerRan>
         </div>

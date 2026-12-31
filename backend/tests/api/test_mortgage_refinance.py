@@ -155,6 +155,21 @@ def test_what_a_wait_is_for(client: TestClient) -> None:
     assert [(w["day"], w["changes"]) for w in old["waits"]] == [("2029-12-20", [2])]
 
 
+def test_the_last_payment_changes_no_rate(client: TestClient) -> None:
+    """A variable rate of ten years, set every five: the end of the tenth is no change of it."""
+    ending = {**RESET, "months": 120}
+    got = run(client, start="2020-12-20", tracks=[FIXED, ending], new=[{}, {**LINKED}])
+    assert got["waits"] == []
+
+
+def test_a_rate_that_changes_today_is_told(client: TestClient) -> None:
+    """The first row of the later days is today's: the change that takes the discounting off."""
+    of: dict[str, Any] = {"start": "2021-12-20", "new": [{}, None, {**LINKED}]}
+    assert run(client, **of)["changes"] == [2]
+    # A day after the payment the fee is already of the new period.
+    assert run(client, day="2026-12-21", **of)["changes"] == []
+
+
 def test_a_wait_after_the_rate_was_set_again_today(client: TestClient) -> None:
     """Three years old, a rate set every three: on a later day of the same period the average of
     its grant is today's, so nothing is discounted however far above it the loan is."""

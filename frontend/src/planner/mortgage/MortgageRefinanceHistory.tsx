@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { refinanceHistory, type RefinanceHistory } from '../../api/mortgage.ts';
 import { Button } from '../../components/Button.tsx';
@@ -26,7 +26,7 @@ import {
   sweepAt,
 } from './refinanceWords.ts';
 
-const TITLE = 'Every month since 2013';
+const TITLE = 'Every month in history';
 
 /** A track of a run taken in every month the average rates are published for, and refinanced some
  *  years later (MG4, ADR 0303); asked for by its button, of the run it is under. */
@@ -44,8 +44,13 @@ export function MortgageRefinanceHistory({ form }: { form: MortgageForm }) {
     retry: false,
   });
   const got = asked === now ? data : undefined;
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // The button that held the focus goes with the answer.
+    if (got !== undefined && document.activeElement === document.body) section.current?.focus();
+  }, [got]);
   return (
-    <section aria-label={TITLE}>
+    <section aria-label={TITLE} ref={section} tabIndex={-1}>
       {got === undefined ? (
         <h2 className={styles.heading}>{TITLE}</h2>
       ) : (
@@ -54,9 +59,9 @@ export function MortgageRefinanceHistory({ form }: { form: MortgageForm }) {
         </PlannerHeading>
       )}
       <p className={styles.note}>
-        The same track taken in every month the average rates are published for (linked ones since
-        2011), and refinanced some years later at the average rates of that day, with today’s
-        margins above or below them.
+        The same track taken in every month the average rates are published for (since 2013, linked
+        ones since 2011), and refinanced some years later at the average rates of that day, with
+        today’s margins above or below them.
       </p>
       {track === undefined ? (
         <p className={styles.note}>
@@ -139,9 +144,9 @@ function Answer({ got }: { got: RefinanceHistory }) {
         {format(sweep.starts.length, 'count')} loans taken from {formatDay(first?.taken ?? '')} to{' '}
         {formatDay(last?.taken ?? '')} hold only about{' '}
         <strong>{format(sweep.separate, 'number')} separate ones</strong>: the averages are
-        published for some thirteen years. This is how it went, and little about the next years. A
-        loan’s rate is the average of its day {margin(got.loan_margin_pct)}, and an offer’s{' '}
-        {margin(got.offer_margin_pct)}.
+        published only since 2013, linked ones since 2011. This is how it went, and little about the
+        next years. A loan’s rate is the average of its day {margin(got.loan_margin_pct)}, and an
+        offer’s {margin(got.offer_margin_pct)}.
       </p>
       <h3 className={styles.heading}>By the years until it</h3>
       <PlannerTable

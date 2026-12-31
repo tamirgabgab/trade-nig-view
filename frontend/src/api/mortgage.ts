@@ -61,7 +61,7 @@ export const refinanceMortgage = (request: RefinanceRequest): Promise<RefinanceR
     (body) => checked(body, 'tracks', 'refinancing') as unknown as RefinanceResult,
   );
 
-/** One track of it, taken in every month since 2013 (linked: 2011) and refinanced later. */
+/** One track of it, taken in every month in history (since 2013, linked: 2011) and refinanced later. */
 export type RefinanceHistory = Schemas['RefinanceHistoryOut'];
 
 export const refinanceHistory = (

@@ -181,9 +181,12 @@ function Offer({
               />
             )}
           </div>
+          {['grace', 'balloon'].includes(track.repayment) && (
+            <p className={styles.note}>The new loan has equal payments from its first month.</p>
+          )}
           {hasDiscounting(track) && (
             <PlannerFold
-              title="The fee’s average rates"
+              title={`${name}: the fee’s average rates`}
               state={to.ownAverage || to.ownGranted ? 'Typed' : 'The Bank of Israel’s'}
               initiallyOpen={to.ownAverage || to.ownGranted}
             >

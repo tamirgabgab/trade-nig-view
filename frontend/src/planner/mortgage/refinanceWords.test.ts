@@ -72,4 +72,10 @@ it('opens history at the years nearest the loan’s, and parts the starts by the
   expect(historySentence(REFINANCE_HISTORY)).toBe(
     'Of 3 loans refinanced after 5 years, 66.67% gained; half of them gained less than ₪3,000.00.',
   );
+  const [sweep] = REFINANCE_HISTORY.sweeps.filter((s) => s.years === 5);
+  if (sweep === undefined) throw new Error('a sweep of five years');
+  const lost = { ...sweep, starts: sweep.starts.map((s) => ({ ...s, gain: -633 })) };
+  expect(historySentence({ ...REFINANCE_HISTORY, sweeps: [lost] })).toMatch(
+    /0\.00% gained; half of them lost more than ₪633\.00\.$/,
+  );
 });

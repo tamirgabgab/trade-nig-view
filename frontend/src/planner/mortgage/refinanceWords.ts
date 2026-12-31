@@ -86,7 +86,10 @@ export function historySentence(history: RefinanceHistory): string {
   if (got === null) return '';
   return (
     `Of ${format(starts.length, 'count')} loans refinanced after ${span(12 * years)}, ` +
-    `${percent(got.ahead)} gained; half of them gained less than ${shekels(got.middle)}.`
+    `${percent(got.ahead)} gained; half of them ` +
+    (got.middle < 0
+      ? `lost more than ${shekels(-got.middle)}.`
+      : `gained less than ${shekels(got.middle)}.`)
   );
 }
 

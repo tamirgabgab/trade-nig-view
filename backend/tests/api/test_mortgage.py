@@ -176,6 +176,9 @@ def test_a_typed_average_makes_a_fee_with_two_ways(client: TestClient) -> None:
     # The dearer way's money goes in: the account is above the cheaper way's by the difference.
     assert got["keep"]["money"] > run(client, average_pct=6)["keep"]["money"]
     assert share["bar"]["nominal_pct"] > shorter["bar"]["nominal_pct"]
+    # With all of it repaid there is no part to choose a way for.
+    whole = run(client, average_pct=3, granted_pct=5, amount=None)["options"]
+    assert [o["fee"]["other"] for o in whole] == [None, None]
 
 
 def test_a_loan_from_before_the_averages_says_so(client: TestClient) -> None:

@@ -115,6 +115,7 @@ export const REFINANCED: RefinanceResult = {
   gain: 18_000,
   back_months: 98,
   reduction_pct: 20,
+  changes: [1],
   tracks: [
     {
       track: 0,

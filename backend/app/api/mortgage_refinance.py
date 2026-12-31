@@ -1,5 +1,5 @@
 """``/api/planner/mortgage/refinance``: tracks of a mortgage replaced by new ones (MG4, ADR 0303,
-``app.planner.refinance``), and the same on every month since 2013 (``.../refinance/history``).
+``app.planner.refinance``), and the same on every month in history (``.../refinance/history``).
 
 It is computed and returned, nothing more: no offer of a bank is read, and it is an estimate, not
 financial advice (CLAUDE.md §10).
@@ -72,7 +72,8 @@ ASSUMPTIONS = (
     "a fixed track is discounted by; a variable one's fee takes the average until its next "
     "change. A linked track's is above the rise of prices",
     "The fee is the most the Banking Order of 2002 (as of 2014) allows, for each track as a loan "
-    "of its own: ₪60 each, and a track below the average rate does not lower another's fee; the "
+    "of its own: ₪60 counted for each, and a track whose rate is below the average does not lower "
+    "another's fee; the "
     "bank's own statement decides",
     AFTER_PAYMENT,
     UNPUBLISHED,
@@ -177,6 +178,7 @@ class RefinanceOut(Noted):
         description="From when what is saved, in the value of the day, covers ``cash``; null: never"
     )
     reduction_pct: float = Field(description="Of the discounting, on the day")
+    changes: list[int] = Field(description="The refinanced tracks whose rate changes on the day")
     tracks: list[RefinancedTrackOut]
     waits: list[RefinanceWaitOut] = Field(description="Empty: nothing is discounted on a later day")
 
@@ -353,8 +355,11 @@ def _waits(body: RefinanceRequest, offers: Sequence[_Offer], month: int) -> list
     ]
     if not discounted:
         return []
+    # Of a track that ends by then the rate does not change.
     changes = {
-        last_set(t, month) + t.reset_months for t in discounted if t.kind is RateKind.VARIABLE
+        later
+        for t in discounted
+        if t.kind is RateKind.VARIABLE and (later := last_set(t, month) + t.reset_months) < t.months
     }
     days = sorted({m for m, _ in REDUCTIONS} | changes)
     gain = sum(o.switch.gain() for o in offers)
@@ -451,6 +456,7 @@ def answer(body: RefinanceRequest, macro: Macro) -> RefinanceOut:
         gain=sum(o.out.gain for o in offers),
         back_months=back(saved, cash),
         reduction_pct=100 * let_off(month),
+        changes=[o.out.track for o in offers if ask.on_day and on_change(o.switch.track, month)],
         tracks=[o.out for o in offers],
         waits=_waits(body, offers, month),
         warnings=_notes(body, ask, offers),

@@ -78116,6 +78116,14 @@
             "title": "Reduction Pct",
             "description": "Of the discounting, on the day"
           },
+          "changes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "The refinanced tracks whose rate changes on the day"
+          },
           "tracks": {
             "items": {
               "$ref": "#/components/schemas/RefinancedTrackOut"
@@ -78145,6 +78153,7 @@
           "gain",
           "back_months",
           "reduction_pct",
+          "changes",
           "tracks",
           "waits",
           "assumptions"

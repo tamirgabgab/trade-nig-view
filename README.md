@@ -68,7 +68,7 @@ user's machine.
   its graph and its range over drawn worlds; the money new, or from a sale of a holding with its real tax; which track to repay first; and
   the same repayment from every start in history, into a mix or into today's portfolio, as a histogram split by the Bank of Israel's rate.
   **Or refinance it:** an offer for each track, what is left of the lower rate after the fee, the rate below which it pays, what waiting for the
-  next reduction of the fee is worth, and how often it paid in every month since 2013. An estimate, not advice.
+  next reduction of the fee is worth, and how often it paid over every month in history. An estimate, not advice.
 - **The best route in hindsight** (Planner › Hindsight, ADR 0279 to 0289): the most a list of stocks could have left on your deposits,
   net of costs and tax, when one may decide only once in a while; every purchase and sale by date, beside an equal split and the
   S&P 500; the money over time, linear or log, painted by what was held, a colour a name; and the net profit between deposits.

@@ -661,7 +661,7 @@ old one?
   tracks; here each track is a loan of its own, so ₪60 is counted for each.
 - **Download CSV** has a row for each track.
 
-### Every month since 2013
+### Every month in history
 
 How often did refinancing pay? **Run every month** takes the same track in every month the Bank of Israel publishes average
 rates for (CPI-linked ones since 2011), and refinances it some years later, at the average rates of that day.

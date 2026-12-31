@@ -243,7 +243,7 @@ def early_fee(
     known = index.copy()
     known[month:] = index[month]
     schedule = amortize(track, anchor, known)
-    _balance(track, schedule, month, amount)  # refuses an amount that is not owed
+    left = _balance(track, schedule, month, amount)  # refuses an amount that is not owed
     if on_day and on_change(track, month):
         only = Fee(OPERATIONAL, 0.0, 0.0, 0.0, 0.0)
         return Fees(only, only)
@@ -268,7 +268,8 @@ def early_fee(
 
     # A share of the whole loan's payments is what lower payments save.
     share = fee(After.LOWER)
-    return Fees(share, share if after is After.LOWER else fee(After.SHORTER))
+    # Schedule 2(C) gives the bank a choice only where a part is repaid.
+    return Fees(share, share if after is After.LOWER or amount >= left else fee(After.SHORTER))
 
 
 def _monthly(effective: float) -> float:

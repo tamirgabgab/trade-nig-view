@@ -29,7 +29,8 @@ export function MortgageRepaid() {
           value={String(form.track)}
           options={form.tracks.map((_, i) => [String(i), trackName(form.tracks, i)] as const)}
           onChange={(index) => {
-            update({ track: Number(index) });
+            // The average rates typed are of the track that was here.
+            update({ track: Number(index), ownAverage: false, ownGranted: false });
           }}
         />
         <PlannerField

@@ -34439,6 +34439,11 @@ export interface components {
              * @description Of the discounting, on the day
              */
             reduction_pct: number;
+            /**
+             * Changes
+             * @description The refinanced tracks whose rate changes on the day
+             */
+            changes: number[];
             /** Tracks */
             tracks: components["schemas"]["RefinancedTrackOut"][];
             /**
