@@ -26,9 +26,8 @@ const option = (after: 'shorter' | 'lower', bar: number, ahead: number): Mortgag
   ],
 });
 
-const track = (amount: number, left: number, bars: number[]): MortgageResult['tracks'][number] => ({
+const track = (amount: number, bars: number[]): MortgageResult['tracks'][number] => ({
   amount,
-  left,
   ways: [
     { after: 'shorter', fee: 60, bars },
     { after: 'lower', fee: 60, bars: bars.map((b) => b - 0.04) },
@@ -56,9 +55,9 @@ export const MORTGAGE: MortgageResult = {
   worlds: null,
   rates_pct: [2.25, 3.25, 4.25],
   tracks: [
-    track(100_000, 333_000, [5.57, 5.57, 5.57]),
-    track(100_000, 333_000, [4.1, 5.3, 6.5]),
-    track(100_000, 334_000, [5.9, 5.9, 5.9]),
+    track(100_000, [5.57, 5.57, 5.57]),
+    track(100_000, [4.1, 5.3, 6.5]),
+    track(100_000, [5.9, 5.9, 5.9]),
   ],
   warnings: [],
   assumptions: ['The tax at the end is one rate'],
@@ -81,7 +80,6 @@ const windows = Array.from({ length: 9 }, (_, i) => {
 /** An answer of POST /api/planner/mortgage/history. */
 export const HISTORY: MortgageHistory = {
   own: 240,
-  amount: 100_000,
   sweeps: [
     {
       months: 60,

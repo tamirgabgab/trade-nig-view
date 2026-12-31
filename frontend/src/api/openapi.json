@@ -65550,10 +65550,6 @@
             "title": "Own",
             "description": "The months left of the loan itself"
           },
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          },
           "sweeps": {
             "items": {
               "$ref": "#/components/schemas/MortgageSweepOut"
@@ -65567,7 +65563,6 @@
         "required": [
           "warnings",
           "own",
-          "amount",
           "sweeps",
           "assumptions"
         ],
@@ -66684,10 +66679,6 @@
             "title": "Amount",
             "description": "Repaid: the request's, or all that is left when it is less"
           },
-          "left": {
-            "type": "number",
-            "title": "Left"
-          },
           "ways": {
             "items": {
               "$ref": "#/components/schemas/MortgageTrackWayOut"
@@ -66700,7 +66691,6 @@
         "type": "object",
         "required": [
           "amount",
-          "left",
           "ways"
         ],
         "title": "MortgageTrackOut",
@@ -73662,10 +73652,6 @@
             "title": "Own",
             "description": "The months left of the loan itself"
           },
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          },
           "sweeps": {
             "items": {
               "$ref": "#/components/schemas/MortgageSweepOut"
@@ -73693,7 +73679,6 @@
         "required": [
           "warnings",
           "own",
-          "amount",
           "sweeps",
           "since",
           "mix",

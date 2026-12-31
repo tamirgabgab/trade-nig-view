@@ -282,7 +282,6 @@ def test_the_same_money_to_each_track(client: TestClient) -> None:
     got = run(client, **loan, average_pct=1.5, granted_pct=1.0)
     assert got["rates_pct"] == pytest.approx([2, 3, 4])
     assert [t["amount"] for t in got["tracks"]] == pytest.approx([100_000, 60_000, 100_000])
-    assert [t["left"] for t in got["tracks"]] == pytest.approx([333_000, 60_000, 334_000])
     for i, row in enumerate(got["tracks"]):
         typed = {"average_pct": 1.5, "granted_pct": 1.0} if i == 2 else {}
         for k, rate in enumerate(got["rates_pct"]):

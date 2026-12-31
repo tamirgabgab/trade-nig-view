@@ -28434,8 +28434,6 @@ export interface components {
              * @description The months left of the loan itself
              */
             own: number;
-            /** Amount */
-            amount: number;
             /**
              * Sweeps
              * @description By length, the shortest first
@@ -29009,8 +29007,6 @@ export interface components {
              * @description Repaid: the request's, or all that is left when it is less
              */
             amount: number;
-            /** Left */
-            left: number;
             /**
              * Ways
              * @description As ``options``
@@ -32273,8 +32269,6 @@ export interface components {
              * @description The months left of the loan itself
              */
             own: number;
-            /** Amount */
-            amount: number;
             /**
              * Sweeps
              * @description By length, the shortest first

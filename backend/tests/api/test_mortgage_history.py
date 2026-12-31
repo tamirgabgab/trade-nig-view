@@ -42,7 +42,7 @@ def refused(client: TestClient, **changes: Any) -> tuple[str, str | None]:
 
 def test_a_sweep_for_each_length(client: TestClient) -> None:
     got = sweep(client)
-    assert (got["own"], got["amount"]) == (60, 100_000)
+    assert got["own"] == 60
     assert [s["months"] for s in got["sweeps"]] == [60, 120, 180, 240]
     five, ten, *none = got["sweeps"]
     days = [w["start"] for w in five["windows"]]

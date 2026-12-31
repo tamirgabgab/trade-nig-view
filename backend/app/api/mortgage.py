@@ -206,7 +206,6 @@ class MortgageTrackOut(BaseModel):
     """The same money taken to one of the loan's tracks alone."""
 
     amount: float = Field(description="Repaid: the request's, or all that is left when it is less")
-    left: float
     ways: list[MortgageTrackWayOut] = Field(description="As ``options``")
 
 
@@ -442,8 +441,7 @@ def _track(
 ) -> MortgageTrackOut:
     """The money taken to track ``i`` alone: its fee, and its bar at each rate."""
     loan, month = ask.loan, ask.loan.month
-    left = loan.balance(i)
-    amount = min(ask.amount, left)
+    amount = min(ask.amount, loan.balance(i))
     cost = _cost(body, ask, i, amount, macro)
     try:
         sides = source(cost.needs)
@@ -470,7 +468,7 @@ def _track(
             bars=[100 * float(b) if np.isfinite(b) else None for b in bars],
         )
 
-    return MortgageTrackOut(amount=amount, left=left, ways=[way(k) for k in After])
+    return MortgageTrackOut(amount=amount, ways=[way(k) for k in After])
 
 
 def answer(

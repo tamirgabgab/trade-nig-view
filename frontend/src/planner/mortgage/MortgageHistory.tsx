@@ -74,11 +74,12 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
     step_months: Number(step),
     follow_rates: follow,
   };
+  const now = JSON.stringify([request, into === 'mix' && mix]);
   const { got, running, problem, job, start } = useAnswer<History, string>(
     'mortgage',
     'history',
     `Mortgage: ${inline(TITLE)}`,
-    JSON.stringify([request, into === 'mix' && mix]),
+    now,
   );
   const whole = assets.reduce((sum, a) => sum + a.weight, 0);
   return (
@@ -162,9 +163,7 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
           <Button
             disabled={into === 'mix' && assets.length === 0}
             onClick={() => {
-              start(JSON.stringify([request, into === 'mix' && mix]), (watch) =>
-                sweepMortgage(request, into === 'mix' ? mix : null, watch),
-              );
+              start(now, (watch) => sweepMortgage(request, into === 'mix' ? mix : null, watch));
             }}
           >
             Run every start

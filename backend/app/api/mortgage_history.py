@@ -113,7 +113,6 @@ class MortgageSweepOut(BaseModel):
 
 class MortgageHistoryOut(Noted):
     own: int = Field(description="The months left of the loan itself")
-    amount: float
     sweeps: list[MortgageSweepOut] = Field(description="By length, the shortest first")
 
 
@@ -217,7 +216,6 @@ def run_history(
         raise PlanError(f"No start can run: {sweeps[0].before}")
     return MortgageHistoryOut(
         own=own,
-        amount=ask.amount,
         sweeps=sweeps,
         warnings=[
             *notes,

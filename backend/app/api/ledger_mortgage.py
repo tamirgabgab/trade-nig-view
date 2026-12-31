@@ -53,8 +53,6 @@ LOSS = (
     "The sale has a loss: what it saves of this year's tax counts as money in hand, and what is "
     "carried to later years does not count"
 )
-
-
 RESTORED = "Today's securities by their part today, brought back to it every month, with no fee"
 ADJUSTED = "Dividends are put back in, with no tax on them"
 CPI_LINKED = (
