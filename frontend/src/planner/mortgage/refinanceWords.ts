@@ -33,16 +33,16 @@ function apart(tracks: readonly RefinancedTrack[]): string {
     tracks.filter((t) => t.gain > 0 === up).map((t) => String(t.track + 1)),
   );
   if (!gain?.length || !lose?.length) return '';
-  const named = (all: string[]) => `rack${all.length > 1 ? 's' : ''} ${all.join(' and ')}`;
+  const s = (all: string[]) => (all.length > 1 ? 's' : '');
   return (
-    ` T${named(gain)} ${gain.length > 1 ? 'gain by themselves' : 'gains by itself'}; ` +
-    `t${named(lose)} ${lose.length > 1 ? 'do' : 'does'} not.`
+    ` Track${s(gain)} ${gain.join(' and ')} ${gain.length > 1 ? 'gain by themselves' : 'gains by itself'}; ` +
+    `track${s(lose)} ${lose.join(' and ')} ${lose.length > 1 ? 'do' : 'does'} not.`
   );
 }
 
 /** The answer in two or three sentences. */
 export function refinanceStory(result: RefinanceResult): string {
-  const { gain, day, fee, costs, payment, back_months: back } = result;
+  const { gain, day, fee, costs, cash, payment, back_months: back } = result;
   const [was, is] = payment;
   const paid = `${shekels(fee)} of fees${costs > 0 ? ` and ${shekels(costs)} of other costs` : ''}`;
   const less = was - is;
@@ -53,10 +53,10 @@ export function refinanceStory(result: RefinanceResult): string {
   return (
     `Refinancing ${gain < 0 ? 'loses' : 'gains'} ${shekels(Math.abs(gain))} after ${paid}, in the ` +
     `value of ${formatDay(day)}. ${month}` +
-    (back === null
-      ? ', and what is paid on the day never comes back.'
-      : back === 0
-        ? '.'
+    (cash === 0
+      ? '.'
+      : back === null
+        ? ', and what is paid on the day never comes back.'
         : `, and what is paid on the day is back after ${span(back)}.`) +
     apart(result.tracks)
   );

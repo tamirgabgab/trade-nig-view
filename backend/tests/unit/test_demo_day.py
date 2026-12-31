@@ -89,6 +89,7 @@ VAR = "/ledger/var"
 SALES = "/ledger/sales"
 MORTGAGE, FROM_HOLDING = "/planner/mortgage", "/ledger/repay-mortgage"
 STARTS, FROM_START = "/planner/mortgage/history", "/ledger/mortgage-history"
+REFINANCE, SINCE = "/planner/mortgage/refinance", "/planner/mortgage/refinance/history"
 COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
 EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
@@ -1300,6 +1301,8 @@ def _good() -> dict[str, Any]:
             },
         ),
         STARTS: (200, {"sweeps": _sweeps()}),
+        REFINANCE: _refinanced(),
+        SINCE: (200, {"sweeps": [{"starts": [{}, {}]}, {"starts": [{}]}]}),
         f"{FROM_START}/job": (200, {"id": "sweep"}),
         "/planner/jobs/sweep": (200, {"state": "done"}),
         f"{FROM_START}/jobs/sweep": (
@@ -1827,6 +1830,17 @@ def _repaid(bar: float | None = 5.0, off: float = 0.0) -> Callable[[Any], tuple[
         ahead = body.get("return_pct", 6.0) - (bar or 0.0) + off
         decides = None if bar is None else {"nominal_pct": bar}
         return 200, {"options": [{"bar": decides, "ahead": ahead}] * 2}
+
+    return answer
+
+
+def _refinanced(decides: float | None = 4.0, off: float = 0.0) -> Callable[[Any], tuple[int, Any]]:
+    """A mortgage refinanced: what is gained by the new rate below the one that decides."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        below = (decides or 0.0) - body["new"][0].get("rate_pct", 3.9)
+        track = {"above": 100.0, "below": below, "fee": {"total": 100.0}, "gain": below + off}
+        return 200, {"gain": below + off, "tracks": [{**track, "pays_below_pct": decides}]}
 
     return answer
 
@@ -2405,6 +2419,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("2399 [MG3]", _set(f"{FROM_START}/job", to=(500, {})), "FAIL", "portfolio: HTTP 500"),
     ("2399 [MG3]", _set(f"{FROM_START}/jobs/sweep", to=(422, {})), "PASS", "has no start to run"),
     ("2399 [MG3]", _set(f"{FROM_START}/jobs/sweep", "mix", to=[]), "FAIL", "are not all of it"),
+    ("2409 [MG4]", _set(REFINANCE, to=_refinanced(off=2.0)), "FAIL", "do not add up"),
+    ("2409 [MG4]", _set(REFINANCE, to=_refinanced(decides=None)), "FAIL", "no new rate"),
+    ("2409 [MG4]", _set(SINCE, "sweeps", to=[]), "FAIL", "no month of history"),
+    ("2409 [MG4]", _set(SINCE, "sweeps", 0, "starts", to=[]), "FAIL", "more months of history"),
     ("2362 [DH6]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
     ("2362 [DH6]", _set("/today", "upcoming", "end", to="2026-06-01"), "FAIL", "out of place"),
     ("2362 [DH6]", _set("/calendar", "events", to=[]), "FAIL", "are not the calendar's"),

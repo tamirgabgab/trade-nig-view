@@ -1758,6 +1758,29 @@ test('planner: the repayment from every start in history', async ({ page }) => {
   await history.locator('figure').screenshot(shot('planner-mortgage-history'));
 });
 
+test('planner: refinance the mortgage', async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/#/planner/mortgage');
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+  await tab.getByRole('radio', { name: 'Refinance' }).click();
+  // Prime stays: the test data's Bank of Israel rate is far from the one its average is of.
+  await tab.getByLabel('Refinance Track 2: prime').uncheck();
+  await tab.getByLabel('Track 1 new rate', { exact: true }).selectOption('Typed');
+  await tab.getByLabel('Track 1 new rate %').fill('4.2');
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab.getByRole('table', { name: 'Track by track' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('planner-mortgage-refinance'));
+  const history = tab.getByRole('region', { name: 'Every month since 2013' });
+  await history.getByRole('button', { name: 'Run every month' }).click();
+  await history.locator('figure').waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await history.locator('figure').screenshot(shot('planner-mortgage-refinance-history'));
+});
+
 test('planner: the best route in hindsight', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

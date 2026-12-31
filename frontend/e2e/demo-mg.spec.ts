@@ -6,7 +6,8 @@ import { freshStart } from './fixtures.ts';
 /**
  * Phase MG's demo: a part of a mortgage repaid early or its money invested, the bank's fee, the
  * return that decides, the loan and the money of the other screens (MG2), and the same repayment
- * from every start in history (MG3).
+ * from every start in history (MG3); and a refinancing: the gain after the fee, the rate that
+ * decides, now or later, and every month since 2013 (MG4).
  * `scripts/demo-videos MG` records it.
  */
 
@@ -335,6 +336,123 @@ test('mortgage: the same repayment from every start in history (MG3)', async ({ 
       await compare.getByLabel('Measure').selectOption('Yearly return');
       const market = compare.getByRole('paragraph').filter({ hasText: /^Market: / });
       await expect(market).toContainText(/% of the starts are between .*% and .*%/);
+    },
+  );
+});
+
+test('mortgage: refinance it, now or later, and in every month since 2013 (MG4)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await page.goto('/#/planner/mortgage');
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+  const whole = tab.getByRole('table', { name: 'The whole loan' });
+  const tracks = tab.getByRole('table', { name: 'Track by track' });
+  const run = async () => {
+    await tab.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(tab.getByText('The inputs changed since this run.')).toHaveCount(0);
+    await expect(whole).toBeVisible();
+  };
+
+  await demoStep(
+    page,
+    '2400',
+    'Planner, Mortgage, Refinance: each track opens on today’s average rate, and Run shows the loan before and after',
+    async () => {
+      await tab.getByRole('radio', { name: 'Refinance' }).click();
+      await expect(tab.getByLabel('Track 1 new rate', { exact: true })).toHaveValue('average');
+      await run();
+      await expect(whole.getByRole('columnheader')).toHaveText(['', 'As it is', 'Refinanced']);
+      await expect(tracks.getByRole('row')).toHaveCount(4);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2401',
+    'A lower rate from the bank gains after its fee, and the parts of the gain add up',
+    async () => {
+      await tab.getByLabel('Refinance Track 2: prime').uncheck();
+      await tab.getByLabel('Track 1 new rate', { exact: true }).selectOption('Typed');
+      await tab.getByLabel('Track 1 new rate %').fill('4.2');
+      await run();
+      const gains = tab.getByRole('table', { name: 'Where the gain comes from' });
+      const parts = await Promise.all(
+        [/^The old payments/, /^The new loan/, /^The bank/, /^Other costs/, /^Gained/].map(
+          async (row) => (await values(gains, row)).map(number),
+        ),
+      );
+      const all = parts.pop() ?? [];
+      expect(all[0]).toBeGreaterThan(0);
+      for (const [i, gained] of all.entries())
+        expect(parts.reduce((sum, row) => sum + (row[i] ?? 0), 0)).toBeCloseTo(gained, 1);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2402',
+    'At the rate of "Pays below" nothing is gained and nothing is lost',
+    async () => {
+      const [, , decides = ''] = await values(tracks, /^Track 1/);
+      await tab.getByLabel('Track 1 new rate %').fill(String(number(decides)));
+      await run();
+      // The rate on the screen has 2 decimals.
+      expect(Math.abs(number((await values(tracks, /^Track 1/)).at(-1) ?? ''))).toBeLessThan(200);
+      await tab.getByLabel('Track 1 new rate %').fill('4.2');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2403',
+    'When new mortgages are cheaper than yours, leaving has a fee; added to the new loan, only the other costs are paid on the day',
+    async () => {
+      await tab.locator('summary').filter({ hasText: 'The fee’s average rates' }).first().click();
+      await tab
+        .getByLabel('Track 1: Average rate of new mortgages on the day')
+        .selectOption('Typed');
+      await tab.getByLabel('Track 1: Average rate on the day % a year').fill('4');
+      await tab.getByLabel('Other costs ₪').fill('3000');
+      await run();
+      const paid = async () => number((await values(whole, /^Paid on the day/))[1] ?? '');
+      expect(await paid()).toBeGreaterThan(3000);
+      await tab.getByLabel('The fee is paid').selectOption('Added to the new loan');
+      await run();
+      expect(await paid()).toBe(3000);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2404',
+    'Now, or later: the days the law makes the fee lower, and how much the offers may rise until then',
+    async () => {
+      const later = tab.getByRole('table', { name: 'Now, or later' });
+      const rows = later.getByRole('row');
+      expect(await rows.count()).toBeGreaterThan(2);
+      // Five years after the grant of a loan four years old.
+      await expect(rows.last().getByRole('cell').nth(1)).toHaveText('30.00%');
+      await expect(rows.last().getByRole('cell').last()).toHaveText(/points$/);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2405',
+    'Run every month: the same track taken in each month since 2013 and refinanced later, as a histogram',
+    async () => {
+      const history = tab.getByRole('region', { name: 'Every month since 2013' });
+      await history.getByRole('button', { name: 'Run every month' }).click();
+      const years = history.getByRole('table', { name: 'By the years until it' });
+      await expect(years).toBeVisible({ timeout: 60_000 });
+      const loans = async (row: RegExp) => number((await values(years, row))[0] ?? '');
+      expect(await loans(/^2 years/)).toBeGreaterThan(await loans(/^8 years/));
+      await history.getByLabel('Refinanced after').selectOption('2 years');
+      const all = history.getByRole('paragraph').filter({ hasText: /^All the starts: / });
+      const share = (await values(years, /^2 years/))[2] ?? '';
+      await expect(all).toContainText(share);
     },
   );
 });

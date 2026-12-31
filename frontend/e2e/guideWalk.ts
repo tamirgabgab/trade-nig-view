@@ -1398,8 +1398,8 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
   await collect('Planner: Hindsight, many deposits');
 }
 
-/** The Mortgage tab (MG2, MG3): the fields its choices show, a run with a holding's money, its
- *  worlds, and every start in history. */
+/** The Mortgage tab (MG2 to MG4): the fields its choices show, a run with a holding's money, its
+ *  worlds, every start in history; and a refinancing, today and in every month since 2013. */
 async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await page.goto('/#/planner/mortgage');
   const tab = page.getByRole('tabpanel', { name: 'Mortgage' });
@@ -1422,6 +1422,20 @@ async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await tab.getByRole('button', { name: 'Run every start' }).click();
   await tab.getByRole('table', { name: 'Every length' }).waitFor({ timeout: 60_000 });
   await collect('Planner: Mortgage, every start');
+  // MG4: track 1 into another kind, with every value typed.
+  await tab.getByRole('radio', { name: 'Refinance' }).click();
+  await tab.getByLabel('Track 1 is replaced by').selectOption('variable');
+  for (const what of ['rate', 'length'])
+    await tab.getByLabel(`Track 1 new ${what}`, { exact: true }).selectOption('Typed');
+  await tab.locator('summary').filter({ hasText: 'The fee’s average rates' }).first().click();
+  for (const when of ['on the day', 'at the grant'])
+    await tab.getByLabel(`Track 1: Average rate of new mortgages ${when}`).selectOption('Typed');
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab.getByRole('table', { name: 'Track by track' }).waitFor({ timeout: 60_000 });
+  await collect('Planner: Mortgage, refinancing');
+  await tab.getByRole('button', { name: 'Run every month' }).click();
+  await tab.getByRole('table', { name: 'By the years until it' }).waitFor({ timeout: 60_000 });
+  await collect('Planner: Mortgage, refinancing in history');
 }
 
 /** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */

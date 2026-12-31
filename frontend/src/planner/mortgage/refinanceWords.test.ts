@@ -27,8 +27,8 @@ describe('refinanceStory', () => {
         'value of 31/12/2026. The next payment rises by ₪100.00, and what is paid on the day ' +
         'never comes back.',
     );
-    // Nothing is paid on the day: there is nothing to wait for.
-    expect(refinanceStory({ ...lost, gain: 5, payment: [2000, 2000], back_months: 0 })).toMatch(
+    // Nothing is paid on the day (the fee is in the loan): nothing has to come back, at a loss too.
+    expect(refinanceStory({ ...lost, cash: 0, payment: [2000, 2000] })).toMatch(
       /The next payment stays the same\.$/,
     );
   });

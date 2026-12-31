@@ -101,7 +101,11 @@ export function MortgageRefinanced({
           ['The next payment', shekels(payment[0]), shekels(payment[1])],
           ['Paid from now on, with the fees and costs', shekels(toPay[0]), shekels(toPay[1])],
           ['Paid on the day', shekels(0), shekels(result.cash)],
-          ['That is back after', '—', back === null ? 'Never' : span(back)],
+          [
+            'That is back after',
+            '—',
+            result.cash === 0 ? '—' : back === null ? 'Never' : span(back),
+          ],
           [`Gained, in the value of ${formatDay(day)}`, '—', signedShekels(result.gain)],
         ]}
       />

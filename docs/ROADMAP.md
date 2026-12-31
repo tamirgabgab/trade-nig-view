@@ -1290,7 +1290,7 @@ Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there
 - [x] MG1 — The early-repayment fee by the law, and the return at which investing equals repaying, proved (ADR 0300; the engine only, no screen)
 - [x] MG2 — The Planner's Mortgage tab: repay (a shorter term or a lower payment) or invest, with new money or money of the portfolio (ADR 0301)
 - [x] MG3 — The breakeven against history: a mix, or today's portfolio, on every start, as a histogram; the rate a point up and down; which track to repay first; a histogram in Compare's Run history (ADR 0302)
-- [ ] MG4 — Refinancing: what the fee leaves of a lower rate, and from which rate it pays
+- [x] MG4 — Refinancing: what the fee leaves of a lower rate, track by track, from which rate it pays, now or later, and every month since 2013 (ADR 0303)
 - [ ] MG5 — The close: a learn page with an example to solve by hand, a review, the guide, one demo
 
 ### Phase TX — The tax page of the whole year (planned 2026-12-30)

@@ -2,7 +2,7 @@
 
 A calculator for money over years: a market account with its deposits, fees and taxes; the most a list of stocks could
 have left on such deposits, known only afterwards; an apartment with its
-mortgage, rent and taxes; a mortgage repaid early against investing the same money; the two compared on the same money; withdrawals from an account; your employer's
+mortgage, rent and taxes; a mortgage repaid early against investing the same money, or refinanced; the two compared on the same money; withdrawals from an account; your employer's
 stock plans (ESPP and RSU) against your salary's tax; and a withdrawal plan against its actual balances. Every number is a
 model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
 advice.
@@ -514,6 +514,9 @@ You have money and a mortgage: repay a part of it early, or invest the money? Th
 payment). In all three the same money leaves the household every month: what a repayment saves is invested as it is
 saved, until the day the repaid track would have ended.
 
+**What to do with the loan** switches between that, **Repay or invest**, and **Refinance**:
+[replacing the loan by a new one](#refinance). Both use the same loan and the same years ahead, and each keeps its answer.
+
 ![The Mortgage tab after a run](img/planner-mortgage.png)
 
 - **The loan:** **Taken on**, and up to three tracks. **A track's amount is** what is left of it today, or what was
@@ -627,6 +630,50 @@ decides.
 - The sale's tax is this year's, by your ledger, with the surtax when your income is typed. The tax at the end is one rate,
   the field's.
 - Claude does not read it.
+
+### Refinance
+
+Your bank, or another one, offers a new loan in place of yours. What is left of the lower rate after the fee of leaving the
+old one?
+
+![A mortgage refinanced, the fixed track at 4.2%](img/planner-mortgage-refinance.png)
+
+- **The new loan:** **Repaid on**, **Ten days' notice given, or the same bank lends** (then the fee has no part for a missing
+  notice), and **The fee is paid** in cash on the day or added to the new loan. **Other costs** is all the rest in one number:
+  an appraiser, opening the file, registering the mortgage. It is ₪0 at first, and the screen reminds you.
+- **Each track** is refinanced or stays (**Refinance Track 1**). **Track 1 is replaced by** the same kind or another one.
+  **Track 1 new rate** is today's average of such loans until you type the bank's offer (for prime, its spread), and
+  **Track 1 new length** is as long as is left, or typed. Another kind is compared by the Bank of Israel rate and the prices
+  you assume in **The years ahead**, so its answer depends on them.
+- **What is gained** is all the payments saved, in the value of the day: each is worth less the later it is, by the average
+  rate of new mortgages for the time your track has left. That is the rate the law discounts the fee by. **What is paid from
+  now on** is beside it in plain sums: a longer loan pays more and may still gain. **That is back after** is when the payments
+  saved have covered what was paid on the day.
+- **Track by track:** each has a gain of its own, so you can refinance one and leave another. **Pays below** is the new rate
+  at which nothing is gained; **The rate that decides** draws it, for the track picked in **The new rate of**.
+- **A fall of the rates alone gives almost nothing.** The fee takes what the bank loses by it, less a reduction of 20% three
+  years after the grant and 30% after five. The rest of a gain comes from an offer below the average, and **Where the gain
+  comes from** shows both. Prime, and a rate that changes every year, pay ₪60 and no more.
+- **Now, or later:** the next days on which the fee is lower: the reductions, and the day a rate changes. The rates are taken
+  to stay. **The offers may rise by** is how much worse the offers may get until then before waiting leaves less.
+- **The bank's fees** has the parts of [the bank's fee](#the-bank-s-fee) for each track. The law speaks of a loan and not of
+  tracks; here each track is a loan of its own, so ₪60 is counted for each.
+- **Download CSV** has a row for each track.
+
+### Every month since 2013
+
+How often did refinancing pay? **Run every month** takes the same track in every month the Bank of Israel publishes average
+rates for (CPI-linked ones since 2011), and refinances it some years later, at the average rates of that day.
+
+![Loans refinanced after four years, split by what the rates did](img/planner-mortgage-refinance-history.png)
+
+- As much is left on the day as today. The loan's rate is the average of its day and the offer's the average of the day it is
+  refinanced on, each as far above or below as yours are today. So a good offer today is a good offer in every month.
+- **Refinanced after** picks the years, from 1 to 10. The histogram has all the starts, then those since which the average
+  rate fell and those since which it rose or stayed. **By the years until it** has them all in a table.
+- **Refinanced in history** picks the track. Prime, and a rate that changes every year, have nothing to sweep: their fee is ₪60.
+- There are some thirteen years of these rates, so the starts hold only a few separate loans. It is how it went, and little
+  about the next years.
 
 ## Compare
 

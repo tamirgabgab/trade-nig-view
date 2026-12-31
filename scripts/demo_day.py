@@ -2301,6 +2301,30 @@ def _mortgage_history(api: Api) -> str:
     return f"{share}, on your portfolio too"
 
 
+def _refinance(api: Api) -> str:
+    """A mortgage refinanced (MG4): the parts of the gain add up, at the rate that decides nothing
+    is gained, and there are months of history to refinance from."""
+    day = datetime.now(UTC).date()
+    loan = {
+        "start": day.replace(year=day.year - 4, day=min(day.day, 28)).isoformat(),
+        "tracks": [{"amount": 400_000, "months": 240, "rate_pct": 4.8}],
+    }
+    path = "/planner/mortgage/refinance"
+    [track] = api.post(path, {**loan, "new": [{}]})["tracks"]
+    kept = track["above"] + track["below"] - track["fee"]["total"]
+    need(math.isclose(track["gain"], kept, abs_tol=AGORA), "the parts of the gain do not add up")
+    decides = track["pays_below_pct"]
+    need(decides is not None, "no new rate makes refinancing equal to staying")
+    at = api.post(path, {**loan, "new": [{"rate_pct": decides}]})
+    need(abs(at["gain"]) < 1.0, "at the rate that decides something is gained")
+    months = [
+        len(s["starts"]) for s in api.post(f"{path}/history", {**loan, "new": [{}]})["sweeps"]
+    ]
+    need(bool(months) and months[-1] > 0, "no month of history to refinance from")
+    need(months == sorted(months, reverse=True), "a later refinancing has more months of history")
+    return "at the rate that decides nothing is gained; every month since 2013 runs"
+
+
 def _return_needed(api: Api) -> str:
     """The return a withdrawal needs, by the law and with a purchase date (CR3, CR4), typed back."""
     plan = {
@@ -2882,6 +2906,7 @@ CHECKS: list[Check] = [
     Check("2373 [DH8]", "the monthly report against Performance", _month_report),
     Check("2387 [MG2]", "a mortgage repaid early, or its money invested", _mortgage),
     Check("2399 [MG3]", "a mortgage repaid early, from every start in history", _mortgage_history),
+    Check("2409 [MG4]", "a mortgage refinanced, today and in every month since 2013", _refinance),
 ]
 
 
