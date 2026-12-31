@@ -107,41 +107,48 @@ export function MortgageRepaid() {
           }}
         />
         <PlannerSelect
-          id="planner-mortgage-averages"
-          className={styles.wide}
-          label="Average rates of new mortgages"
-          value={form.ownAverages ? 'typed' : 'published'}
+          id="planner-mortgage-average"
+          label="Average rate of new mortgages on the day"
+          text="Average rate now"
+          value={form.ownAverage ? 'typed' : 'published'}
           options={AVERAGES}
           onChange={(from) => {
-            update({ ownAverages: from === 'typed' });
+            update({ ownAverage: from === 'typed' });
           }}
         />
-        {form.ownAverages && (
-          <>
-            <PlannerField
-              label="Average rate on the day % a year"
-              text="On the day"
-              unit="%"
-              value={form.average}
-              max={50}
-              step={0.05}
-              onChange={(average) => {
-                update({ average });
-              }}
-            />
-            <PlannerField
-              label="Average rate at the grant % a year"
-              text="When it was granted"
-              unit="%"
-              value={form.granted}
-              max={50}
-              step={0.05}
-              onChange={(granted) => {
-                update({ granted });
-              }}
-            />
-          </>
-        )}
+        <PlannerField
+          label="Average rate on the day % a year"
+          text="Typed"
+          unit="%"
+          value={form.average}
+          max={50}
+          step={0.05}
+          disabled={!form.ownAverage}
+          onChange={(average) => {
+            update({ average });
+          }}
+        />
+        <PlannerSelect
+          label="Average rate of new mortgages at the grant"
+          text="Average rate at the grant"
+          value={form.ownGranted ? 'typed' : 'published'}
+          options={AVERAGES}
+          onChange={(from) => {
+            update({ ownGranted: from === 'typed' });
+          }}
+        />
+        <PlannerField
+          label="Average rate at the grant % a year"
+          text="Typed"
+          unit="%"
+          value={form.granted}
+          max={50}
+          step={0.05}
+          disabled={!form.ownGranted}
+          onChange={(granted) => {
+            update({ granted });
+          }}
+        />
       </div>
     </Card>
   );

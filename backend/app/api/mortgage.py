@@ -347,11 +347,12 @@ def answer(
     track, table, path = loan.tracks[i], loan.tables[i], loan.path
     left = loan.balance(i)
     amount = left if body.amount is None else body.amount
-    if amount > left:
+    if amount > left + NOTHING:
         raise PlanError(
             f"Track {i + 1} has {fmt(left, 'money', currency='₪')} left on the day: repay up to it",
             "amount",
         )
+    amount = min(amount, left)  # typed to the agora, or a scaled track's rounding
     on_day = add_months(body.start, month) == day
     discounted = discounted_months(track, month, on_day=on_day)
     averages = _averages(body, track, month, day, discounted)
@@ -383,13 +384,21 @@ def answer(
     others = sum(float(np.sum(t.payment[month:])) for t in rest)
     next_other = sum(float(t.payment[month]) for t in rest)
     deflate = float(index[0] / index[-1])
-    drawn = _drawn(body, track, month, amount, sides, tax, memo) if body.draw else None
+    notes = _notes(body, track, month, day, averages)
+    drawn: dict[After, list[float]] = {}
+    if body.draw:
+        drawn, without = _drawn(body, track, month, amount, sides, tax, memo)
+        if without:
+            notes.append(
+                f"In {fmt(without, 'count')} of the {fmt(body.runs, 'count')} drawn worlds no "
+                "return makes the ways equal: the range is of the others"
+            )
 
     bars = {
         k: float(breakeven(sides.invest, sides.repay[k], paid[k].saved, index, tax)) for k in After
     }
     known = [100 * b for b in bars.values() if np.isfinite(b)]
-    low = min(0.0, np.floor(min([*known, body.return_pct]) - 1))
+    low = max(-100.0, min(0.0, np.floor(min([*known, body.return_pct]) - 1)))
     high = max(10.0, np.ceil(max([*known, body.return_pct]) + 2))
     returns = np.linspace(low, high, CURVE_POINTS)
     # The typed return is the last point: its three sums are read off the same function.
@@ -420,7 +429,7 @@ def answer(
             )
             if np.isfinite(bar)
             else None,
-            drawn=None if drawn is None else drawn[after],
+            drawn=drawn.get(after),
             curve=[
                 CurvePointOut(value=float(r), difference=float(d))
                 for r, d in zip(returns, ahead[:-1], strict=True)
@@ -445,7 +454,7 @@ def answer(
         ),
         options=[option(k) for k in After],
         worlds=body.runs if body.draw else None,
-        warnings=_notes(body, track, month, day, averages),
+        warnings=notes,
     )
 
 
@@ -457,8 +466,9 @@ def _drawn(
     sides: Sides,
     tax: float,
     macro: Macro,
-) -> dict[After, list[float]]:
-    """Each way's bar on drawn worlds of the rate and the CPI, on the same money and fee."""
+) -> tuple[dict[After, list[float]], int]:
+    """Each way's bar on drawn worlds of the rate and the CPI, on the same money and fee, and in how
+    many worlds a way has none (a way with none in any world is left out)."""
     runs, seed, block = body.worlds()
     saved: dict[After, list[FloatArray]] = {k: [] for k in After}
     index: list[FloatArray] = []
@@ -471,7 +481,9 @@ def _drawn(
         k: breakeven(sides.invest, sides.repay[k], np.array(saved[k]), np.array(index), tax)
         for k in After
     }
-    return {k: (100 * np.nanquantile(bar, DECILES)).tolist() for k, bar in bars.items()}
+    known = {k: bar[np.isfinite(bar)] for k, bar in bars.items()}
+    ranges = {k: (100 * np.quantile(bar, DECILES)).tolist() for k, bar in known.items() if len(bar)}
+    return ranges, runs - min(len(bar) for bar in known.values())
 
 
 def refusal(exc: PlanError) -> InvalidPlanError:

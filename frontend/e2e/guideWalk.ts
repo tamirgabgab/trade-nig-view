@@ -1402,7 +1402,6 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
 async function walkMortgage(page: Page, collect: Collect): Promise<void> {
   await page.goto('/#/planner/mortgage');
   const tab = page.getByRole('tabpanel', { name: 'Mortgage' });
-  await tab.getByLabel('Average rates of new mortgages').selectOption('Typed');
   await tab.getByLabel('Bank of Israel rate from the repayment on').selectOption('Typed');
   await tab.getByLabel('It comes from').selectOption('A sale of one of my holdings');
   await tab.getByLabel('Holding').selectOption('AAPL, Brokerage');

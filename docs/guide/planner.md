@@ -568,8 +568,8 @@ decides.
 - **Reduction for the time since the grant:** 20% of the discounting after three years, 30% after five.
 - **A shorter loan's fee, by the bank's choice:** the order lets the bank discount a shorter loan in two ways. The dearer one
   is used until you pick another, and **By the bank's other way** shows the other.
-- **Average rates of new mortgages:** the Bank of Israel's, by the time left, from a copy in the app; or typed (**Average rate
-  on the day % a year**, **Average rate at the grant % a year**).
+- **Average rate now** and **Average rate at the grant:** what new mortgages cost on the day, and what they cost when yours was
+  granted, by the time left. Each is the Bank of Israel's, from a copy in the app, or typed.
 
 ### Money from a holding
 

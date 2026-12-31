@@ -57,7 +57,7 @@ describe('the Mortgage tab’s form', () => {
     const form = {
       ...exampleMortgage(),
       whole: true,
-      ownAverages: true,
+      ownAverage: true,
       average: 3,
       granted: 5,
       ownRate: true,
@@ -70,7 +70,7 @@ describe('the Mortgage tab’s form', () => {
     expect(toMortgage(form)).toMatchObject({
       amount: null,
       average_pct: 3,
-      granted_pct: 5,
+      granted_pct: null, // the Bank of Israel's: each is typed apart
       rate_pct: 2,
       tax_pct: 20,
       account_id: 7,
@@ -78,6 +78,7 @@ describe('the Mortgage tab’s form', () => {
       price: null, // the last close
     });
     expect(toMortgage({ ...form, ownPrice: true })).toMatchObject({ price: 150 });
+    expect(toMortgage({ ...form, ownGranted: true })).toMatchObject({ granted_pct: 5 });
     expect(lacks(form)).toBeNull();
     expect(lacks({ ...form, holding: null })).toBe('Pick the holding to sell from.');
     expect(lacks({ ...form, start: '' })).toMatch(/taken/);
@@ -94,6 +95,13 @@ describe('the Mortgage tab’s form', () => {
     ]);
     expect(fromApartment({ ...DEFAULT_HOME, equity: DEFAULT_HOME.price })).toBeNull();
     expect(fromApartment({ ...DEFAULT_HOME, tracks: [] })).toBeNull();
+    // A track that has ended is not of the loan any more.
+    const [first, ...rest] = DEFAULT_HOME.tracks.map((t, i) => ({ ...t, years: i === 0 ? 5 : 25 }));
+    if (first === undefined) throw new Error('three tracks');
+    expect(fromApartment({ ...DEFAULT_HOME, tracks: [first, ...rest] })?.tracks).toEqual(
+      loan?.tracks?.slice(1),
+    );
+    expect(fromApartment({ ...DEFAULT_HOME, tracks: [first] })).toBeNull();
   });
 
   it('takes a loan of Net worth by what is left of it', () => {

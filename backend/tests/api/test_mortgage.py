@@ -3,6 +3,7 @@ on the synthetic E2E macro series and a day that stays."""
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from typing import Any
 
@@ -210,6 +211,28 @@ def test_drawn_worlds_give_a_range_that_repeats(client: TestClient) -> None:
     fixed, prime = (o["options"][0]["drawn"] for o in (run(client, draw=True, runs=40), got))
     assert fixed[2] - fixed[0] < (prime[2] - prime[0]) / 2
     assert run(client)["worlds"] is None
+
+
+def test_all_that_is_left_is_repaid_by_its_amount_too(client: TestClient) -> None:
+    """What is left today is typed, and the table that is scaled to it may miss it by a rounding."""
+    for amount in (100_000, 333_333.33, 991_099, 512_345.67):
+        for track in (FIXED, PRIME, RESET):
+            got = run(client, tracks=[{**track, "amount": amount}], amount=amount)
+            assert got["amount"] == pytest.approx(amount, abs=0.005)
+            assert [o["payments"] for o in got["options"]] == [0, 0]
+
+
+def test_one_payment_left_and_a_fee_that_is_most_of_the_money(client: TestClient) -> None:
+    """The bar is far below nothing, or there is none: every number is still a number."""
+    last = {"tracks": [{"amount": 10_000, "months": 49, "rate_pct": 4.8}]}
+    got = run(client, **last, amount=120)
+    curve = got["options"][0]["curve"]
+    assert got["options"][0]["bar"]["nominal_pct"] < -99
+    assert curve[0]["value"] == -100
+    assert all(math.isfinite(p["difference"]) for p in curve)
+    none = run(client, **last, amount=50, draw=True, runs=20)
+    assert [o["drawn"] for o in none["options"]] == [None, None]
+    assert any(w.startswith("In 20 of the 20 drawn worlds") for w in none["warnings"])
 
 
 @pytest.mark.parametrize(

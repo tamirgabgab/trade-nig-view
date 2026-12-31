@@ -41,9 +41,11 @@ export interface MortgageForm {
   day: string;
   feeWay: 'dearer' | 'share' | 'last';
   notice: boolean;
-  /** The two average rates are typed, not the Bank of Israel's. */
-  ownAverages: boolean;
+  /** The average rate of new mortgages on the day is typed, not the Bank of Israel's. */
+  ownAverage: boolean;
   average: number;
+  /** The one of the day of the grant is typed. */
+  ownGranted: boolean;
   granted: number;
   /** The money: new, or a holding's. */
   money: 'new' | 'holding';
@@ -83,8 +85,9 @@ export const exampleMortgage = (): MortgageForm => ({
   day: '',
   feeWay: 'dearer',
   notice: true,
-  ownAverages: false,
+  ownAverage: false,
   average: 4.5,
+  ownGranted: false,
   granted: 4.5,
   money: 'new',
   holding: null,
@@ -103,23 +106,24 @@ const loanOf = (loan: Pick<MortgageForm, 'start' | 'amounts' | 'tracks'>) => ({
   track: 0,
   whole: true,
   day: '',
-  ownAverages: false,
+  ownAverage: false,
+  ownGranted: false,
 });
 
-/** The Apartment tab's mortgage, as it was borrowed; null: it has none. */
+/** The Apartment tab's mortgage, as it was borrowed, without the tracks that have ended; null: it has
+ *  none left. */
 export function fromApartment(home: HomeForm): Partial<MortgageForm> | null {
   const borrowed = home.price - home.equity;
   const shares = home.tracks.reduce((sum, t) => sum + t.share, 0);
   if (borrowed <= 0 || shares <= 0 || home.start === '') return null;
-  return loanOf({
-    start: home.start,
-    amounts: 'borrowed',
-    tracks: home.tracks.map(({ share, years, ...terms }) => ({
+  const tracks = home.tracks
+    .map(({ share, years, ...terms }) => ({
       ...terms,
       amount: Math.round((borrowed * share) / shares),
       months: Math.round(years * 12),
-    })),
-  });
+    }))
+    .filter((t) => monthsLater(home.start, t.months) > localToday());
+  return tracks.length === 0 ? null : loanOf({ start: home.start, amounts: 'borrowed', tracks });
 }
 
 /** A loan of Net worth, by what is left of it today; null: it is over, not computed, or prime and
@@ -165,8 +169,8 @@ export function toMortgage(form: MortgageForm): MortgageRequest | HoldingMortgag
     day: form.day === '' ? null : form.day,
     fee_way: form.feeWay,
     notice: form.notice,
-    average_pct: form.ownAverages ? form.average : null,
-    granted_pct: form.ownAverages ? form.granted : null,
+    average_pct: form.ownAverage ? form.average : null,
+    granted_pct: form.ownGranted ? form.granted : null,
     return_pct: form.yearly,
     inflation_pct: form.inflation,
     tax_pct: form.tax ?? useSettingsStore.getState().planner.gains_tax_pct,

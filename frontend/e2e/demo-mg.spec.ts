@@ -96,7 +96,8 @@ test('mortgage: repay and shorten, repay and lower, or invest (MG2)', async ({ p
     '2382',
     'Average rates below the loan’s make a fee; a shorter loan has two ways to count it',
     async () => {
-      await tab.getByLabel('Average rates of new mortgages').selectOption('Typed');
+      for (const when of ['on the day', 'at the grant'])
+        await tab.getByLabel(`Average rate of new mortgages ${when}`).selectOption('Typed');
       await tab.getByLabel('Average rate on the day % a year').fill('3');
       await tab.getByLabel('Average rate at the grant % a year').fill('5');
       await run();
