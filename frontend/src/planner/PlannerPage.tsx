@@ -8,6 +8,7 @@ import { PAGE_TABS, usePageTab } from '../routes.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PlannerHindsight } from './hindsight/PlannerHindsight.tsx';
+import { PlannerMortgage } from './mortgage/PlannerMortgage.tsx';
 import styles from './Planner.module.css';
 import { PlannerCompare } from './PlannerCompare.tsx';
 import { PlannerEquity } from './PlannerEquity.tsx';
@@ -21,6 +22,7 @@ const GUIDE = {
   market: 'guide-planner#market',
   hindsight: 'guide-planner#hindsight',
   home: 'guide-planner#apartment',
+  mortgage: 'guide-planner#mortgage',
   compare: 'guide-planner#compare',
   withdraw: 'guide-planner#withdraw',
   equity: 'guide-planner#equity',
@@ -28,8 +30,8 @@ const GUIDE = {
 } as const;
 
 /**
- * The planner (Phase H): a market account, the best route in hindsight (MX3a), an apartment, their comparison, withdrawals, the
- * employee's equity (ES2) and a withdrawal plan against reality (TY10), each on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
+ * The planner (Phase H): a market account, the best route in hindsight (MX3a), an apartment, a mortgage repaid early or not (MG2),
+ * the comparison of the first and the third, withdrawals, the employee's equity (ES2) and a withdrawal plan against reality (TY10), each on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
  */
 export function PlannerPage({ className }: { className: string | undefined }) {
   const tab = usePageTab('planner');
@@ -78,6 +80,7 @@ export function PlannerPage({ className }: { className: string | undefined }) {
           <PlannerMarket key={`market:${forms}`} hidden={tab !== 'market'} />
           <PlannerHindsight hidden={tab !== 'hindsight'} />
           <PlannerHome key={`home:${forms}`} hidden={tab !== 'home'} />
+          <PlannerMortgage hidden={tab !== 'mortgage'} />
           <PlannerCompare hidden={tab !== 'compare'} />
           <PlannerWithdraw key={`withdraw:${String(loads)}`} hidden={tab !== 'withdraw'} />
           <PlannerEquity hidden={tab !== 'equity'} />

@@ -217,15 +217,19 @@ def test_drawn_worlds_give_a_range_that_repeats(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("changes", "field", "says"),
     [
-        ({"day": "2026-12-19"}, "day", "passed"),
-        ({"start": "2027-01-01"}, "start", "after the repayment"),
-        ({"start": "1990-01-01", "tracks": [{**FIXED, "months": 480}]}, "start", "1994"),
-        ({"track": 2, "tracks": [FIXED]}, "track", "no track 3"),
-        ({"amount": 333_001}, "amount", "₪333,000.00 left"),
-        ({"tracks": [FIXED, {**PRIME, "months": 48}]}, "tracks", "Track 2 ends on 2026-12-20"),
+        ({"day": "2026-12-19"}, "mortgage_day", "passed"),
+        ({"start": "2027-01-01"}, "mortgage_start", "after the repayment"),
+        ({"start": "1990-01-01", "tracks": [{**FIXED, "months": 480}]}, "mortgage_start", "1994"),
+        ({"track": 2, "tracks": [FIXED]}, "mortgage_track", "no track 3"),
+        ({"amount": 333_001}, "mortgage_amount", "₪333,000.00 left"),
+        (
+            {"tracks": [FIXED, {**PRIME, "months": 48}]},
+            "mortgage_tracks",
+            "Track 2 ends on 2026-12-20",
+        ),
         (
             {"tracks": [{**FIXED, "repayment": "grace", "grace_months": 288}]},
-            "tracks",
+            "mortgage_tracks",
             "grace period",
         ),
     ],

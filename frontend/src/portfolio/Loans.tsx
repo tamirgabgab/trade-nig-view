@@ -8,6 +8,8 @@ import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import planner from '../planner/Planner.module.css';
+import { MortgageOpen } from '../planner/mortgage/MortgageOpen.tsx';
+import { fromLoan } from '../store/mortgageStore.ts';
 import { money } from './ledgerView.ts';
 import { LoanDialog } from './LoanDialog.tsx';
 import styles from './Portfolio.module.css';
@@ -55,6 +57,12 @@ export function Loans({ loans }: { loans: readonly LedgerLoan[] }) {
                     <td>{bank === undefined ? '—' : formatDay(bank.day)}</td>
                     <td>
                       <div className={styles.rowActions}>
+                        <MortgageOpen
+                          size="sm"
+                          label={`Repay ${n.name} early, or invest?`}
+                          loan={fromLoan(n)}
+                          from={n.name}
+                        />
                         <Button
                           size="sm"
                           aria-label={`Edit ${n.name}`}

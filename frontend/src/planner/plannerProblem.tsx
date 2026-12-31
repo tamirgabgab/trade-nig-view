@@ -40,6 +40,12 @@ export const PROBLEM_FIELDS: Record<string, [id: string, name: string, verb: str
       'hindsight',
     ],
     hindsight_end: ['planner-hindsight-end', 'The plan ends on', 'End on', 'hindsight'],
+    mortgage_start: ['planner-mortgage-start', 'Taken on', '', 'mortgage'],
+    mortgage_tracks: ['planner-mortgage-tracks', 'the mortgage tracks', '', 'mortgage'],
+    mortgage_track: ['planner-mortgage-track', 'Repaid from', '', 'mortgage'],
+    mortgage_day: ['planner-mortgage-day', 'Repaid on', '', 'mortgage'],
+    mortgage_amount: ['planner-mortgage-amount', 'Amount', '', 'mortgage'],
+    mortgage_average: ['planner-mortgage-averages', 'Average rates', '', 'mortgage'],
     contents: ['planner-compare-contents', 'what each option holds', '', 'compare'],
   };
 

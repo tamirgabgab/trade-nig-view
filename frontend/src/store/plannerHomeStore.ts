@@ -19,10 +19,16 @@ type Repayment = NonNullable<TrackRequest['repayment']>;
 /** The track types a bank offers: the rate's kind, with or without CPI linkage. */
 export type TrackType = 'fixed' | 'fixed_linked' | 'prime' | 'variable' | 'variable_linked';
 
-export interface HomeTrack {
-  /** Relative share of the loan. */
-  share: number;
-  years: number;
+export const TRACK_TYPES = [
+  ['fixed', 'Fixed rate, unlinked'],
+  ['fixed_linked', 'Fixed rate, CPI-linked'],
+  ['prime', 'Prime'],
+  ['variable', 'Variable rate, unlinked'],
+  ['variable_linked', 'Variable rate, CPI-linked'],
+] as const satisfies readonly (readonly [TrackType, string])[];
+
+/** A mortgage track's terms, but for its size and length. */
+export interface TrackTerms {
   type: TrackType;
   /** Yearly %: the rate (fixed), the first period's (variable), the spread on prime. */
   rate: number;
@@ -31,6 +37,12 @@ export interface HomeTrack {
   /** In the grace (or until the balloon) the interest accrues instead of being paid. */
   graceFull: boolean;
   resetYears: number;
+}
+
+export interface HomeTrack extends TrackTerms {
+  /** Relative share of the loan. */
+  share: number;
+  years: number;
 }
 
 /**
@@ -101,18 +113,20 @@ export const TRACK_RATE: Record<TrackType, number> = {
   variable_linked: 3.2,
 };
 
-export function newTrack(type: TrackType, share: number): HomeTrack {
-  return {
-    share,
-    years: 25,
-    type,
-    rate: TRACK_RATE[type],
-    repayment: 'spitzer',
-    graceMonths: 0,
-    graceFull: false,
-    resetYears: 5,
-  };
-}
+export const newTerms = (type: TrackType): TrackTerms => ({
+  type,
+  rate: TRACK_RATE[type],
+  repayment: 'spitzer',
+  graceMonths: 0,
+  graceFull: false,
+  resetYears: 5,
+});
+
+export const newTrack = (type: TrackType, share: number): HomeTrack => ({
+  share,
+  years: 25,
+  ...newTerms(type),
+});
 
 export const DEFAULT_HOME: HomeForm = {
   start: '2015-01-15',
@@ -186,6 +200,18 @@ export function resolveTaxes(
 const VALUE_SEED = 2;
 
 /** The API request of a form, its two tax tables and the planner's shared inflation. */
+/** A track's terms as the requests write them. */
+export const termsRequest = (t: TrackTerms) =>
+  ({
+    kind: t.type === 'prime' ? 'prime' : t.type.startsWith('fixed') ? 'fixed' : 'variable',
+    rate_pct: t.rate,
+    linked: t.type.endsWith('_linked'),
+    reset_years: Math.round(t.resetYears),
+    repayment: t.repayment,
+    grace_months: t.repayment === 'grace' ? Math.round(t.graceMonths) : 0,
+    grace_full: t.graceFull,
+  }) as const;
+
 export function toHomeRequest(
   home: HomeForm,
   inflation: PlannerForm['inflation'],
@@ -199,13 +225,7 @@ export function toHomeRequest(
     tracks: home.tracks.map((t) => ({
       share: t.share,
       months: Math.round(t.years * 12),
-      kind: t.type === 'prime' ? 'prime' : t.type.startsWith('fixed') ? 'fixed' : 'variable',
-      rate_pct: t.rate,
-      linked: t.type.endsWith('_linked'),
-      reset_years: Math.round(t.resetYears),
-      repayment: t.repayment,
-      grace_months: t.repayment === 'grace' ? Math.round(t.graceMonths) : 0,
-      grace_full: t.graceFull,
+      ...termsRequest(t),
     })),
     rates: {
       mode: home.rates.mode,

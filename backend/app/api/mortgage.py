@@ -490,8 +490,9 @@ def _drawn(
 
 
 def refusal(exc: PlanError) -> InvalidPlanError:
-    """``exc`` with the field of this form (``amortize`` names the apartment's)."""
-    return InvalidPlanError(str(exc), "tracks" if exc.field == "home_tracks" else exc.field)
+    """``exc`` with the field of this form (``amortize`` names the apartment's tracks)."""
+    field = exc.field and f"mortgage_{exc.field.removeprefix('home_')}"
+    return InvalidPlanError(str(exc), field)
 
 
 @router.post("/planner/mortgage")

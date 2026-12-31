@@ -847,9 +847,12 @@
   color: var(--color-text);
 }
 
-/* A note right above a grid of fields: the first row keeps its distance. */
+/* What follows a note, buttons, fields or a graph keeps its distance. */
 .note + .grid,
-.grid + .grid {
+.grid + .grid,
+.grid + .track,
+.buttons + .grid,
+.histogram + .tableFrame {
   margin-top: var(--space-3);
 }
 

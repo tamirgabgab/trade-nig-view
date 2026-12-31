@@ -35,9 +35,9 @@ export function PlannerConstantChart({
   axis,
   names,
 }: {
-  result: ConstantResult;
+  result: Pick<ConstantResult, 'curve' | 'difference' | 'solutions'>;
   /** The input the curve runs along. */
-  axis: ConstantAxis;
+  axis: Pick<ConstantAxis, 'id' | 'label' | 'unit' | 'value'>;
   names: readonly [string, string];
 }) {
   const [box, W] = useChartWidth();

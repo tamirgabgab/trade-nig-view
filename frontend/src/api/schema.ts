@@ -18079,7 +18079,7 @@ export interface components {
             today_seen?: number | null;
             today?: components["schemas"]["TodayLayout"];
             /** Planner Seen */
-            planner_seen?: ("market" | "hindsight" | "home" | "compare" | "withdraw" | "equity" | "track")[];
+            planner_seen?: ("market" | "hindsight" | "home" | "mortgage" | "compare" | "withdraw" | "equity" | "track")[];
             /**
              * Start Symbol
              * @default AAPL
@@ -39227,7 +39227,7 @@ export interface components {
              * @default market
              * @enum {string}
              */
-            planner: "market" | "hindsight" | "home" | "compare" | "withdraw" | "equity" | "track" | "last";
+            planner: "market" | "hindsight" | "home" | "mortgage" | "compare" | "withdraw" | "equity" | "track" | "last";
             /**
              * Agents
              * @default home

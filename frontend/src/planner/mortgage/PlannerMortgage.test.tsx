@@ -1,0 +1,162 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import type { HoldingMortgageRequest, MortgageRequest } from '../../api/mortgage.ts';
+import { exampleMortgage, useMortgageStore } from '../../store/mortgageStore.ts';
+import { sanitizePersisted, usePlannerStore } from '../../store/plannerStore.ts';
+import { MORTGAGE } from '../../test/mortgageBody.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
+import { PlannerMortgage } from './PlannerMortgage.tsx';
+import { mortgageStory } from './mortgageWords.ts';
+
+const PATH = '/api/planner/mortgage';
+const HOLDING = {
+  account_id: 7,
+  symbol: 'AAPL',
+  chart_symbol: 'AAPL',
+  model: false,
+  currency: 'USD',
+  units: 1000,
+};
+const LEDGER = {
+  '/api/ledger/accounts': { body: [{ id: 7, name: 'Brokerage' }] },
+  '/api/ledger/holdings': { body: { holdings: [HOLDING] } },
+};
+
+beforeEach(() => {
+  useMortgageStore.setState({ form: exampleMortgage() });
+  usePlannerStore.setState({ ...sanitizePersisted(null) });
+});
+
+const press = (name: string) => screen.getByRole('button', { name });
+const cells = (table: string, row: RegExp) =>
+  within(within(screen.getByRole('table', { name: table })).getByRole('row', { name: row }))
+    .getAllByRole('cell')
+    .map((c) => c.textContent);
+
+describe('PlannerMortgage', () => {
+  it('runs the example, marks it once an input changes, and draws worlds of the same run', async () => {
+    const user = userEvent.setup();
+    const sent: MortgageRequest[] = [];
+    stubApi({
+      ...LEDGER,
+      [PATH]: (_url, init) => {
+        const request = JSON.parse(init?.body as string) as MortgageRequest;
+        sent.push(request);
+        const drawn = { nominal_pct: [4.5, 8.3, 13], real_pct: [2.5, 6.3, 11] };
+        return jsonResponse(
+          request.draw
+            ? { ...MORTGAGE, worlds: 1000, options: MORTGAGE.options.map((o) => ({ ...o, drawn })) }
+            : MORTGAGE,
+        );
+      },
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    expect(await screen.findByText(/^After the account’s fees, above 5\.57%/)).toBeVisible();
+    expect(cells('The three ways', /^The bank’s fee/)).toEqual([
+      'The bank’s fee',
+      '₪0.00',
+      '₪60.00',
+      '₪60.00',
+    ]);
+    expect(cells('The three ways', /^What investing leaves/).slice(2)).toEqual([
+      '+₪15,314.00',
+      '−₪9,251.00',
+    ]);
+    expect(screen.queryByRole('table', { name: 'What is sold' })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Investing against'), 'Repay and lower');
+    expect(screen.getByText('Repay and lower ahead')).toBeVisible();
+
+    // The worlds are of the run on screen, also after an input changed.
+    await user.click(screen.getByLabelText('All of the track'));
+    expect(screen.getByText('The inputs changed since this run.')).toBeVisible();
+    await user.click(press('Draw worlds of the rate and the CPI'));
+    expect(await screen.findByText(/^Drawn worlds: half/)).toBeVisible();
+    expect(cells('The return that decides', /half are below/).slice(1)).toEqual(['8.30%', '8.30%']);
+    expect(sent.map((r) => [r.draw, r.amount])).toEqual([
+      [false, 100_000],
+      [true, 100_000],
+    ]);
+    expect(screen.getByText('The inputs changed since this run.')).toBeVisible();
+  });
+
+  it('asks the ledger when the money is a holding’s, and shows what is sold', async () => {
+    const user = userEvent.setup();
+    let sent: HoldingMortgageRequest | null = null;
+    stubApi({
+      ...LEDGER,
+      '/api/ledger/repay-mortgage': (_url, init) => {
+        sent = JSON.parse(init?.body as string) as HoldingMortgageRequest;
+        const sale = { units: 300, gross: 110_000, fee: 10, tax: 5000, net: 104_990 };
+        return jsonResponse({
+          ...MORTGAGE,
+          symbol: 'AAPL',
+          currency: 'USD',
+          held: 1000,
+          price: 150,
+          exempt: false,
+          sales: [
+            { ...sale, after: 'shorter' },
+            { ...sale, after: 'lower', units: 290 },
+          ],
+        });
+      },
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.selectOptions(
+      screen.getByLabelText('It comes from'),
+      'A sale of one of my holdings',
+    );
+    expect(press('Run')).toBeDisabled();
+    await screen.findByLabelText('Holding');
+    await user.selectOptions(
+      screen.getByLabelText('Holding'),
+      await screen.findByRole('option', { name: 'AAPL, Brokerage' }),
+    );
+    await user.click(press('Run'));
+    expect(await screen.findByRole('table', { name: 'What is sold' })).toBeVisible();
+    expect(cells('What is sold', /^Units/)).toEqual(['Units', '300', '290']);
+    expect(sent).toMatchObject({ account_id: 7, symbol: 'AAPL', price: null, amount: 100_000 });
+  });
+
+  it('puts a refusal under its field, and an edit clears it', async () => {
+    const user = userEvent.setup();
+    const problem = {
+      status: 422,
+      title: 'x',
+      detail: 'Repay up to it',
+      code: 'invalid_plan',
+      field: 'mortgage_amount',
+    };
+    stubApi({ ...LEDGER, [PATH]: () => jsonResponse(problem, 422) });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    expect(await screen.findByText('Repay up to it')).toBeVisible();
+    expect(screen.getByLabelText('Amount repaid ₪')).toBeInvalid();
+    await user.click(screen.getByLabelText('All of the track'));
+    expect(screen.queryByText('Repay up to it')).toBeNull();
+  });
+
+  it('keeps the repaid track when another is removed', async () => {
+    const user = userEvent.setup();
+    stubApi(LEDGER);
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.selectOptions(screen.getByLabelText('Repaid from'), '2');
+    await user.click(press('Remove track 1'));
+    expect(screen.getByLabelText('Repaid from')).toHaveDisplayValue(
+      'Track 2: variable rate, CPI-linked',
+    );
+    await user.click(press('Remove track 2'));
+    expect(screen.getByLabelText('Repaid from')).toHaveDisplayValue('Track 1: prime');
+  });
+
+  it('says when no return makes the two equal', () => {
+    const [shorter, lower] = MORTGAGE.options;
+    if (shorter === undefined || lower === undefined) throw new Error('two options');
+    const story = mortgageStory({ ...MORTGAGE, options: [{ ...shorter, bar: null }, lower] }, 6);
+    expect(story).toContain('no return makes investing equal to a shorter loan');
+    expect(story).toContain('₪9,251.00 less than the second');
+  });
+});

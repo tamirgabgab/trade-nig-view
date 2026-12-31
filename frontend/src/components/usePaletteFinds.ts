@@ -36,6 +36,7 @@ const TAB_WORDS: Record<string, string> = {
   'research/events': 'event study condition what happened after',
   'planner/market': 'monte carlo saving simulation deposit',
   'planner/home': 'mortgage buy rent home house',
+  'planner/mortgage': 'early repayment prepay loan invest fee',
   'planner/compare': 'apartment or market',
   'planner/withdraw': 'retirement income safe rate',
   'planner/equity': 'espp rsu employee stock section 102',

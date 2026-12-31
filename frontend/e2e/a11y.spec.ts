@@ -133,6 +133,10 @@ test('the planner', async ({ page }) => {
   await planner.getByRole('button', { name: 'Run', exact: true }).click();
   await planner.getByRole('table', { name: 'The final numbers' }).waitFor({ timeout: 30_000 });
   await expectAccessible(page, 'planner: Hindsight');
+  await planner.getByRole('tab', { name: 'Mortgage' }).click();
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
+  await planner.getByRole('table', { name: 'The three ways' }).waitFor();
+  await expectAccessible(page, 'planner: Mortgage');
   for (const tab of ['Apartment', 'Compare', 'Withdraw']) {
     await planner.getByRole('tab', { name: tab }).click();
     await expectAccessible(page, `planner: ${tab}`);

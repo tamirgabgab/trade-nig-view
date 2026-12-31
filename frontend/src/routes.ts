@@ -36,6 +36,7 @@ export const PAGE_TABS = {
     ['market', 'Market'],
     ['hindsight', 'Hindsight'],
     ['home', 'Apartment'],
+    ['mortgage', 'Mortgage'],
     ['compare', 'Compare'],
     ['withdraw', 'Withdraw'],
     ['equity', 'Equity'],
