@@ -456,7 +456,7 @@ def test_the_bar_of_a_drawn_world_is_its_own() -> None:
 def test_a_loan_that_starts_after_the_last_published_rate(start: date) -> None:
     track = Track(LOAN, 60, RateKind.PRIME, 0.0)
     path = constant_path(track, start, 0, Snapshot(), rate=0.05)
-    assert path.anchor[0] == 0.0325  # the last one published, 2026-11-26
+    assert path.anchor[0] == Snapshot().get("boi_rate").data.values[-1] / 100
     np.testing.assert_array_equal(path.anchor[1:], 0.05)
     for world in drawn_paths(track, start, 0, Snapshot(), worlds=3):
         assert len(world.anchor) == len(world.cpi) == 61
@@ -487,9 +487,10 @@ def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
 @pytest.mark.parametrize("month", [-1, 60, 61])
 def test_a_month_outside_the_loan_is_refused(month: int) -> None:
     track = Track(LOAN, 60, RateKind.PRIME, 0.0)
-    for paths in (constant_path, drawn_paths):
-        with pytest.raises(PlanError, match="before the last"):
-            paths(track, START, month, MACRO)
+    with pytest.raises(PlanError, match="before the last"):
+        constant_path(track, START, month, MACRO)
+    with pytest.raises(PlanError, match="before the last"):
+        drawn_paths(track, START, month, MACRO, worlds=1)
 
 
 def test_a_loan_from_before_the_rates_is_refused() -> None:

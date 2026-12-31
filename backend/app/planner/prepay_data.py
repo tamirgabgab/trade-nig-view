@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from app.models.bars import FloatArray
+from app.models.planner import WORLDS_SEED
 from app.planner.data import InflationSpec
 from app.planner.home_data import month_days
 from app.planner.inflation import historical_cpi
@@ -33,7 +34,6 @@ from app.planner.xirr import DAYS_PER_YEAR
 if TYPE_CHECKING:
     from app.planner.data import Macro
 
-WORLDS = 500
 #: A year's rise of prices, unless another is given (the user's choice; the Planner's own is 2.5%).
 INFLATION = 0.02
 
@@ -89,8 +89,8 @@ def drawn_paths(
     macro: Macro,
     *,
     inflation: float = INFLATION,
-    seed: int = 1,
-    worlds: int = WORLDS,
+    seed: int = WORLDS_SEED,
+    worlds: int,
 ) -> list[Path]:
     """After the repayment each path is a world's; the month under way keeps its known rate."""
     path = _until(track, start, month, macro, inflation)

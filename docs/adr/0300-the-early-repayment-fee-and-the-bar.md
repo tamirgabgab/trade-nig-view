@@ -47,7 +47,7 @@ the tax on the real gain; and for a rate that moves, a rate of their own that st
 ### A rate that moves (`app/planner/prepay_data.py`)
 - **Constant:** today's Bank of Israel rate or a typed one, and an even inflation, 2% a year unless another is given. It is what the user
   was asked about and chose; the Planner's other tabs start from 2.5%, so MG2 has to say which one its field starts from.
-- **Drawn:** the Planner's worlds, blocks of twelve months since 1994, the rate and the index of the same months. The answer is then a range (500 worlds, under a second), not a number. The 1990s' rates above 10% are among them,
+- **Drawn:** the Planner's worlds, blocks of twelve months since 1994, the rate and the index of the same months. The answer is then a range (500 worlds take about a second; how many is the caller's, from Settings › Planner), not a number. The 1990s' rates above 10% are among them,
   and a block may start far from today's rate; it is the Planner's convention everywhere.
 - The assumption starts after the repayment. Until it, where nothing is published yet, the last rate stays and prices rise by the yearly inflation given, in both choices, so they agree on
   what is owed on the day and on the fee.
