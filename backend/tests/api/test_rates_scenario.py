@@ -250,6 +250,11 @@ ALLOWED = {
     ("api/tracked.py", "from_today"),
     # The goals' worlds (RM10): blocks of the past, each with the CPI of its own months.
     ("api/ledger_goals.py", "__init__"),
+    # A mortgage repaid early (MG1): the loan until the repayment is history's; after it, the
+    # user's own rate or the past's blocks. The order's fee takes the twelve published changes.
+    ("planner/prepay_data.py", "_until"),
+    ("planner/prepay_data.py", "drawn_paths"),
+    ("planner/prepay_data.py", "index_change"),
 }
 READERS = {"historical_cpi", "historical_anchor"}
 
