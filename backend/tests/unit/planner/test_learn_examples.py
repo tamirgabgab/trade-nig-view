@@ -11,6 +11,7 @@ import math
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, timedelta
+from functools import partial
 
 import numpy as np
 import pytest
@@ -38,6 +39,10 @@ from app.planner.market import Fees, Taxes, TaxTiming, run_market
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
 from app.planner.objective import Kind, Objective, score
 from app.planner.paths import block_index, estimate, lognormal
+from app.planner.prepay import After, FeeWay, breakeven, early_fee, repay
+from app.planner.prepay import Lots as Held
+from app.planner.prepay_data import Path
+from app.planner.refinance import Switch, back, pays_below
 from app.planner.risk import (
     certainty_equivalent,
     cvar,
@@ -1128,6 +1133,269 @@ def test_constant_rates_page() -> None:
 
 
 # ---------------------------------------------------------------- reaching-a-goal.md (CR3)
+
+
+def level(debt: float, monthly: float, n: int) -> float:
+    return debt * monthly / (1 - (1 + monthly) ** -n)
+
+
+def worth(payments: list[float], monthly: float) -> float:
+    return sum(p / (1 + monthly) ** k for k, p in enumerate(payments, 1))
+
+
+def ahead(
+    monthly: float, put_in: float, saved: list[float], tax: float = 0.0, prices: float = 0.0
+) -> float:
+    """The page's D(g), an account of one deposit against one of a deposit a month, by a loop.
+    ``prices`` is their rise in a month."""
+    n = len(saved)
+
+    def kept(deposit: float, months: int) -> tuple[float, float]:
+        end = deposit * (1 + monthly) ** months
+        return end, max(end - deposit * (1 + prices) ** months, 0.0)
+
+    one = kept(put_in, n)
+    many = [kept(s, n - k) for k, s in enumerate(saved, 1)]
+    return one[0] - tax * one[1] - sum(end for end, _ in many) + tax * sum(g for _, g in many)
+
+
+def published(monthly: float) -> float:
+    return (1 + monthly) ** 12 - 1
+
+
+def loan_left(debt: float, rate: float, months: int, paid: int) -> tuple[Track, Path]:
+    """A fixed track that owes ``debt`` after ``paid`` of its ``months`` payments, and a path of
+    level prices."""
+    path = Path(np.zeros(months + 1), np.ones(months + 1))
+    unit = amortize(Track(1.0, months, rate=rate), *path)
+    return Track(debt / float(unit.balance[paid - 1]), months, rate=rate), path
+
+
+#: The pages' example: five years into a loan at 1% a month, three payments and 300,000 are left.
+THREE, THREE_PATH = loan_left(300_000, 0.12, 63, 60)
+THREE_TABLE = amortize(THREE, *THREE_PATH)
+
+
+def small_fee(part: float, average: float, let_off: float, months: int = 60) -> float:
+    """The fee by the page's formula, and the engine's the same."""
+    left = level(300_000, 0.01, 3) * part / 300_000
+    lost = worth([left] * 3, average) - part
+    track, path = loan_left(300_000, 0.12, months + 3, months)
+    amount = min(part, float(amortize(track, *path).balance[months - 1]))
+    fee = early_fee(track, *path, months, amount, After.LOWER, average=published(average))
+    assert fee.by().total == pytest.approx(60 + lost * (1 - let_off))
+    return fee.by().total
+
+
+def test_repay_or_invest_page() -> None:
+    payment = level(300_000, 0.01, 3)
+    assert THREE_TABLE.payment[60:] == pytest.approx([payment] * 3)
+    less = repay(THREE, THREE_TABLE, 60, 100_000, After.LOWER, THREE_PATH.cpi)
+    saved = [payment / 3] * 3
+    assert less.saved == pytest.approx(saved)
+    assert worth(saved, 0.01) == pytest.approx(100_000)
+    rows: list[str] = []
+    for g in (0.005, 0.01, 0.015):
+        invested = 100_000 * (1 + g) ** 3
+        kept = sum(s * (1 + g) ** (3 - k) for k, s in enumerate(saved, 1))
+        gap = round(invested - kept, 2)
+        sign = {1: "+", -1: MINUS}.get(int(np.sign(gap)), "")
+        rows.append(
+            f"| {pct(g, 1)} | {shekels(invested, 2)} | {shekels(kept, 2)} | "
+            f"{sign}{shekels(abs(gap), 2)} |"
+        )
+    fee = small_fee(100_000, 0.005, 0.3)
+    lost = worth(saved, 0.005) - 100_000
+
+    def bar(put_in: float, tax: float) -> float:
+        """The month's return by the loop, and the engine's the same."""
+        month = root(lambda g: ahead(g, put_in, saved, tax), 0.0, 0.1)
+        year = breakeven([Held.new(put_in)], [], less.saved, np.ones(4), tax)
+        assert float(year) == pytest.approx(published(month), abs=1e-9)
+        return month
+
+    with_fee, taxed, both = bar(100_000 + fee, 0), bar(100_000, 0.25), bar(100_000 + fee, 0.25)
+    assert bar(100_000, 0) == pytest.approx(0.01)
+    shows(
+        "repay-or-invest",
+        f"{shekels(payment, 2)}. Repay ₪100,000",
+        f"each falls to {shekels(payment * 2 / 3, 2)}, so {shekels(saved[0], 2)} are saved",
+        f"\\times {(1 - 1.01**-3) / 0.01:.6f} =$ ₪100,000.",
+        *rows,
+        f"1 % a month, {pct(published(0.01))} a year.",
+        f"(published as {pct(published(0.005))} a year)",
+        f"\\times {(1 - 1.005**-3) / 0.005:.6f} =$\n{shekels(100_000 + lost, 2)}.",
+        f"$F =$ {shekels(lost, 2)}. Five years have passed, so 30 % of it "
+        f"({shekels(0.3 * lost, 2)})",
+        f"$c = 60 + {lost:.2f} - {0.3 * lost:.2f} =$ **{shekels(fee, 2)}**",
+        f"**{pct(with_fee, 3)}** a month: {pct(published(with_fee))} a year. Repaying costs "
+        f"{shekels(100_000 + fee, 2)}",
+        f"**{pct(taxed, 3)}** a month: {pct(published(taxed))} a year.",
+        f"**{pct(both, 3)}** a month, {pct(published(both))} a year",
+    )
+    # The answers.
+    at_08 = worth(saved, 0.008) - 100_000
+    invested = (100_000 + small_fee(100_000, 0.005, 0.3)) * 1.005**3
+    kept = sum(s * 1.005 ** (3 - k) for k, s in enumerate(saved, 1))
+    long = level(100_000, 0.01, 120)
+    assert root(lambda g: ahead(g, 100_000, [long] * 120), 0.001, 0.1) == pytest.approx(0.01)
+    shows(
+        "repay-or-invest",
+        f"\\times {(1 - 1.008**-3) / 0.008:.6f} =$ {shekels(100_000 + at_08, 2)}, "
+        f"so $F =$ {shekels(at_08, 2)}.",
+        f"20 % of it ({shekels(0.2 * at_08, 2)})",
+        f"=$ **{shekels(small_fee(100_000, 0.008, 0.2, 48), 2)}**",
+        f"=$ {shekels(invested, 2)}. Repaying: {shekels(kept, 2)}",
+        f"**Repaying leaves {shekels(kept - invested, 2)} more**",
+    )
+
+
+def test_repay_or_invest_page_at_a_real_size() -> None:
+    month, months = 48, 288
+    track, path = loan_left(500_000, 0.048, months, month)
+    schedule = amortize(track, *path)
+    average = published(0.04 / 12)
+    prices = 1.02 ** (1 / 12) - 1
+    index = 1.02 ** (np.arange(months - month + 1) / 12)
+    columns: list[list[str]] = []
+    for after in (After.LOWER, After.SHORTER):
+        bill = level(500_000, 0.004, 240)
+        gone = [bill / 5] * 240
+        if after is After.SHORTER:
+            debt = 400_000.0
+            gone.clear()
+            for _ in range(240):
+                paid = min(bill, debt * 1.004)
+                debt = debt * 1.004 - paid
+                gone.append(bill - paid)
+        part = repay(track, schedule, month, 100_000, after, path.cpi)
+        assert part.saved == pytest.approx(gone, abs=1e-6)
+        discounting = worth(gone, 0.04 / 12) - 100_000
+        fee = 60 + 0.8 * discounting
+        fees = early_fee(track, *path, month, 100_000, after, average=average)
+        assert fees.by(FeeWay.DEARER).total == pytest.approx(fee)
+        cells = [shekels(fee)]
+        for cost, tax in ((0.0, 0.0), (fee, 0.0), (0.0, 0.25), (fee, 0.25)):
+            by_loop = published(
+                root(
+                    partial(ahead, put_in=100_000 + cost, saved=gone, tax=tax, prices=prices),
+                    0,
+                    0.01,
+                )
+            )
+            year = float(breakeven([Held.new(100_000 + cost)], [], part.saved, index, tax))
+            assert year == pytest.approx(by_loop, abs=1e-9)
+            cells.append(pct(year))
+        columns.append(cells)
+    names = (
+        "The bank's fee",
+        "Return needed: no fee, no tax",
+        "With the fee",
+        "With 25 % tax on the real gain",
+    )
+    lower, shorter = columns
+    shows(
+        "repay-or-invest",
+        *(f"| {n} | {a} | {b} |" for n, a, b in zip(names, lower, shorter, strict=False)),
+        f"| **With both** | **{lower[4]}** | **{shorter[4]}** |",
+        f"4.00 % (published as {pct(average)})",
+    )
+
+
+def switched(track: Track, path: Path, month: int, average: float, offer: float) -> Switch:
+    """The whole of ``track`` replaced, ``average`` and ``offer`` a month's rates."""
+    left = float(amortize(track, *path).balance[month - 1])
+    fee = early_fee(track, *path, month, left, After.LOWER, average=published(average)).by()
+    new = Track(1.0, track.months - month, rate=12 * offer)
+    return Switch(track, new, path, month, published(average), fee.total)
+
+
+def test_refinancing_page() -> None:
+    old = level(300_000, 0.01, 3)
+    fee = small_fee(300_000, 0.005, 0.3)
+    lost = worth([old] * 3, 0.005) - 300_000
+
+    def gained(offer: float, average: float, fee: float) -> tuple[float, float, float]:
+        """The new payment, what the offer adds and the gain, by the page's formula; the
+        engine's the same."""
+        new = level(300_000, offer, 3)
+        added = 300_000 - worth([new] * 3, average)
+        gain = worth([old - new] * 3, average) - fee
+        run = switched(THREE, THREE_PATH, 60, average, offer)
+        assert (run.fee, run.below(), run.gain()) == pytest.approx((fee, added, gain), abs=1e-6)
+        return new, added, gain
+
+    rows: list[str] = []
+    for name, offer in (("0.6 %", 0.006), ("0.5 %, the average", 0.005), ("0.4 %", 0.004)):
+        new, added, gain = gained(offer, 0.005, fee)
+        minus = MINUS if round(added, 2) < 0 else ""
+        rows.append(
+            f"| {name} | {shekels(new, 2)} | {shekels(lost, 2)} | "
+            f"{minus}{shekels(abs(round(added, 2)), 2)} | "
+            f"{MINUS}{shekels(fee, 2)} | **{shekels(gain, 2)}** |"
+        )
+    new, added, gain = gained(0.003, 0.005, fee)
+    rows.append(f"| 0.3 % | {shekels(new, 2)} |")
+    rows.append(f"| {shekels(added, 2)} | {MINUS}{shekels(fee, 2)} | **{shekels(gain, 2)}** |")
+    at_average = level(300_000, 0.005, 3)
+    pays = root(lambda q: worth([old - level(300_000, q, 3)] * 3, 0.005) - fee, 0.001, 0.02)
+    engine = pays_below(switched(THREE, THREE_PATH, 60, 0.005, 0.005))
+    assert engine == pytest.approx(12 * pays, abs=1e-6)
+    shows(
+        "refinancing",
+        f"\\times {(1 - 1.005**-3) / 0.005:.6f} =$ {shekels(300_000 + lost, 2)}. "
+        f"That is {shekels(lost, 2)} above the debt",
+        f"=$ **{shekels(fee, 2)}**",
+        *rows,
+        f"${0.3 * lost:.2f} - 60 =$ {shekels(0.3 * lost - 60, 2)}",
+        f"The payment fell by {shekels(old - at_average, 2)} a month, "
+        f"{shekels(3 * (old - at_average), 2)}\nin all",
+        f"below **{pct(pays, 3)}** a month",
+    )
+    # The loan of a real size.
+    track, path = loan_left(333_000, 0.048, 288, 48)
+    bill, average = level(333_000, 0.004, 240), 0.04 / 12
+    lost = worth([bill] * 240, average) - 333_000
+    fee = 60 + 0.8 * lost
+    for rate in (0.0425, 0.04, 0.038, 0.035):
+        less = bill - level(333_000, rate / 12, 240)
+        so_far, month = 0.0, 0
+        while so_far < fee and month < 240:
+            month += 1
+            so_far += less / (1 + average) ** month
+        returned = month if so_far >= fee else None
+        run = switched(track, path, 48, average, rate / 12)
+        gain = worth([less] * 240, average) - fee
+        assert (run.fee, run.gain()) == pytest.approx((fee, gain), abs=1e-5)
+        assert back(run.saved(), run.cash) == returned
+        minus = MINUS if gain < 0 else ""
+        when = "never" if returned is None else f"{returned} months"
+        shows(
+            "refinancing",
+            f"| {pct(rate)} | {shekels(less, 2)} | **{minus}{shekels(abs(gain))}** | {when} |",
+        )
+    limit = pays_below(switched(track, path, 48, average, average))
+    assert limit is not None
+    less = bill - level(333_000, 0.035 / 12, 240)
+    shows(
+        "refinancing",
+        f"The fee is {shekels(fee)}",
+        f"It pays below {pct(limit)}.",
+        f"{shekels(fee)} by {shekels(less, 2)}, would say {math.ceil(fee / less)}\nmonths",
+    )
+    # The answer.
+    fee = small_fee(300_000, 0.006, 0.3)
+    lost = worth([old] * 3, 0.006) - 300_000
+    new, added, gain = gained(0.005, 0.006, fee)
+    shows(
+        "refinancing",
+        f"\\times {(1 - 1.006**-3) / 0.006:.6f} =$ {shekels(300_000 + lost, 2)} today, "
+        f"so $F =$ {shekels(lost, 2)}",
+        f"=$ **{shekels(fee, 2)}**. The new payment is {shekels(new, 2)}, "
+        f"worth {shekels(300_000 - added, 2)}.",
+        f"=$ **{shekels(gain, 2)}**",
+        f"=$ {shekels(0.3 * lost - 60, 2)}, so **{shekels(added, 2)}** come from the offer",
+    )
 
 
 def test_reaching_a_goal_page() -> None:

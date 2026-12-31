@@ -151,6 +151,9 @@ order: **What it answers**, **Formula**, **Worked example**, **How to read it**,
 - a percent sign inside math is written `\%` (a bare one starts a TeX comment and the rest of the formula vanishes);
 - no math in a table row contains `|` (it would end the cell: write `\lvert K \rvert`).
 
+The two pages of the mortgage (`repay-or-invest`, `refinancing`, Phase MG) follow the same rules, and end with an
+**Exercise** and its **Answers**.
+
 The three pages of the withdrawals (`withdrawals`, `cost-basis`, `sustainable-withdrawals`, Phase J) follow the
 same rules; their letters extend ADR 0025's table without reusing any of it (ADR 0030).
 

@@ -102,6 +102,9 @@ PLANNER_PAGES: set[str] = {
     # CR2 and CR3 (ADRs 0277 and 0278).
     "constant-rates",
     "reaching-a-goal",
+    # Phase MG (MG5, ADRs 0300 and 0303).
+    "repay-or-invest",
+    "refinancing",
     # Phase MX (MX10, ADR 0289).
     "hindsight",
     # Phase TY (TY10, ADR 0211).

@@ -98,6 +98,9 @@ CONCEPT_PAGES: dict[str, str] = {
     "constant-rates": "Constant rates",
     # What reaches a net goal in a Market plan (CR3, ADR 0278).
     "reaching-a-goal": "Reaching a goal",
+    # The mortgage: repaying it early, and replacing it (Phase MG, MG5, ADRs 0300 and 0303).
+    "repay-or-invest": "Repay a mortgage early, or invest",
+    "refinancing": "Refinancing a mortgage",
     # The best route in hindsight (Phase MX, MX10, ADR 0289).
     "hindsight": "Hindsight: the most it could have made",
     # The plan against reality (Phase TY, TY10, ADR 0211).
