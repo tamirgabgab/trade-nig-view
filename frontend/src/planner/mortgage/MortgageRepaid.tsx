@@ -116,18 +116,19 @@ export function MortgageRepaid() {
             update({ ownAverage: from === 'typed' });
           }}
         />
-        <PlannerField
-          label="Average rate on the day % a year"
-          text="Typed"
-          unit="%"
-          value={form.average}
-          max={50}
-          step={0.05}
-          disabled={!form.ownAverage}
-          onChange={(average) => {
-            update({ average });
-          }}
-        />
+        {form.ownAverage && (
+          <PlannerField
+            label="Average rate on the day % a year"
+            text="Typed"
+            unit="%"
+            value={form.average}
+            max={50}
+            step={0.05}
+            onChange={(average) => {
+              update({ average });
+            }}
+          />
+        )}
         <PlannerSelect
           label="Average rate of new mortgages at the grant"
           text="Average rate at the grant"
@@ -137,18 +138,19 @@ export function MortgageRepaid() {
             update({ ownGranted: from === 'typed' });
           }}
         />
-        <PlannerField
-          label="Average rate at the grant % a year"
-          text="Typed"
-          unit="%"
-          value={form.granted}
-          max={50}
-          step={0.05}
-          disabled={!form.ownGranted}
-          onChange={(granted) => {
-            update({ granted });
-          }}
-        />
+        {form.ownGranted && (
+          <PlannerField
+            label="Average rate at the grant % a year"
+            text="Typed"
+            unit="%"
+            value={form.granted}
+            max={50}
+            step={0.05}
+            onChange={(granted) => {
+              update({ granted });
+            }}
+          />
+        )}
       </div>
     </Card>
   );

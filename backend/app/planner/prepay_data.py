@@ -114,7 +114,7 @@ def drawn_paths(
             Path(
                 np.concatenate((path.anchor[: month + 1], world.rate[1:], world.rate[-1:])),
                 np.concatenate(
-                    (path.cpi[:month], path.cpi[month] * world.cpi.values / world.cpi.values[0])
+                    (path.cpi[:month], path.cpi[month] * (world.cpi.values / world.cpi.values[0]))
                 ),
             )
         )

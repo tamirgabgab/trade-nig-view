@@ -222,6 +222,17 @@ def test_all_that_is_left_is_repaid_by_its_amount_too(client: TestClient) -> Non
             assert [o["payments"] for o in got["options"]] == [0, 0]
 
 
+def test_all_of_a_linked_track_is_repaid_in_every_drawn_world(client: TestClient) -> None:
+    """A world starts from the known index as it is, so what is left on the day is the same."""
+    linked = [RESET, {**FIXED, "linked": True}]
+    for track in linked:
+        for amount in (333_000, 333_333.33, 333_500, 333_777.77):
+            for repaid in (None, amount):
+                tracks = [{**track, "amount": amount}]
+                got = run(client, tracks=tracks, amount=repaid, draw=True, runs=5)
+                assert got["worlds"] == 5
+
+
 def test_one_payment_left_and_a_fee_that_is_most_of_the_money(client: TestClient) -> None:
     """The bar is far below nothing, or there is none: every number is still a number."""
     last = {"tracks": [{"amount": 10_000, "months": 49, "rate_pct": 4.8}]}

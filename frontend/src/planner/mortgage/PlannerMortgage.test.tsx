@@ -139,6 +139,38 @@ describe('PlannerMortgage', () => {
     expect(screen.queryByText('Repay up to it')).toBeNull();
   });
 
+  it('keeps the run on screen when its draw fails', async () => {
+    const user = userEvent.setup();
+    const problem = { status: 503, title: 'x', detail: 'The rates are busy', code: 'x' };
+    stubApi({
+      ...LEDGER,
+      [PATH]: (_url, init) =>
+        (JSON.parse(init?.body as string) as MortgageRequest).draw
+          ? jsonResponse(problem, 503)
+          : jsonResponse(MORTGAGE),
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    await user.click(await screen.findByRole('button', { name: /^Draw worlds/ }));
+    expect(await screen.findByText(/The rates are busy/)).toBeVisible();
+    expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
+  });
+
+  it('runs again once a refused rate is not the one used', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...LEDGER, [PATH]: () => jsonResponse(MORTGAGE) });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    const from = screen.getByLabelText('Average rate of new mortgages on the day');
+    await user.selectOptions(from, 'Typed');
+    const rate = screen.getByLabelText('Average rate on the day % a year');
+    await user.clear(rate);
+    await user.type(rate, '60');
+    await user.tab();
+    await user.selectOptions(from, 'published');
+    await user.click(press('Run'));
+    expect(await screen.findByText(/^After the account’s fees/)).toBeVisible();
+  });
+
   it('keeps the repaid track when another is removed', async () => {
     const user = userEvent.setup();
     stubApi(LEDGER);

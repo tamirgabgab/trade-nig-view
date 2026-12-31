@@ -60,8 +60,8 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
       })
       .catch((cause: unknown) => {
         setFailed({ problem: problemOf(cause), form });
-        // Never an error above the results of an earlier, different request.
-        setShown(null);
+        // Never an error above the results of an earlier, different request; a draw is of the same.
+        if (!draw) setShown(null);
       })
       .finally(() => {
         setRunning(null);
