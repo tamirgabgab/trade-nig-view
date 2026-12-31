@@ -1,6 +1,6 @@
 # Phase MG — Repay the mortgage early, or invest (plan)
 
-- Status: **planned** (2026-12-30). No code yet. Five rounds, MG1 to MG5, one at a time; the questions of each are asked before it.
+- Status: **MG1 is built** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md)); MG2 to MG5 are planned, one at a time; the questions of each are asked before it.
 - Asked for by the user on 2026-12-30, as one of four directions: early repayment, refinancing and a shorter term against leaving the money
   invested; linked and unlinked tracks, a variable rate, the fees, the rate a point up or down, and the return at which investing wins, with a proof.
 - **In theory.** The user has no mortgage now. So the phase starts from an example loan that is typed, and a real loan is one more way
@@ -47,6 +47,7 @@ $S$ falls strictly as $g$ rises, and $S(r) = P$. Therefore:
 3. **A tax at the end raises it.** With a rate $\tau$ on the nominal gain and $c = 0$, $D = 0$ becomes
    $(1+g)^n\,[P - S(g)] = \frac{\tau}{1-\tau}\big(\sum_k s_k - P\big)$. The right side is the interest saved, above 0. The left side is not above 0 up to $r$, and rises
    from 0 without a bound after it. So there is one root, and it is above $r$.
+   The proof is for a tax on the nominal gain. With the tax on the real gain it holds when prices rise evenly, and may fail by a little when they jump.
 4. **A linked track** is the same in real terms: its payments divided by the index are those of an unlinked one, so the bar is a **real** return of $r$.
 5. **A rate that moves** (prime, variable) has no single $r$: the bar is the constant $g$ that solves $D(g) = 0$ on the path of the rate assumed. It is shown with that path, never
    without it.
@@ -56,9 +57,12 @@ $S$ falls strictly as $g$ rises, and $S(r) = P$. Therefore:
 | The case | Yearly return needed |
 |---|---|
 | No tax, no fee: the effective rate, $(1 + 0.048/12)^{12} - 1$ | 4.91% |
-| 25% on the nominal gain | 5.71% |
+| 25% on the nominal gain | 5.70% |
 | 25% on the real gain, prices rising 2% a year | 5.53% |
-| The same, and a fee of 3% of what is repaid | 5.06% |
+| The same, and a fee of 3% of what is repaid | 5.12% |
+
+These are for lower payments, or all of the loan. With a tax, repaying ₪100,000 of ₪500,000 for a shorter term has a higher bar: 5.81%, 5.58% and 5.37%. (Corrected in MG1, by the engine and by a
+separate model: the table said 5.71% and 5.06%.)
 
 **Money that is already invested** has a bar of its own. Taking $P$ out pays the tax of its gain now instead of at the end, so repaying costs more than $P$ and the bar is lower. It
 is computed by the engine that sells real lots, not by a formula of its own.
@@ -67,9 +71,9 @@ is computed by the engine that sells real lots, not by a formula of its own.
 screen puts both beside each other: the bar, how often it was passed, and how far below it the bad starts ended.
 
 ## The fee by the law
-The source is the Banking Order (Early Repayment of a Housing Loan), 2002, as amended, read on 2026-12-30 in
+The source is the Banking Order (Early Repayment of a Housing Loan), 2002, as amended, read on 2026-12-31 in the [Bank of Israel's consolidated text](https://boi.org.il/media/qy5cow0l/116.pdf) and before it in
 [Wikisource's text](https://he.wikisource.org/wiki/%D7%A6%D7%95_%D7%94%D7%91%D7%A0%D7%A7%D7%90%D7%95%D7%AA_(%D7%A4%D7%99%D7%A8%D7%A2%D7%95%D7%9F_%D7%9E%D7%95%D7%A7%D7%93%D7%9D_%D7%A9%D7%9C_%D7%94%D7%9C%D7%95%D7%95%D7%90%D7%94_%D7%9C%D7%93%D7%99%D7%95%D7%A8)),
-whose last mark of an amendment is of 2014. The official text was not read.
+whose last mark of an amendment is of 2014 too.
 
 | Part | What it allows | Section |
 |---|---|---|
@@ -78,16 +82,17 @@ whose last mark of an amendment is of 2014. The official text was not read.
 | Discounting, by the average rate at the repayment | When that rate $A$ is below the loan's $R$: at most $\mathrm{PV}_A - \mathrm{PV}_R$ of the payments left | 3(3), schedule 2 |
 | Discounting, by the average rate at the grant | When that rate $C_0$ was below the loan's: at most $\mathrm{PV}_A - \mathrm{PV}_{C_0}$ | 3(4) |
 | Which of the two | The lower one, where both apply | 3(5) |
+| When the rates rose | The discounting is below 0, and is set off against all the other parts: the fee may be nothing | 7(b), 7(c) |
 | A linked loan repaid on the 1st to the 15th | Half the average monthly rise of the index over 12 months, of what is repaid | 5 |
 | A rate that changes | None of the discounting when it changes once a year or more often; else only to its next change; on the day it changes, the operational part alone | 4 |
 | A part of the loan, and lower payments after it | The formula on that share of the loan | schedule 2, part 3(2) |
-| A part of the loan, and a shorter term after it | The bank chooses: the same share of the whole fee, or the formula on the last payments alone, which are far away and cost more to discount. On the example of ₪100,000 out of ₪500,000 (4.80%, 20 years, an average rate of 4.00%) it is ₪7,092 against ₪14,520 before the reduction | schedule 2, part 3(1) |
+| A part of the loan, and a shorter term after it | The bank chooses: the same share of the whole fee, or the formula on the last payments alone, which are far away and cost more to discount. On the example of ₪100,000 out of ₪500,000 (4.80%, 20 years, an average rate of 4.00% over 12, which is published as 4.07%) it is ₪7,092 against ₪14,520 before the reduction | schedule 2, part 3(1) |
 | The reduction, of the discounting alone | 20% from three years after the grant, 30% from five | 8(b) |
 
 - **Prime** is not named in the order. It changes more often than once a year or on days not known ahead, so it pays no discounting (section 4(2)).
-- **To settle in MG1, before any code:** amendments after 2014; the way the supervisor sets for discounting (section 9(a)), which the order does not say; and where the average
-  rates by the time left are published. The Bank of Israel's site could not be read from the cloud session on 2026-12-30. Until they are read, the average rate is a typed field
-  whose first value is the newest one of the series ChartLab has, and the screen says so.
+- **Settled in MG1:** no amendment after 2014 was found. The average rates by the time left are on the [Bank of Israel's page](https://www.boi.org.il/information/interestrates/mortgage/), as effective
+  yearly rates; a copy is in `backend/config/mortgage_rates`, refreshed by `scripts/mortgage_rates.py`, and any value can be typed over it. The supervisor's instructions on the discounting
+  (section 9(a)) were not found: the engine follows schedule 2's formulas.
 - The fee is an estimate of the most the law allows. The bank's own statement decides.
 
 ## Refinancing: what the fee leaves
@@ -121,7 +126,7 @@ average, or from a fee that is lower by section 3(4). It also says when waiting 
   - a larger fee lowers the bar, a larger tax raises it, and at the bar the two options end equal;
   - repaying 0 changes nothing, and repaying all of it ends the loan;
   - a linked track's bar in real terms is the unlinked one's;
-  - the fee is never below 0, and is 0 for prime and for a loan below the average rate;
+  - the fee is never below 0; its discounting is 0 for prime, and not above 0 for a loan below the average rate;
   - refinancing at the average rate gains exactly $dF$.
 - **Edges:** a rate of 0, one payment left, a grace period, a balloon, a repayment on the day the rate changes, a track that ended, a return below 0, amounts above the balance.
 - **Against what exists:** a repayment of 0 gives `amortize`'s table bit for bit.
@@ -135,9 +140,10 @@ Asked in Hebrew before each round, with a recommendation:
 
 | Round | Question | Recommendation |
 |---|---|---|
-| MG1 | The Bank of Israel's site is closed to the cloud session: open it, or paste the pages? | Open `boi.org.il` for the session |
-| MG1 | The average rate of the fee: typed, or from the series? | From the series at first, always editable |
-| MG1 | A shorter term: which of the bank's two ways to show? | Both, the dearer one in the answer |
+| MG1 | The average rate of the fee: typed, or from the Bank's tables? | **Answered 2026-12-31:** a copy in the repository and a script; always editable |
+| MG1 | A shorter term: which of the bank's two ways to show? | **Answered:** both, and a switch (the dearer one at first) |
+| MG1 | The tax of the money that is invested | **Answered:** 25% on the real gain, 2% inflation unless it is changed |
+| MG1 | The rate in the years ahead, for prime and variable tracks | **Answered:** the user's choice: a rate that stays, or drawn from the Bank of Israel's history, which gives a range |
 | MG2 | A tab of its own, or a part of Apartment? | Its own: it is asked without buying an apartment |
 | MG2 | The example loan to open with | ₪1,000,000 left, 20 years, half fixed and unlinked, half prime |
 | MG3 | The portfolio's own past return, or today's mix over a long past? | Both, the long one first: the own past is short |

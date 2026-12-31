@@ -1287,7 +1287,7 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 
 ### Phase MG — Repay the mortgage early, or invest (planned 2026-12-30)
 Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there is no real mortgage behind it. Five rounds; no existing number moves.
-- [ ] MG1 — The early-repayment fee by the law, and the return at which investing equals repaying, proved
+- [x] MG1 — The early-repayment fee by the law, and the return at which investing equals repaying, proved (ADR 0300; the engine only, no screen)
 - [ ] MG2 — The Planner's Mortgage tab: repay (a shorter term or a lower payment) or invest, with new money or money of the portfolio
 - [ ] MG3 — The breakeven against history: a mix, or today's portfolio, on every start; the rate a point up and down
 - [ ] MG4 — Refinancing: what the fee leaves of a lower rate, and from which rate it pays
