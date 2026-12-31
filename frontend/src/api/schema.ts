@@ -2546,6 +2546,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/mortgage/refinance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage Refinance
+         * @description Tracks replaced by new loans: the fee, the gain and the rate from which it pays.
+         */
+        post: operations["mortgage_refinance_api_planner_mortgage_refinance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/mortgage/refinance/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage Refinance History
+         * @description A loan taken in every month the average rates are published for, refinanced later.
+         */
+        post: operations["mortgage_refinance_history_api_planner_mortgage_refinance_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/constant": {
         parameters: {
             query?: never;
@@ -19051,6 +19091,23 @@ export interface components {
              */
             amounts: "left" | "borrowed";
             /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
              * Track
              * @description The one repaid, from 0
              * @default 0
@@ -19067,12 +19124,6 @@ export interface components {
              */
             fee_way: components["schemas"]["FeeWay"];
             /**
-             * Notice
-             * @description Ten days' notice was given
-             * @default true
-             */
-            notice: boolean;
-            /**
              * Average Pct
              * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
              */
@@ -19082,17 +19133,6 @@ export interface components {
              * @description The same on the day of the grant
              */
             granted_pct?: number | null;
-            /**
-             * Rate Pct
-             * @description The Bank of Israel rate after the repayment; null: it stays
-             */
-            rate_pct?: number | null;
-            /**
-             * Inflation Pct
-             * @description A year, after the repayment
-             * @default 2
-             */
-            inflation_pct: number;
             /**
              * Tax Pct
              * @description On the account's real gain at the end; null: Settings'
@@ -28478,6 +28518,23 @@ export interface components {
              */
             amounts: "left" | "borrowed";
             /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
              * Track
              * @description The one repaid, from 0
              * @default 0
@@ -28494,12 +28551,6 @@ export interface components {
              */
             fee_way: components["schemas"]["FeeWay"];
             /**
-             * Notice
-             * @description Ten days' notice was given
-             * @default true
-             */
-            notice: boolean;
-            /**
              * Average Pct
              * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
              */
@@ -28509,17 +28560,6 @@ export interface components {
              * @description The same on the day of the grant
              */
             granted_pct?: number | null;
-            /**
-             * Rate Pct
-             * @description The Bank of Israel rate after the repayment; null: it stays
-             */
-            rate_pct?: number | null;
-            /**
-             * Inflation Pct
-             * @description A year, after the repayment
-             * @default 2
-             */
-            inflation_pct: number;
             /**
              * Tax Pct
              * @description On the account's real gain at the end; null: Settings'
@@ -28715,7 +28755,7 @@ export interface components {
         };
         /**
          * MortgageRequest
-         * @description A loan of up to three tracks, all from one day, and what is repaid of one of them.
+         * @description What is repaid of one of the loan's tracks.
          */
         MortgageRequest: {
             /**
@@ -28754,6 +28794,23 @@ export interface components {
              */
             amounts: "left" | "borrowed";
             /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
              * Track
              * @description The one repaid, from 0
              * @default 0
@@ -28770,12 +28827,6 @@ export interface components {
              */
             fee_way: components["schemas"]["FeeWay"];
             /**
-             * Notice
-             * @description Ten days' notice was given
-             * @default true
-             */
-            notice: boolean;
-            /**
              * Average Pct
              * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
              */
@@ -28785,17 +28836,6 @@ export interface components {
              * @description The same on the day of the grant
              */
             granted_pct?: number | null;
-            /**
-             * Rate Pct
-             * @description The Bank of Israel rate after the repayment; null: it stays
-             */
-            rate_pct?: number | null;
-            /**
-             * Inflation Pct
-             * @description A year, after the repayment
-             * @default 2
-             */
-            inflation_pct: number;
             /**
              * Tax Pct
              * @description On the account's real gain at the end; null: Settings'
@@ -28880,6 +28920,23 @@ export interface components {
              */
             amounts: "left" | "borrowed";
             /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
              * Track
              * @description The one repaid, from 0
              * @default 0
@@ -28896,12 +28953,6 @@ export interface components {
              */
             fee_way: components["schemas"]["FeeWay"];
             /**
-             * Notice
-             * @description Ten days' notice was given
-             * @default true
-             */
-            notice: boolean;
-            /**
              * Average Pct
              * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
              */
@@ -28911,17 +28962,6 @@ export interface components {
              * @description The same on the day of the grant
              */
             granted_pct?: number | null;
-            /**
-             * Rate Pct
-             * @description The Bank of Israel rate after the repayment; null: it stays
-             */
-            rate_pct?: number | null;
-            /**
-             * Inflation Pct
-             * @description A year, after the repayment
-             * @default 2
-             */
-            inflation_pct: number;
             /**
              * Tax Pct
              * @description On the account's real gain at the end; null: Settings'
@@ -29168,6 +29208,48 @@ export interface components {
             extra_pct: number;
             /** Events */
             events?: components["schemas"]["EventIn"][];
+        };
+        /**
+         * NewLoanIn
+         * @description What a track is replaced by.
+         */
+        NewLoanIn: {
+            /** @default fixed */
+            kind: components["schemas"]["RateKind"];
+            /**
+             * Linked
+             * @default false
+             */
+            linked: boolean;
+            /**
+             * Reset Years
+             * @description Of a variable rate
+             * @default 5
+             */
+            reset_years: number;
+            /**
+             * Repayment
+             * @default spitzer
+             * @enum {string}
+             */
+            repayment: "spitzer" | "equal_principal";
+            /**
+             * Months
+             * @description From the refinancing; null: as the track has left
+             */
+            months?: number | null;
+            /**
+             * Rate Pct
+             * @description As a track's (prime: the spread); null: today's average of such loans
+             */
+            rate_pct?: number | null;
+            /**
+             * Average Pct
+             * @description As the repayment's, of this track
+             */
+            average_pct?: number | null;
+            /** Granted Pct */
+            granted_pct?: number | null;
         };
         /** NewsBand */
         NewsBand: {
@@ -34201,6 +34283,388 @@ export interface components {
             indexed: boolean;
             /** Time */
             time?: string | null;
+        };
+        /** RefinanceHistoryOut */
+        RefinanceHistoryOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Years
+             * @description Of the loan itself, whole ones
+             */
+            years: number;
+            /**
+             * Loan Margin Pct
+             * @description The loan's rate above the average of its day
+             */
+            loan_margin_pct: number;
+            /**
+             * Offer Margin Pct
+             * @description The offer's above today's average
+             */
+            offer_margin_pct: number;
+            /**
+             * Sweeps
+             * @description By years, those with a start
+             */
+            sweeps: components["schemas"]["RefinanceSweepOut"][];
+        };
+        /** RefinanceHistoryRequest */
+        RefinanceHistoryRequest: {
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * New
+             * @description By track; null: it stays
+             */
+            new: (components["schemas"]["NewLoanIn"] | null)[];
+            /**
+             * Fee In Loan
+             * @description The fee is added to the new loan, not paid on the day
+             * @default false
+             */
+            fee_in_loan: boolean;
+            /**
+             * Costs
+             * @description Every other cost, in shekels, paid on the day
+             * @default 0
+             */
+            costs: number;
+            /**
+             * Track
+             * @description The one swept; it has an offer
+             * @default 0
+             */
+            track: number;
+        };
+        /** RefinanceOut */
+        RefinanceOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Owed
+             * @description Of the whole loan before it
+             */
+            owed: number;
+            /**
+             * Payment
+             * @description The whole loan's next: as it is, and after
+             */
+            payment: [
+                number,
+                number
+            ];
+            /**
+             * To Pay
+             * @description From the day on, of the whole loan; after: with the fee and the costs
+             */
+            to_pay: [
+                number,
+                number
+            ];
+            /** Fee */
+            fee: number;
+            /** Costs */
+            costs: number;
+            /**
+             * Cash
+             * @description Paid on the day
+             */
+            cash: number;
+            /** Gain */
+            gain: number;
+            /**
+             * Back Months
+             * @description From when what is saved, in the value of the day, covers ``cash``; null: never
+             */
+            back_months: number | null;
+            /**
+             * Reduction Pct
+             * @description Of the discounting, on the day
+             */
+            reduction_pct: number;
+            /** Tracks */
+            tracks: components["schemas"]["RefinancedTrackOut"][];
+            /**
+             * Waits
+             * @description Empty: nothing is discounted on a later day
+             */
+            waits: components["schemas"]["RefinanceWaitOut"][];
+        };
+        /**
+         * RefinanceRequest
+         * @description A loan, and the new one offered for each of its tracks.
+         */
+        RefinanceRequest: {
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * New
+             * @description By track; null: it stays
+             */
+            new: (components["schemas"]["NewLoanIn"] | null)[];
+            /**
+             * Fee In Loan
+             * @description The fee is added to the new loan, not paid on the day
+             * @default false
+             */
+            fee_in_loan: boolean;
+            /**
+             * Costs
+             * @description Every other cost, in shekels, paid on the day
+             * @default 0
+             */
+            costs: number;
+        };
+        /** RefinanceStartOut */
+        RefinanceStartOut: {
+            /**
+             * Taken
+             * Format: date
+             */
+            taken: string;
+            /**
+             * Day
+             * Format: date
+             * @description Of the refinancing
+             */
+            day: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /** Offer Pct */
+            offer_pct: number;
+            /**
+             * Moved Pct
+             * @description The average rate's move since the loan's was set
+             */
+            moved_pct: number;
+            /** Fee */
+            fee: number;
+            /** Gain */
+            gain: number;
+        };
+        /** RefinanceSweepOut */
+        RefinanceSweepOut: {
+            /**
+             * Years
+             * @description From the grant to the refinancing
+             */
+            years: number;
+            /** Starts */
+            starts: components["schemas"]["RefinanceStartOut"][];
+            /**
+             * Separate
+             * @description About how many of the starts do not overlap
+             */
+            separate: number;
+        };
+        /**
+         * RefinanceWaitOut
+         * @description The same tracks refinanced on a later payment, at the rates of today.
+         */
+        RefinanceWaitOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Reduction Pct
+             * @description Of the discounting, on the day
+             */
+            reduction_pct: number;
+            /**
+             * Changes
+             * @description The tracks whose rate changes on it, from 0
+             */
+            changes: number[];
+            /**
+             * Fee
+             * @description Of all the tracks, on that day
+             */
+            fee: number;
+            /**
+             * Gain
+             * @description In the value of today
+             */
+            gain: number;
+            /**
+             * Rise Pct
+             * @description How many points every offer may rise until then before waiting leaves less than today's gain (below 0: has to fall); null: not at any rate
+             */
+            rise_pct: number | null;
+        };
+        /** RefinancedTrackOut */
+        RefinancedTrackOut: {
+            /**
+             * Track
+             * @description Of the loan's, from 0
+             */
+            track: number;
+            /** Left */
+            left: number;
+            /** Borrowed */
+            borrowed: number;
+            /**
+             * Rate Pct
+             * @description The old track's yearly rate on the day
+             */
+            rate_pct: number;
+            /**
+             * Offer Pct
+             * @description The new one's; prime's is a spread
+             */
+            offer_pct: number;
+            /**
+             * Average Offer Pct
+             * @description Today's average of such loans
+             */
+            average_offer_pct: number | null;
+            /** Average Offer Month */
+            average_offer_month: string | null;
+            /**
+             * Discount Pct
+             * @description The gain is discounted by it: effective, a year
+             */
+            discount_pct: number;
+            /** @description The fee's; null: nothing is discounted */
+            average: components["schemas"]["MortgageAverageOut"] | null;
+            granted: components["schemas"]["MortgageAverageOut"] | null;
+            fee: components["schemas"]["MortgageFeeOut"];
+            /**
+             * Costs
+             * @description Its part of the other costs, by what is left of it
+             */
+            costs: number;
+            /**
+             * Payment
+             * @description The next one: as it is, and refinanced
+             */
+            payment: [
+                number,
+                number
+            ];
+            /** Ends */
+            ends: [
+                string,
+                string
+            ];
+            /**
+             * Above
+             * @description What the old payments are worth above what is left
+             */
+            above: number;
+            /**
+             * Below
+             * @description What is borrowed above the worth of the new payments
+             */
+            below: number;
+            /**
+             * Gain
+             * @description ``above`` and ``below`` less the fee and the costs
+             */
+            gain: number;
+            /**
+             * Pays Below Pct
+             * @description The offer that gains nothing; null: none gains, at any rate
+             */
+            pays_below_pct: number | null;
+            /**
+             * Curve
+             * @description The gain by the offer's rate, in %
+             */
+            curve: components["schemas"]["CurvePointOut"][];
         };
         /** RegimeCell */
         RegimeCell: {
@@ -49922,6 +50386,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MortgageHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_refinance_api_planner_mortgage_refinance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefinanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefinanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mortgage_refinance_history_api_planner_mortgage_refinance_history_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefinanceHistoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefinanceHistoryOut"];
                 };
             };
             /** @description Validation Error */

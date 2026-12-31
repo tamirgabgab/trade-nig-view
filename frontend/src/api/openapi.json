@@ -6859,6 +6859,90 @@
         }
       }
     },
+    "/api/planner/mortgage/refinance": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage Refinance",
+        "description": "Tracks replaced by new loans: the fee, the gain and the rate from which it pays.",
+        "operationId": "mortgage_refinance_api_planner_mortgage_refinance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefinanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefinanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/mortgage/refinance/history": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage Refinance History",
+        "description": "A loan taken in every month the average rates are published for, refinanced later.",
+        "operationId": "mortgage_refinance_history_api_planner_mortgage_refinance_history_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefinanceHistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefinanceHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/constant": {
       "post": {
         "tags": [
@@ -45027,6 +45111,34 @@
             "description": "A track's amount: what is left of it today, or was borrowed",
             "default": "left"
           },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
           "track": {
             "type": "integer",
             "exclusiveMaximum": 3.0,
@@ -45053,12 +45165,6 @@
             "$ref": "#/components/schemas/FeeWay",
             "description": "How the bank discounts a shorter term; its choice",
             "default": "dearer"
-          },
-          "notice": {
-            "type": "boolean",
-            "title": "Notice",
-            "description": "Ten days' notice was given",
-            "default": true
           },
           "average_pct": {
             "anyOf": [
@@ -45087,28 +45193,6 @@
             ],
             "title": "Granted Pct",
             "description": "The same on the day of the grant"
-          },
-          "rate_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 50.0,
-                "minimum": -5.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rate Pct",
-            "description": "The Bank of Israel rate after the repayment; null: it stays"
-          },
-          "inflation_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": -50.0,
-            "title": "Inflation Pct",
-            "description": "A year, after the repayment",
-            "default": 2.0
           },
           "tax_pct": {
             "anyOf": [
@@ -65649,6 +65733,34 @@
             "description": "A track's amount: what is left of it today, or was borrowed",
             "default": "left"
           },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
           "track": {
             "type": "integer",
             "exclusiveMaximum": 3.0,
@@ -65675,12 +65787,6 @@
             "$ref": "#/components/schemas/FeeWay",
             "description": "How the bank discounts a shorter term; its choice",
             "default": "dearer"
-          },
-          "notice": {
-            "type": "boolean",
-            "title": "Notice",
-            "description": "Ten days' notice was given",
-            "default": true
           },
           "average_pct": {
             "anyOf": [
@@ -65709,28 +65815,6 @@
             ],
             "title": "Granted Pct",
             "description": "The same on the day of the grant"
-          },
-          "rate_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 50.0,
-                "minimum": -5.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rate Pct",
-            "description": "The Bank of Israel rate after the repayment; null: it stays"
-          },
-          "inflation_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": -50.0,
-            "title": "Inflation Pct",
-            "description": "A year, after the repayment",
-            "default": 2.0
           },
           "tax_pct": {
             "anyOf": [
@@ -66181,6 +66265,34 @@
             "description": "A track's amount: what is left of it today, or was borrowed",
             "default": "left"
           },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
           "track": {
             "type": "integer",
             "exclusiveMaximum": 3.0,
@@ -66207,12 +66319,6 @@
             "$ref": "#/components/schemas/FeeWay",
             "description": "How the bank discounts a shorter term; its choice",
             "default": "dearer"
-          },
-          "notice": {
-            "type": "boolean",
-            "title": "Notice",
-            "description": "Ten days' notice was given",
-            "default": true
           },
           "average_pct": {
             "anyOf": [
@@ -66241,28 +66347,6 @@
             ],
             "title": "Granted Pct",
             "description": "The same on the day of the grant"
-          },
-          "rate_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 50.0,
-                "minimum": -5.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rate Pct",
-            "description": "The Bank of Israel rate after the repayment; null: it stays"
-          },
-          "inflation_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": -50.0,
-            "title": "Inflation Pct",
-            "description": "A year, after the repayment",
-            "default": 2.0
           },
           "tax_pct": {
             "anyOf": [
@@ -66299,7 +66383,7 @@
           "tracks"
         ],
         "title": "MortgageRequest",
-        "description": "A loan of up to three tracks, all from one day, and what is repaid of one of them."
+        "description": "What is repaid of one of the loan's tracks."
       },
       "MortgageSweepOut": {
         "properties": {
@@ -66443,6 +66527,34 @@
             "description": "A track's amount: what is left of it today, or was borrowed",
             "default": "left"
           },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
           "track": {
             "type": "integer",
             "exclusiveMaximum": 3.0,
@@ -66469,12 +66581,6 @@
             "$ref": "#/components/schemas/FeeWay",
             "description": "How the bank discounts a shorter term; its choice",
             "default": "dearer"
-          },
-          "notice": {
-            "type": "boolean",
-            "title": "Notice",
-            "description": "Ten days' notice was given",
-            "default": true
           },
           "average_pct": {
             "anyOf": [
@@ -66503,28 +66609,6 @@
             ],
             "title": "Granted Pct",
             "description": "The same on the day of the grant"
-          },
-          "rate_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 50.0,
-                "minimum": -5.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rate Pct",
-            "description": "The Bank of Israel rate after the repayment; null: it stays"
-          },
-          "inflation_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": -50.0,
-            "title": "Inflation Pct",
-            "description": "A year, after the repayment",
-            "default": 2.0
           },
           "tax_pct": {
             "anyOf": [
@@ -67120,6 +67204,94 @@
         "type": "object",
         "title": "NeedsIn",
         "description": "Dated needs, money that comes in, a pension and a personal inflation (TY3)."
+      },
+      "NewLoanIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RateKind",
+            "default": "fixed"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "default": false
+          },
+          "reset_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Reset Years",
+            "description": "Of a variable rate",
+            "default": 5
+          },
+          "repayment": {
+            "type": "string",
+            "enum": [
+              "spitzer",
+              "equal_principal"
+            ],
+            "title": "Repayment",
+            "default": "spitzer"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 480.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months",
+            "description": "From the refinancing; null: as the track has left"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "As a track's (prime: the spread); null: today's average of such loans"
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct",
+            "description": "As the repayment's, of this track"
+          },
+          "granted_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Pct"
+          }
+        },
+        "type": "object",
+        "title": "NewLoanIn",
+        "description": "What a track is replaced by."
       },
       "NewsBand": {
         "properties": {
@@ -77682,6 +77854,714 @@
           "amount"
         ],
         "title": "RecurringIn"
+      },
+      "RefinanceHistoryOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "years": {
+            "type": "integer",
+            "title": "Years",
+            "description": "Of the loan itself, whole ones"
+          },
+          "loan_margin_pct": {
+            "type": "number",
+            "title": "Loan Margin Pct",
+            "description": "The loan's rate above the average of its day"
+          },
+          "offer_margin_pct": {
+            "type": "number",
+            "title": "Offer Margin Pct",
+            "description": "The offer's above today's average"
+          },
+          "sweeps": {
+            "items": {
+              "$ref": "#/components/schemas/RefinanceSweepOut"
+            },
+            "type": "array",
+            "title": "Sweeps",
+            "description": "By years, those with a start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "years",
+          "loan_margin_pct",
+          "offer_margin_pct",
+          "sweeps",
+          "assumptions"
+        ],
+        "title": "RefinanceHistoryOut"
+      },
+      "RefinanceHistoryRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "new": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/NewLoanIn"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "New",
+            "description": "By track; null: it stays"
+          },
+          "fee_in_loan": {
+            "type": "boolean",
+            "title": "Fee In Loan",
+            "description": "The fee is added to the new loan, not paid on the day",
+            "default": false
+          },
+          "costs": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Costs",
+            "description": "Every other cost, in shekels, paid on the day",
+            "default": 0.0
+          },
+          "track": {
+            "type": "integer",
+            "exclusiveMaximum": 3.0,
+            "minimum": 0.0,
+            "title": "Track",
+            "description": "The one swept; it has an offer",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks",
+          "new"
+        ],
+        "title": "RefinanceHistoryRequest"
+      },
+      "RefinanceOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "owed": {
+            "type": "number",
+            "title": "Owed",
+            "description": "Of the whole loan before it"
+          },
+          "payment": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Payment",
+            "description": "The whole loan's next: as it is, and after"
+          },
+          "to_pay": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "To Pay",
+            "description": "From the day on, of the whole loan; after: with the fee and the costs"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Paid on the day"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          },
+          "back_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back Months",
+            "description": "From when what is saved, in the value of the day, covers ``cash``; null: never"
+          },
+          "reduction_pct": {
+            "type": "number",
+            "title": "Reduction Pct",
+            "description": "Of the discounting, on the day"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/RefinancedTrackOut"
+            },
+            "type": "array",
+            "title": "Tracks"
+          },
+          "waits": {
+            "items": {
+              "$ref": "#/components/schemas/RefinanceWaitOut"
+            },
+            "type": "array",
+            "title": "Waits",
+            "description": "Empty: nothing is discounted on a later day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "day",
+          "owed",
+          "payment",
+          "to_pay",
+          "fee",
+          "costs",
+          "cash",
+          "gain",
+          "back_months",
+          "reduction_pct",
+          "tracks",
+          "waits",
+          "assumptions"
+        ],
+        "title": "RefinanceOut"
+      },
+      "RefinanceRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "new": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/NewLoanIn"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "New",
+            "description": "By track; null: it stays"
+          },
+          "fee_in_loan": {
+            "type": "boolean",
+            "title": "Fee In Loan",
+            "description": "The fee is added to the new loan, not paid on the day",
+            "default": false
+          },
+          "costs": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Costs",
+            "description": "Every other cost, in shekels, paid on the day",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks",
+          "new"
+        ],
+        "title": "RefinanceRequest",
+        "description": "A loan, and the new one offered for each of its tracks."
+      },
+      "RefinanceStartOut": {
+        "properties": {
+          "taken": {
+            "type": "string",
+            "format": "date",
+            "title": "Taken"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "Of the refinancing"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct"
+          },
+          "offer_pct": {
+            "type": "number",
+            "title": "Offer Pct"
+          },
+          "moved_pct": {
+            "type": "number",
+            "title": "Moved Pct",
+            "description": "The average rate's move since the loan's was set"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taken",
+          "day",
+          "rate_pct",
+          "offer_pct",
+          "moved_pct",
+          "fee",
+          "gain"
+        ],
+        "title": "RefinanceStartOut"
+      },
+      "RefinanceSweepOut": {
+        "properties": {
+          "years": {
+            "type": "integer",
+            "title": "Years",
+            "description": "From the grant to the refinancing"
+          },
+          "starts": {
+            "items": {
+              "$ref": "#/components/schemas/RefinanceStartOut"
+            },
+            "type": "array",
+            "title": "Starts"
+          },
+          "separate": {
+            "type": "number",
+            "title": "Separate",
+            "description": "About how many of the starts do not overlap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "starts",
+          "separate"
+        ],
+        "title": "RefinanceSweepOut"
+      },
+      "RefinanceWaitOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "reduction_pct": {
+            "type": "number",
+            "title": "Reduction Pct",
+            "description": "Of the discounting, on the day"
+          },
+          "changes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "The tracks whose rate changes on it, from 0"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee",
+            "description": "Of all the tracks, on that day"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain",
+            "description": "In the value of today"
+          },
+          "rise_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rise Pct",
+            "description": "How many points every offer may rise until then before waiting leaves less than today's gain (below 0: has to fall); null: not at any rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "reduction_pct",
+          "changes",
+          "fee",
+          "gain",
+          "rise_pct"
+        ],
+        "title": "RefinanceWaitOut",
+        "description": "The same tracks refinanced on a later payment, at the rates of today."
+      },
+      "RefinancedTrackOut": {
+        "properties": {
+          "track": {
+            "type": "integer",
+            "title": "Track",
+            "description": "Of the loan's, from 0"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left"
+          },
+          "borrowed": {
+            "type": "number",
+            "title": "Borrowed"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct",
+            "description": "The old track's yearly rate on the day"
+          },
+          "offer_pct": {
+            "type": "number",
+            "title": "Offer Pct",
+            "description": "The new one's; prime's is a spread"
+          },
+          "average_offer_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Offer Pct",
+            "description": "Today's average of such loans"
+          },
+          "average_offer_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Offer Month"
+          },
+          "discount_pct": {
+            "type": "number",
+            "title": "Discount Pct",
+            "description": "The gain is discounted by it: effective, a year"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fee's; null: nothing is discounted"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee": {
+            "$ref": "#/components/schemas/MortgageFeeOut"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs",
+            "description": "Its part of the other costs, by what is left of it"
+          },
+          "payment": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Payment",
+            "description": "The next one: as it is, and refinanced"
+          },
+          "ends": {
+            "prefixItems": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Ends"
+          },
+          "above": {
+            "type": "number",
+            "title": "Above",
+            "description": "What the old payments are worth above what is left"
+          },
+          "below": {
+            "type": "number",
+            "title": "Below",
+            "description": "What is borrowed above the worth of the new payments"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain",
+            "description": "``above`` and ``below`` less the fee and the costs"
+          },
+          "pays_below_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pays Below Pct",
+            "description": "The offer that gains nothing; null: none gains, at any rate"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/CurvePointOut"
+            },
+            "type": "array",
+            "title": "Curve",
+            "description": "The gain by the offer's rate, in %"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "left",
+          "borrowed",
+          "rate_pct",
+          "offer_pct",
+          "average_offer_pct",
+          "average_offer_month",
+          "discount_pct",
+          "average",
+          "granted",
+          "fee",
+          "costs",
+          "payment",
+          "ends",
+          "above",
+          "below",
+          "gain",
+          "pays_below_pct",
+          "curve"
+        ],
+        "title": "RefinancedTrackOut"
       },
       "RegimeCell": {
         "properties": {

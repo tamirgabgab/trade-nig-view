@@ -205,6 +205,16 @@ def on_change(track: Track, month: int) -> bool:
     return track.kind is RateKind.VARIABLE and month > 0 and month % track.reset_months == 0
 
 
+def last_set(track: Track, month: int) -> int:
+    """The payment after which the rate was granted: section 4(4), when it last changed."""
+    return month - month % track.reset_months if track.kind is RateKind.VARIABLE else 0
+
+
+def let_off(month: int) -> float:
+    """The part of the discounting that is not paid after payment ``month``."""
+    return next((part for months, part in REDUCTIONS if month >= months), 0.0)
+
+
 def _worth(flows: FloatArray, monthly: float) -> float:
     return float(np.sum(flows * (1.0 + monthly) ** -np.arange(1.0, len(flows) + 1.0)))
 
@@ -248,13 +258,12 @@ def early_fee(
             flows[-1] += schedule.balance[month + h - 1] - paid.schedule.balance[h - 1]
             granted = loan if average_at_grant is None else _monthly(average_at_grant)
             x = _worth(flows, _monthly(average)) - _worth(flows, min(loan, granted))
-        let_off = next((part for months, part in REDUCTIONS if month >= months), 0.0)
         return Fee(
             operational=OPERATIONAL,
             no_notice=0.0 if notice else NO_NOTICE * amount,
             index=amount * max(index_change or 0.0, 0.0) / 2.0 if track.linked else 0.0,
             discounting=x,
-            reduction=max(x, 0.0) * let_off,
+            reduction=max(x, 0.0) * let_off(month),
         )
 
     # A share of the whole loan's payments is what lower payments save.

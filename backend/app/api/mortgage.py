@@ -48,6 +48,7 @@ from app.planner.prepay import (
     breakeven,
     discounted_months,
     early_fee,
+    last_set,
     left_after_tax,
     real,
     repay,
@@ -66,6 +67,17 @@ NOTHING = 0.005
 #: The tracks are compared at the Bank of Israel rate assumed, and a point below and above it.
 RATE_MOVES = (-0.01, 0.0, 0.01)
 
+AFTER_PAYMENT = (
+    "The repayment is counted right after the last payment before its day: the interest of the "
+    "days between is not"
+)
+UNPUBLISHED = "Until the repayment, prices that are not published yet rise by 2% a year"
+NO_GRANT = (
+    "The average rate on the day of the grant is not known by the time left (it is published since "
+    "July 2011 for linked loans and March 2013 for unlinked ones): the loan's own rate was used, "
+    "and typing it may lower the fee"
+)
+
 ASSUMPTIONS = (
     "Every way takes the same money out of the household each month: what a repayment saves is "
     "invested as it is saved, until the repaid track would have ended",
@@ -73,9 +85,8 @@ ASSUMPTIONS = (
     "without a fee",
     "The fee is the most the Banking Order of 2002 (as of 2014) allows; the bank's own statement "
     "decides",
-    "The repayment is counted right after the last payment before its day: the interest of the "
-    "days between is not",
-    "Until the repayment, prices that are not published yet rise by 2% a year",
+    AFTER_PAYMENT,
+    UNPUBLISHED,
 )
 
 
@@ -83,8 +94,8 @@ class LoanTrackIn(TrackTermsIn):
     amount: float = Field(gt=0, le=1e12, description="Shekels: see ``amounts``")
 
 
-class MortgageRequest(WorldsIn):
-    """A loan of up to three tracks, all from one day, and what is repaid of one of them."""
+class LoanIn(BaseModel):
+    """A loan of up to three tracks, all from one day, repaid early, and the years ahead."""
 
     start: dt.date = Field(le=LAST_DAY, description="The day the loan was taken")
     day: dt.date | None = Field(
@@ -94,6 +105,21 @@ class MortgageRequest(WorldsIn):
     amounts: Literal["left", "borrowed"] = Field(
         default="left", description="A track's amount: what is left of it today, or was borrowed"
     )
+    notice: bool = Field(default=True, description="Ten days' notice was given")
+    rate_pct: float | None = Field(
+        default=None,
+        ge=-5,
+        le=50,
+        description="The Bank of Israel rate after the repayment; null: it stays",
+    )
+    inflation_pct: float = Field(
+        default=INFLATION * 100, gt=-50, le=100, description="A year, after the repayment"
+    )
+
+
+class MortgageRequest(LoanIn, WorldsIn):
+    """What is repaid of one of the loan's tracks."""
+
     track: int = Field(default=0, ge=0, lt=MAX_TRACKS, description="The one repaid, from 0")
     amount: float | None = Field(
         default=None, gt=0, le=1e12, description="Repaid of it; null: all that is left"
@@ -101,7 +127,6 @@ class MortgageRequest(WorldsIn):
     fee_way: FeeWay = Field(
         default=FeeWay.DEARER, description="How the bank discounts a shorter term; its choice"
     )
-    notice: bool = Field(default=True, description="Ten days' notice was given")
     average_pct: float | None = Field(
         default=None,
         ge=0,
@@ -111,15 +136,6 @@ class MortgageRequest(WorldsIn):
     )
     granted_pct: float | None = Field(
         default=None, ge=0, le=50, description="The same on the day of the grant"
-    )
-    rate_pct: float | None = Field(
-        default=None,
-        ge=-5,
-        le=50,
-        description="The Bank of Israel rate after the repayment; null: it stays",
-    )
-    inflation_pct: float = Field(
-        default=INFLATION * 100, gt=-50, le=100, description="A year, after the repayment"
     )
     tax_pct: Percent | None = Field(
         default=None, description="On the account's real gain at the end; null: Settings'"
@@ -258,13 +274,11 @@ class _Loan:
         )
 
 
-def _loan(body: MortgageRequest, day: dt.date, today: dt.date, macro: Macro) -> _Loan:
+def _loan(body: LoanIn, day: dt.date, today: dt.date, macro: Macro, ahead: int) -> _Loan:
     if day < today:
         raise PlanError("The repayment's day has passed: pick today or a later one", "day")
     if body.start > day:
         raise PlanError("The loan starts after the repayment", "start")
-    if body.track >= len(body.tracks):
-        raise PlanError(f"The loan has no track {body.track + 1}", "track")
     month = months_between(body.start, day)
     tracks = [t.track(t.amount) for t in body.tracks]
     for i, t in enumerate(tracks, 1):
@@ -272,7 +286,7 @@ def _loan(body: MortgageRequest, day: dt.date, today: dt.date, macro: Macro) -> 
             ended = add_months(body.start, t.months)
             raise PlanError(f"Track {i} ends on {ended}, before the repayment", "tracks")
     path = constant_path(
-        max(tracks, key=lambda t: t.months),
+        replace(tracks[0], months=max(*(t.months for t in tracks), month + ahead)),
         body.start,
         month,
         macro,
@@ -295,22 +309,17 @@ def _payments(table: Schedule, month: int = 0) -> int:
     return int(paid[-1]) + 1 if len(paid) else 0
 
 
-class _Averages(NamedTuple):
+class Averages(NamedTuple):
     now: MortgageAverageOut | None
     granted: MortgageAverageOut | None
 
 
-def last_set(track: Track, month: int) -> int:
-    """The payment after which the rate was granted: section 4(4), when it last changed."""
-    return month - month % track.reset_months if track.kind is RateKind.VARIABLE else 0
-
-
 def averages_of(
     body: MortgageRequest, track: Track, month: int, day: dt.date, discounted: int
-) -> _Averages:
+) -> Averages:
     """The published averages the fee needs, or the typed ones."""
     if not discounted:
-        return _Averages(None, None)
+        return Averages(None, None)
     since = last_set(track, month)
 
     def of(typed: float | None, on: dt.date) -> MortgageAverageOut | None:
@@ -319,10 +328,10 @@ def averages_of(
         got = average_rate(on, discounted, linked=track.linked)
         return None if got is None else MortgageAverageOut(pct=100 * got.rate, month=got.month)
 
-    return _Averages(of(body.average_pct, day), of(body.granted_pct, add_months(body.start, since)))
+    return Averages(of(body.average_pct, day), of(body.granted_pct, add_months(body.start, since)))
 
 
-def _fee_out(fees: Fees, way: FeeWay) -> MortgageFeeOut:
+def fee_out(fees: Fees, way: FeeWay) -> MortgageFeeOut:
     fee: Fee = fees.by(way)
     other = fees.last if fee is fees.share else fees.share
     return MortgageFeeOut(
@@ -337,15 +346,11 @@ def _fee_out(fees: Fees, way: FeeWay) -> MortgageFeeOut:
 
 
 def _notes(
-    body: MortgageRequest, track: Track, month: int, day: dt.date, averages: _Averages
+    body: MortgageRequest, track: Track, month: int, day: dt.date, averages: Averages
 ) -> list[str]:
     out: list[str] = [Assumption(a) for a in ASSUMPTIONS]
     if averages.now is not None and averages.granted is None:
-        out.append(
-            "The average rate on the day of the grant is not known by the time left (it is "
-            "published since July 2011 for linked loans and March 2013 for unlinked ones): the "
-            "loan's own rate was used, and typing it may lower the fee"
-        )
+        out.append(NO_GRANT)
     if averages.now is not None and track.kind is RateKind.VARIABLE:
         change = month - month % track.reset_months + track.reset_months
         if change < track.months:
@@ -374,10 +379,13 @@ class Asked:
     on_day: bool
 
 
-def asked(body: MortgageRequest, macro: Macro) -> Asked:
+def asked(body: MortgageRequest, macro: Macro, *, ahead: int = 0) -> Asked:
+    """``ahead``: the months after the repayment its path has to reach, past the loan's own."""
+    if body.track >= len(body.tracks):
+        raise PlanError(f"The loan has no track {body.track + 1}", "track")
     today = israel_today()
     day = body.day or today
-    loan = _loan(body, day, today, macro)
+    loan = _loan(body, day, today, macro, ahead)
     left = loan.balance(body.track)
     amount = left if body.amount is None else body.amount
     if amount > left + NOTHING:
@@ -391,17 +399,17 @@ def asked(body: MortgageRequest, macro: Macro) -> Asked:
 
 
 @dataclass(frozen=True, slots=True)
-class _Cost:
+class Cost:
     """A repayment of one track: what is left of it, and its fee."""
 
     paid: dict[After, Repaid]
     fees: dict[After, Fees]
     needs: Needs
     discounted: int
-    averages: _Averages
+    averages: Averages
 
 
-def _cost(body: MortgageRequest, ask: Asked, i: int, amount: float, macro: Macro) -> _Cost:
+def cost_of(body: MortgageRequest, ask: Asked, i: int, amount: float, macro: Macro) -> Cost:
     """``amount`` repaid of track ``i``; the averages typed are the picked one's."""
     loan, month = ask.loan, ask.loan.month
     track, path = loan.tracks[i], loan.path
@@ -428,7 +436,7 @@ def _cost(body: MortgageRequest, ask: Asked, i: int, amount: float, macro: Macro
             on_day=ask.on_day,
         )
     needs = {after: amount + f.by(body.fee_way).total for after, f in fees.items()}
-    return _Cost(paid, fees, needs, discounted, averages)
+    return Cost(paid, fees, needs, discounted, averages)
 
 
 def _track(
@@ -442,7 +450,7 @@ def _track(
     """The money taken to track ``i`` alone: its fee, and its bar at each rate."""
     loan, month = ask.loan, ask.loan.month
     amount = min(ask.amount, loan.balance(i))
-    cost = _cost(body, ask, i, amount, macro)
+    cost = cost_of(body, ask, i, amount, macro)
     try:
         sides = source(cost.needs)
     except ChartLabError:  # a holding that is not enough for this track's fee
@@ -482,7 +490,7 @@ def answer(
     loan, day, amount, left = ask.loan, ask.day, ask.amount, ask.left
     i, month = body.track, loan.month
     track, table, path = loan.tracks[i], loan.tables[i], loan.path
-    cost = _cost(body, ask, i, amount, memo)
+    cost = cost_of(body, ask, i, amount, memo)
     paid, fees, needs, averages = cost.paid, cost.fees, cost.needs, cost.averages
     sides = source(needs)
 
@@ -522,7 +530,7 @@ def answer(
         payments = _payments(smaller)
         return MortgageOptionOut(
             after=after,
-            fee=_fee_out(fees[after], body.fee_way),
+            fee=fee_out(fees[after], body.fee_way),
             payment=float(smaller.payment[0]) + next_other,
             payments=payments,
             ends=add_months(body.start, month + payments) if payments else day,

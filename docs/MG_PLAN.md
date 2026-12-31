@@ -164,7 +164,14 @@ Asked in Hebrew before each round, with a recommendation:
 | MG3 | How today's portfolio is held through the years | **Answered:** back to today's weights every month |
 | MG3 | What the histogram shows | **Answered:** a choice: shekels of the start's day (investing ahead or behind), or points of yearly return above or below the one needed |
 | MG3 | Which track first | **Answered:** the same amount from each track, no split |
-| MG4 | The fee: paid in cash, or added to the new loan? | A choice, cash at first |
+| MG4 | The fee: paid in cash, or added to the new loan? | **Answered 2026-12-31:** a choice, cash at first |
+| MG4 | One track, or the whole loan? | **Answered:** the tracks that are marked, each with its own new rate and term; a row for each and one for all |
+| MG4 | May the kind of a track change (fixed to prime, linked to unlinked)? | **Answered:** the same kind at first, and another can be picked |
+| MG4 | What says that it pays? | **Answered:** the value today by the average rate of new mortgages, as the fee's own discounting; beside it what is paid in all, and when the fee is back |
+| MG4 | An appraiser, opening a file, registration | **Answered:** one field for all of them, ₪0 at first |
+| MG4 | Waiting for the next reduction | **Answered:** at rates that do not move, and how many points the offer may rise until then |
+| MG4 | A sweep over history here too? | **Answered:** yes: a loan taken in every month since 2013 and refinanced after some years, with a histogram |
+| MG4 | The new rate it opens with | **Answered:** today's average |
 
 ## Numbers kept for this phase
 ADR 0300 to 0309 and demo steps 2378 to 2449; `app.db` stays at version 21. Phase TX, which may be built at the same time, has its own

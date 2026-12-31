@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.mortgage import Asked, MortgageRequest, asked, averages_of, last_set, refusal
+from app.api.mortgage import Asked, MortgageRequest, asked, averages_of, refusal
 from app.api.planner import MarketOptionIn, fees_of, filled, load_mix, taxes_of
 from app.api.scenario import month_shifts
 from app.data.bar_service import BarService
@@ -34,7 +34,7 @@ from app.planner.deposits import EPOCH, add_months
 from app.planner.inflation import HISTORICAL_FROM
 from app.planner.market import FillSpec, PlanError
 from app.planner.notes import Assumption, Noted
-from app.planner.prepay import After, discounted_months
+from app.planner.prepay import After, discounted_months, last_set
 from app.planner.prepay_history import Averages, Loan, Window, sweep
 from app.planner.scenario import Account
 from app.planner.study import effective_samples
