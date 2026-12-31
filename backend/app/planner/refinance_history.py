@@ -78,8 +78,8 @@ class Plan:
     """What is swept: today's track and its offer, and their margins above the average ones."""
 
     track: Track
-    #: None months: as many as the track has left.
     offer: Track
+    #: The offer is for as long as the track has left, whatever its months are.
     whole_term: bool
     taken: date
     left: float

@@ -255,6 +255,9 @@ ALLOWED = {
     ("planner/prepay_data.py", "known_path"),
     ("planner/prepay_data.py", "drawn_paths"),
     ("planner/prepay_data.py", "index_change"),
+    # A refinancing (MG4): the rate of a day that passed, by which the average prime loan's spread
+    # is read and at which a start of the sweep then stays.
+    ("planner/refinance_history.py", "boi_rate"),
 }
 READERS = {"historical_cpi", "historical_anchor"}
 
