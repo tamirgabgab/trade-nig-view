@@ -127,7 +127,6 @@ class RefinanceRequest(LoanIn):
 class RefinancedTrackOut(BaseModel):
     track: int = Field(description="Of the loan's, from 0")
     left: float
-    borrowed: float
     rate_pct: float = Field(description="The old track's yearly rate on the day")
     offer_pct: float = Field(description="The new one's; prime's is a spread")
     average_offer_pct: float | None = Field(description="Today's average of such loans")
@@ -138,7 +137,7 @@ class RefinancedTrackOut(BaseModel):
     fee: MortgageFeeOut
     costs: float = Field(description="Its part of the other costs, by what is left of it")
     payment: tuple[float, float] = Field(description="The next one: as it is, and refinanced")
-    ends: tuple[dt.date, dt.date]
+    ends: dt.date = Field(description="The new loan's last payment")
     above: float = Field(description="What the old payments are worth above what is left")
     below: float = Field(description="What is borrowed above the worth of the new payments")
     gain: float = Field(description="``above`` and ``below`` less the fee and the costs")
@@ -212,7 +211,6 @@ class RefinanceHistoryOut(Noted):
 class _Offer:
     """A marked track with its offer, on the day and on any later payment."""
 
-    track: int
     new: NewLoanIn
     switch: Switch
     #: The switch after a later payment, by the average rates of today.
@@ -318,14 +316,12 @@ def _offer(
     pays = pays_below(switch)
     table = switch.new()
     return _Offer(
-        i,
         new,
         switch,
         after,
         RefinancedTrackOut(
             track=i,
             left=left,
-            borrowed=switch.borrowed,
             rate_pct=100 * float(loan.tables[i].rate[month]),
             offer_pct=100 * offer.rate,
             average_offer_pct=None if average is None else 100 * average.rate,
@@ -336,10 +332,7 @@ def _offer(
             fee=fee_out(fees, FeeWay.SHARE),
             costs=costs,
             payment=(float(switch.old[0]), float(table.payment[0])),
-            ends=(
-                add_months(body.start, track.months),
-                add_months(body.start, month + offer.months),
-            ),
+            ends=add_months(body.start, month + offer.months),
             above=switch.above,
             below=switch.below(),
             gain=switch.gain(),
@@ -376,7 +369,7 @@ def _waits(body: RefinanceRequest, offers: Sequence[_Offer], month: int) -> list
             RefinanceWaitOut(
                 day=add_months(body.start, later),
                 reduction_pct=100 * let_off(later),
-                changes=[o.track for o in left if on_change(o.switch.track, later)],
+                changes=[o.out.track for o in left if on_change(o.switch.track, later)],
                 fee=sum(s.fee for s in then),
                 gain=sum(d * s.gain() for d, s in worth),
                 rise_pct=None if rise is None else 100 * rise,
@@ -389,7 +382,7 @@ def _notes(body: RefinanceRequest, ask: Asked, offers: Sequence[_Offer]) -> list
     out: list[str] = [Assumption(a) for a in ASSUMPTIONS]
     month = ask.loan.month
     for o in offers:
-        name, track = f"Track {o.track + 1}", o.switch.track
+        name, track = f"Track {o.out.track + 1}", o.switch.track
         if o.out.average is not None and o.out.granted is None:
             out.append(f"{name}: {NO_GRANT}")
         offer = o.switch.offer
@@ -400,7 +393,7 @@ def _notes(body: RefinanceRequest, ask: Asked, offers: Sequence[_Offer]) -> list
             )
         change = last_set(track, month) + track.reset_months
         if track.kind is RateKind.VARIABLE and change < track.months:
-            rates = ask.loan.tables[o.track].rate
+            rates = ask.loan.tables[o.out.track].rate
             now, then = float(rates[month]), float(rates[change])
             if abs(then - now) > 5e-5:  # noqa: PLR2004 - half of the last digit shown
                 out.append(
@@ -429,7 +422,7 @@ def _offers(body: RefinanceRequest, macro: Macro) -> tuple[Asked, list[_Offer]]:
 def answer(body: RefinanceRequest, macro: Macro) -> RefinanceOut:
     ask, offers = _offers(body, macro)
     loan, month = ask.loan, ask.loan.month
-    marked = {o.track for o in offers}
+    marked = {o.out.track for o in offers}
     rest = [t for i, t in enumerate(loan.tables) if i not in marked]
     others = sum(float(np.sum(t.payment[month:])) for t in rest)
     next_other = sum(float(t.payment[month]) for t in rest)
@@ -475,7 +468,7 @@ def _start_out(start: Start) -> RefinanceStartOut:
 
 def history(body: RefinanceHistoryRequest, macro: Macro) -> RefinanceHistoryOut:
     ask, offers = _offers(body, macro)
-    picked = next((o for o in offers if o.track == body.track), None)
+    picked = next((o for o in offers if o.out.track == body.track), None)
     if picked is None:
         raise PlanError("Mark the track to look at in history", "new")
     track, month, new = picked.switch.track, ask.loan.month, picked.new

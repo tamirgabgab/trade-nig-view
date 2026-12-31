@@ -5,13 +5,13 @@ import { newType, type MortgageForm } from '../../store/mortgageStore.ts';
 import { percent, shekels, span } from '../plannerFormat.ts';
 import { spreadOf } from './mortgageStarts.ts';
 
-export type RefinanceStart = RefinanceHistory['sweeps'][number]['starts'][number];
+type RefinanceStart = RefinanceHistory['sweeps'][number]['starts'][number];
 
 const pct = (value: number | null | undefined, signed = false) =>
   format(value, 'percent', { signed });
 
 /** A rate as its loan is quoted: prime's is the spread on it. */
-export const quoted = (prime: boolean, value: number | null | undefined) =>
+const quoted = (prime: boolean, value: number | null | undefined) =>
   prime && value !== null && value !== undefined ? `Prime ${pct(value, true)}` : pct(value);
 
 /** A refinanced track's rate now and its offer, quoted, and whether each is prime. */

@@ -78401,10 +78401,6 @@
             "type": "number",
             "title": "Left"
           },
-          "borrowed": {
-            "type": "number",
-            "title": "Borrowed"
-          },
           "rate_pct": {
             "type": "number",
             "title": "Rate Pct",
@@ -78488,20 +78484,10 @@
             "description": "The next one: as it is, and refinanced"
           },
           "ends": {
-            "prefixItems": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "string",
-                "format": "date"
-              }
-            ],
-            "type": "array",
-            "maxItems": 2,
-            "minItems": 2,
-            "title": "Ends"
+            "type": "string",
+            "format": "date",
+            "title": "Ends",
+            "description": "The new loan's last payment"
           },
           "above": {
             "type": "number",
@@ -78543,7 +78529,6 @@
         "required": [
           "track",
           "left",
-          "borrowed",
           "rate_pct",
           "offer_pct",
           "average_offer_pct",

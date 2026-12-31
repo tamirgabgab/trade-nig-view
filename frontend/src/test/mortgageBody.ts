@@ -119,7 +119,6 @@ export const REFINANCED: RefinanceResult = {
     {
       track: 0,
       left: 333_000,
-      borrowed: 333_000,
       rate_pct: 4.8,
       offer_pct: 3.5,
       average_offer_pct: 4,
@@ -130,7 +129,7 @@ export const REFINANCED: RefinanceResult = {
       fee: { ...FEE, total: 18_953, discounting: 23_616, reduction: 4723 },
       costs: 0,
       payment: [2161, 1931],
-      ends: ['2046-12-31', '2046-12-31'],
+      ends: '2046-12-31',
       above: 23_616,
       below: 14_299,
       gain: 18_962,
@@ -143,7 +142,6 @@ export const REFINANCED: RefinanceResult = {
     {
       track: 1,
       left: 333_000,
-      borrowed: 333_000,
       rate_pct: 4.25,
       offer_pct: -0.45,
       average_offer_pct: -0.45,
@@ -154,7 +152,7 @@ export const REFINANCED: RefinanceResult = {
       fee: { ...FEE, total: 60 },
       costs: 0,
       payment: [2062, 2070],
-      ends: ['2046-12-31', '2046-12-31'],
+      ends: '2046-12-31',
       above: -14_000,
       below: 13_098,
       gain: -962,

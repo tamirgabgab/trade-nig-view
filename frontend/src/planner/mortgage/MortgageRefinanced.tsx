@@ -48,7 +48,7 @@ const tracksFile = ({ tracks }: RefinanceResult) =>
     other_costs: t.costs,
     next_payment_now: t.payment[0],
     next_payment_after: t.payment[1],
-    ends: t.ends[1],
+    ends: t.ends,
     gain: t.gain,
   }));
 
@@ -125,7 +125,7 @@ export function MortgageRefinanced({
           ['New rate', (t) => ratesOf(t, form).offer],
           ['Pays below', (t) => ratesOf(t, form).decides],
           ['The bank’s fee', (t) => shekels(t.fee.total)],
-          ['Last payment', (t) => formatDay(t.ends[1])],
+          ['Last payment', (t) => formatDay(t.ends)],
           ['Gained', (t) => signedShekels(t.gain)],
         ]}
         rows={tracks}

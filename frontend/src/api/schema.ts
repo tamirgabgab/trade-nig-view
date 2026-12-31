@@ -34594,8 +34594,6 @@ export interface components {
             track: number;
             /** Left */
             left: number;
-            /** Borrowed */
-            borrowed: number;
             /**
              * Rate Pct
              * @description The old track's yearly rate on the day
@@ -34635,11 +34633,12 @@ export interface components {
                 number,
                 number
             ];
-            /** Ends */
-            ends: [
-                string,
-                string
-            ];
+            /**
+             * Ends
+             * Format: date
+             * @description The new loan's last payment
+             */
+            ends: string;
             /**
              * Above
              * @description What the old payments are worth above what is left

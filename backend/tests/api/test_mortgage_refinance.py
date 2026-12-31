@@ -52,7 +52,7 @@ def test_the_example_by_its_numbers(client: TestClient) -> None:
     assert track["payment"] == pytest.approx([before, after])
     assert got["payment"][0] - got["payment"][1] == pytest.approx(before - after)
     assert got["to_pay"][0] - got["to_pay"][1] == pytest.approx(240 * (before - after) - 18_953.53)
-    assert track["ends"] == ["2046-12-20", "2046-12-20"]
+    assert track["ends"] == "2046-12-20"
     assert (got["owed"], got["reduction_pct"]) == (pytest.approx(1_000_000), 20)
     [wait] = got["waits"]
     assert (wait["day"], wait["reduction_pct"], wait["changes"]) == ("2027-12-20", 30, [])
@@ -100,16 +100,17 @@ def test_the_fee_in_the_loan(client: TestClient) -> None:
     offer = {**FELL, "rate_pct": 3.5}
     got = run(client, new=[offer, None, None], fee_in_loan=True, costs=500)
     [track] = got["tracks"]
-    assert track["borrowed"] == pytest.approx(333_000 + 18_953.53, abs=0.01)
     assert got["cash"] == 500
-    assert track["payment"][1] == pytest.approx(annuity(track["borrowed"], 0.035 / 12, 240))
+    assert track["payment"][1] == pytest.approx(
+        annuity(333_000 + track["fee"]["total"], 0.035 / 12, 240)
+    )
     assert track["pays_below_pct"] < 4.1604
 
 
 def test_another_term_and_another_kind(client: TestClient) -> None:
     got = run(client, new=[{**FELL, "rate_pct": 3.5, "months": 480}, None, None])
     [track] = got["tracks"]
-    assert track["ends"] == ["2046-12-20", "2066-12-20"]
+    assert track["ends"] == "2066-12-20"
     assert track["payment"][1] == pytest.approx(annuity(333_000, 0.035 / 12, 480))
     assert track["gain"] > 21_832  # longer than the 25 years of the plan's example
     [wait] = got["waits"]
