@@ -456,3 +456,36 @@ test('mortgage: refinance it, now or later, and in every month since 2013 (MG4)'
     },
   );
 });
+
+test('mortgage: explained, and from every typed fee to the law’s (MG5)', async ({ page }) => {
+  await freshStart(page);
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner', exact: true })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+
+  await demoStep(
+    page,
+    '2408',
+    'Beside the Apartment’s typed early-repayment fee, a line opens the Mortgage tab; each of its modes has a page with an example of three payments and an exercise',
+    async () => {
+      await planner.getByRole('tab', { name: 'Apartment' }).click();
+      await planner
+        .getByRole('tabpanel', { name: 'Apartment' })
+        .getByRole('button', { name: 'Mortgage tab' })
+        .click();
+      const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+      for (const [mode, title] of [
+        ['Repay or invest', 'Repay a mortgage early, or invest'],
+        ['Refinance', 'Refinancing a mortgage'],
+      ] as const) {
+        await tab.getByRole('radio', { name: mode }).click();
+        await tab.getByRole('link', { name: title }).click();
+        const drawer = page.getByRole('complementary', { name: title });
+        await expect(drawer.getByRole('heading', { name: 'Worked example' })).toBeVisible();
+        await expect(drawer.getByRole('heading', { name: 'Answers', exact: true })).toBeVisible();
+      }
+    },
+  );
+});

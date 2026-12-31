@@ -1332,11 +1332,11 @@ def test_refinancing_page() -> None:
         rows.append(
             f"| {name} | {shekels(new, 2)} | {shekels(lost, 2)} | "
             f"{minus}{shekels(abs(round(added, 2)), 2)} | "
-            f"{MINUS}{shekels(fee, 2)} | **{shekels(gain, 2)}** |"
+            f"**{shekels(gain, 2)}** |"
         )
     new, added, gain = gained(0.003, 0.005, fee)
     rows.append(f"| 0.3 % | {shekels(new, 2)} |")
-    rows.append(f"| {shekels(added, 2)} | {MINUS}{shekels(fee, 2)} | **{shekels(gain, 2)}** |")
+    rows.append(f"| {shekels(added, 2)} | **{shekels(gain, 2)}** |")
     at_average = level(300_000, 0.005, 3)
     pays = root(lambda q: worth([old - level(300_000, q, 3)] * 3, 0.005) - fee, 0.001, 0.02)
     engine = pays_below(switched(THREE, THREE_PATH, 60, 0.005, 0.005))

@@ -81,12 +81,12 @@ The loan of [the other page](learn:repay-or-invest#worked-example): the last thr
 
 **3. Four offers.** The new payments are brought to today at the same 0.5 %:
 
-| The offer, a month | New payment | From the fall of the average | From the offer | The fee | **Gained** |
-|---|---|---|---|---|---|
-| 0.6 % | ₪101,202.39 | ₪2,985.01 | −₪596.22 | −₪2,149.51 | **₪239.29** |
-| 0.5 %, the average | ₪101,001.66 | ₪2,985.01 | ₪0.00 | −₪2,149.51 | **₪835.50** |
-| 0.4 % | ₪100,801.06 | ₪2,985.01 | ₪595.83 | −₪2,149.51 | **₪1,431.33** |
-| 0.3 % | ₪100,600.60 | ₪2,985.01 | ₪1,191.26 | −₪2,149.51 | **₪2,026.76** |
+| The offer, a month | New payment | From the fall of the average | From the offer | **Gained, after the fee** |
+|---|---|---|---|---|
+| 0.6 % | ₪101,202.39 | ₪2,985.01 | −₪596.22 | **₪239.29** |
+| 0.5 %, the average | ₪101,001.66 | ₪2,985.01 | ₪0.00 | **₪835.50** |
+| 0.4 % | ₪100,801.06 | ₪2,985.01 | ₪595.83 | **₪1,431.33** |
+| 0.3 % | ₪100,600.60 | ₪2,985.01 | ₪1,191.26 | **₪2,026.76** |
 
 At the average the gain is the reduction less ₪60: $895.50 - 60 =$ ₪835.50. The payment fell by ₪1,004.97 a month, ₪3,014.91
 in all, and most of it went to the bank.
