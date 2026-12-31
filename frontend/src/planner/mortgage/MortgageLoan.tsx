@@ -6,8 +6,13 @@ import { Card } from '../../components/Card.tsx';
 import { DateField } from '../../components/DateField.tsx';
 import panel from '../../components/IndicatorSettingsPanel.module.css';
 import { monthsLater } from '../../store/hindsightStore.ts';
-import { MOST_TRACKS, useMortgageStore, type MortgageTrack } from '../../store/mortgageStore.ts';
-import { newTerms } from '../../store/plannerHomeStore.ts';
+import {
+  MOST_TRACKS,
+  mortgageTrack,
+  useMortgageStore,
+  type MortgageTrack,
+} from '../../store/mortgageStore.ts';
+import { newTerms, TRACK_RATE } from '../../store/plannerHomeStore.ts';
 import styles from '../Planner.module.css';
 import { PlannerField } from '../PlannerField.tsx';
 import { PlannerLearn } from '../PlannerLearn.tsx';
@@ -28,6 +33,9 @@ export function MortgageLoan() {
   const change = (index: number, changes: Partial<MortgageTrack>) => {
     update({ tracks: tracks.map((t, i) => (i === index ? { ...t, ...changes } : t)) });
   };
+  /** Another kind: a new rate of the same kind, if one was typed, was of the kind before. */
+  const offer = ({ to }: MortgageTrack, type: MortgageTrack['type'] | undefined) =>
+    type === undefined || to.type !== 'same' ? {} : { to: { ...to, rate: TRACK_RATE[type] } };
   return (
     <Card title="The loan" className={styles.section}>
       <div className={styles.grid}>
@@ -63,7 +71,7 @@ export function MortgageLoan() {
             id={index === 0 ? 'planner-mortgage-tracks' : undefined}
             track={track}
             onChange={(changes) => {
-              change(index, changes);
+              change(index, { ...changes, ...offer(track, changes.type) });
             }}
             onRemove={() => {
               // The repaid track stays the same one, or is the first when it is removed.
@@ -106,7 +114,7 @@ export function MortgageLoan() {
         id={tracks.length === 0 ? 'planner-mortgage-tracks' : undefined}
         disabled={tracks.length >= MOST_TRACKS}
         onClick={() => {
-          update({ tracks: [...tracks, { ...newTerms('fixed'), amount: 100_000, months: 288 }] });
+          update({ tracks: [...tracks, mortgageTrack(newTerms('fixed'), 100_000, 288)] });
         }}
       >
         <Plus size={14} aria-hidden="true" />

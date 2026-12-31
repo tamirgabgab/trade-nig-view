@@ -6,10 +6,11 @@ import type {
   MortgageMix,
   MortgageRequest,
   MortgageSweepRequest,
+  RefinanceRequest,
 } from '../../api/mortgage.ts';
 import { exampleMortgage, useMortgageStore } from '../../store/mortgageStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../../store/plannerStore.ts';
-import { HISTORY, MORTGAGE } from '../../test/mortgageBody.ts';
+import { HISTORY, MORTGAGE, REFINANCED, REFINANCE_HISTORY } from '../../test/mortgageBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../../test/render.tsx';
 import { PlannerMortgage } from './PlannerMortgage.tsx';
 import { mortgageStory } from './mortgageWords.ts';
@@ -29,7 +30,7 @@ const LEDGER = {
 };
 
 beforeEach(() => {
-  useMortgageStore.setState({ form: exampleMortgage() });
+  useMortgageStore.setState({ form: exampleMortgage(), mode: 'repay' });
   usePlannerStore.setState({ ...sanitizePersisted(null) });
 });
 
@@ -320,5 +321,113 @@ describe('PlannerMortgage', () => {
     await user.click(press('Run every start'));
     expect(await screen.findByText(/No security has prices/)).toBeVisible();
     expect(screen.queryByRole('table', { name: 'The portfolio of the sweep' })).toBeNull();
+  });
+});
+
+describe('PlannerMortgage, refinancing', () => {
+  it('sends the offers typed, shows the tracks, the rate that decides and the later days', async () => {
+    const user = userEvent.setup();
+    const sent: RefinanceRequest[] = [];
+    stubApi({
+      ...LEDGER,
+      [PATH]: { body: MORTGAGE },
+      [`${PATH}/refinance`]: (_url, init) => {
+        sent.push(JSON.parse(init?.body as string) as RefinanceRequest);
+        return jsonResponse(REFINANCED);
+      },
+    });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    await screen.findByRole('table', { name: 'The three ways' });
+
+    await user.click(screen.getByRole('radio', { name: 'Refinance' }));
+    expect(screen.getByRole('heading', { name: 'Planner: refinance the mortgage' })).toBeVisible();
+    expect(screen.queryByLabelText('Tax on the real gain %')).toBeNull();
+    expect(screen.queryByRole('table', { name: 'The three ways' })).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Track 1 new rate'), 'Typed');
+    await user.clear(screen.getByLabelText('Track 1 new rate %'));
+    await user.type(screen.getByLabelText('Track 1 new rate %'), '3.5');
+    await user.click(screen.getByLabelText('Refinance Track 3: variable rate, CPI-linked'));
+    expect(screen.queryByLabelText('Track 3 new rate')).toBeNull();
+    await user.click(press('Run'));
+
+    expect(await screen.findByText(/^Refinancing gains ₪18,000\.00/)).toBeVisible();
+    expect(sent.map((r) => r.new.map((n) => n && n.rate_pct))).toEqual([[3.5, null, null]]);
+    expect(sent[0]?.new[2]).toBeNull();
+    expect(cells('The whole loan', /^That is back after/)).toEqual([
+      'That is back after',
+      '—',
+      '98 months',
+    ]);
+    expect(cells('Track by track', /^Track 2/).slice(1, 4)).toEqual([
+      'Prime −0.50%',
+      'Prime −0.45%',
+      'Prime −0.50%',
+    ]);
+    // The parts of a track, and of them all, add up to its gain.
+    expect(cells('Where the gain comes from', /^Gained/).slice(1)).toEqual([
+      '+₪18,962.00',
+      '−₪962.00',
+      '+₪18,000.00',
+    ]);
+    expect(cells('Now, or later', /^31\/12\/2027/).slice(1)).toEqual([
+      '30.00%',
+      'Track 3',
+      '₪15,452.00',
+      '+₪19,100.00',
+      '+0.03 points',
+    ]);
+    expect(screen.getByText(/^Other costs are ₪0 here/)).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: /^Refinancing minus staying by new rate/ }),
+    ).toBeVisible();
+    await user.selectOptions(screen.getByLabelText('The new rate of'), 'Track 2: prime');
+    expect(
+      screen.getByRole('img', { name: /^Refinancing minus staying by new spread on prime/ }),
+    ).toBeVisible();
+
+    // Each mode keeps its answer.
+    await user.click(screen.getByRole('radio', { name: 'Repay or invest' }));
+    expect(screen.getByRole('table', { name: 'The three ways' })).toBeVisible();
+    expect(screen.queryByRole('table', { name: 'Track by track' })).toBeNull();
+  });
+
+  it('runs a track over every month, and drops the answer with its run', async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    stubApi({
+      ...LEDGER,
+      [`${PATH}/refinance`]: { body: REFINANCED },
+      [`${PATH}/refinance/history`]: (_url, init) => {
+        asked.push((JSON.parse(init?.body as string) as { track: number }).track);
+        return jsonResponse(REFINANCE_HISTORY);
+      },
+    });
+    useMortgageStore.setState({ mode: 'refinance' });
+    renderWithQuery(<PlannerMortgage hidden={false} />);
+    await user.click(press('Run'));
+    const history = await screen.findByRole('region', { name: 'Every month since 2013' });
+    // Prime has no discounting, so nothing to sweep.
+    expect(
+      within(within(history).getByLabelText('Refinanced in history'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Track 1: fixed rate, unlinked', 'Track 3: variable rate, CPI-linked']);
+    await user.click(press('Run every month'));
+    expect(
+      await screen.findByText(/^Of 3 loans refinanced after 5 years, 66\.67% gained/),
+    ).toBeVisible();
+    expect(cells('By the years until it', /^5 years/).slice(1, 4)).toEqual(['3', '1.20', '66.67%']);
+    await user.selectOptions(screen.getByLabelText('Refinanced after'), '1 year');
+    expect(screen.getByText(/^2 loans taken from 30\/04\/2013/)).toBeVisible();
+
+    await user.selectOptions(
+      screen.getByLabelText('Refinanced in history'),
+      'Track 3: variable rate, CPI-linked',
+    );
+    expect(screen.queryByRole('table', { name: 'By the years until it' })).toBeNull();
+    await user.click(press('Run every month'));
+    await screen.findByRole('table', { name: 'By the years until it' });
+    expect(asked).toEqual([0, 2]);
   });
 });

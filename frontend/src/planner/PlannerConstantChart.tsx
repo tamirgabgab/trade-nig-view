@@ -49,10 +49,11 @@ export function PlannerConstantChart({
     const shown = around(curve, (p) => p.value, from, to).map((p) => p.difference);
     const range = extent([0, ...shown], 0.06);
     const py = scale(range, [H - AXIS, TOP]);
-    return {
-      py,
-      ticks: niceTicks(...range, 4).filter((v) => py(v) > TOP + 6 && py(v) < H - AXIS - 6),
-    };
+    const ticks = (count: number) =>
+      niceTicks(...range, count).filter((v) => py(v) > TOP + 6 && py(v) < H - AXIS - 6);
+    const few = ticks(4);
+    // A step rounded up may leave the zero alone, which is no scale.
+    return { py, ticks: few.length > 1 ? few : ticks(8) };
   };
   const view = usePageChart({
     domain: [first, last],

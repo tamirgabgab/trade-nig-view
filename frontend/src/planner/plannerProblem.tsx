@@ -46,6 +46,7 @@ export const PROBLEM_FIELDS: Record<string, [id: string, name: string, verb: str
     mortgage_day: ['planner-mortgage-day', 'Repaid on', '', 'mortgage'],
     mortgage_amount: ['planner-mortgage-amount', 'Amount', '', 'mortgage'],
     mortgage_average: ['planner-mortgage-average', 'Average rate now', '', 'mortgage'],
+    mortgage_new: ['planner-mortgage-new', 'the new loans', '', 'mortgage'],
     contents: ['planner-compare-contents', 'what each option holds', '', 'compare'],
   };
 

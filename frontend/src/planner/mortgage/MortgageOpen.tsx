@@ -29,6 +29,7 @@ export function MortgageOpen({
           `The Mortgage tab has the loan of ${from}.`,
           () => {
             useMortgageStore.getState().update(loan);
+            useMortgageStore.getState().setMode('repay');
           },
           keepMortgage,
         );

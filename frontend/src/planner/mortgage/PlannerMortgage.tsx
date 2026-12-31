@@ -1,82 +1,81 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
-import { runMortgage, type MortgageResult } from '../../api/mortgage.ts';
+import { refinanceMortgage, runMortgage } from '../../api/mortgage.ts';
 import { Button } from '../../components/Button.tsx';
+import { SegmentedControl } from '../../components/SegmentedControl.tsx';
 import {
   keepMortgage,
   lacks,
   toMortgage,
+  toRefinance,
   useMortgageStore,
-  type MortgageForm,
 } from '../../store/mortgageStore.ts';
 import styles from '../Planner.module.css';
 import { PlannerError } from '../PlannerError.tsx';
 import { PlannerGuide } from '../PlannerGuide.tsx';
-import { ProblemContext, problemOf, type PlannerProblem } from '../plannerProblem.tsx';
+import { ProblemContext } from '../plannerProblem.tsx';
 import { PlannerRan } from '../PlannerRan.tsx';
-import { ranWith, runOnCtrlEnter, useRequestSources, type Ran } from '../plannerRun.ts';
+import { runOnCtrlEnter, useRequestSources } from '../plannerRun.ts';
 import { resetInputs } from '../scenarioState.ts';
 import { MortgageAssumed } from './MortgageAssumed.tsx';
 import { MortgageLoan } from './MortgageLoan.tsx';
 import { MortgageMoney } from './MortgageMoney.tsx';
+import { MortgageOffers } from './MortgageOffers.tsx';
+import { MortgageRefinanced } from './MortgageRefinanced.tsx';
 import { MortgageRepaid } from './MortgageRepaid.tsx';
 import { MortgageResults } from './MortgageResults.tsx';
+import { useMortgageRun } from './useMortgageRun.ts';
 
 /** The fields whose refusal shows under them. */
 const UNDER = ['mortgage_start', 'mortgage_day', 'mortgage_amount'];
 
+const MODES = [
+  { value: 'repay', label: 'Repay or invest' },
+  { value: 'refinance', label: 'Refinance' },
+] as const;
+const LOAN =
+  'Enter the loan by its tracks: what is left of each, its rate and its length. An example is there.';
+const REPAY = {
+  answers:
+    'What repaying a part of a mortgage early costs and saves, beside investing the same money, and from which yearly return investing wins.',
+  steps: [
+    LOAN,
+    'Pick the track, the amount and the day, and where the money comes from.',
+    'Run: the three ways side by side, the bank’s fee, and the return that decides.',
+  ],
+};
+const REFINANCE = {
+  answers:
+    'What replacing tracks of a mortgage by new ones gains after the bank’s fee, below which rate it pays, and whether to wait.',
+  steps: [
+    LOAN,
+    'Mark the tracks to replace, and type the rate and the length you were offered. A rate starts at today’s average.',
+    'Run: the gain by track, the rate that decides, what waiting is worth, and the same in every month since 2013.',
+  ],
+};
+
 /**
  * The Mortgage tab (MG2, ADR 0301): repay a part of a loan and shorten it, repay it and pay less a
- * month, or invest the money; and the return from which investing wins. The form is kept in the
- * browser; the results come from POST /api/planner/mortgage, or from the ledger's when the money is
- * a holding's. Nothing is sold or written.
+ * month, or invest the money; and the return from which investing wins. Or refinance it (MG4, ADR
+ * 0303). The form is kept in the browser; the results come from POST /api/planner/mortgage, or from
+ * the ledger's when the money is a holding's. Nothing is sold or written.
  */
 export function PlannerMortgage({ hidden }: { hidden: boolean }) {
   const form = useMortgageStore((s) => s.form);
-  const [running, setRunning] = useState<'run' | 'draw' | null>(null);
-  const [shown, setShown] = useState<{
-    result: MortgageResult;
-    form: MortgageForm;
-    ran: Ran;
-  } | null>(null);
-  // The error, with the inputs it was for: an edit clears it. A draw's is of the run on screen, so it
-  // stays, under no field.
-  const [failed, setFailed] = useState<{
-    problem: PlannerProblem;
-    form: MortgageForm;
-    draw: boolean;
-  } | null>(null);
-  const error =
-    failed?.form === form
-      ? failed.problem
-      : failed?.draw === true
-        ? { message: failed.problem.message }
-        : null;
+  const mode = useMortgageStore((s) => s.mode);
+  const setMode = useMortgageStore((s) => s.setMode);
+  // Drawing worlds asks for the same answer, with the range of its bars.
+  const repay = useMortgageRun(form, toMortgage, (request, draw) =>
+    runMortgage({ ...request, draw }),
+  );
+  const refinance = useMortgageRun(form, toRefinance, refinanceMortgage);
+  const refinancing = mode === 'refinance';
+  const { run, running, ran, error } = refinancing ? refinance : repay;
   const inputs = useRef<HTMLFormElement>(null);
   useRequestSources();
-  const missing = lacks(form);
+  const missing = lacks(form, mode);
   const ready = missing === null;
-
-  /** Drawing worlds asks for the same answer, with the range of its bars. */
-  const run = (of: MortgageForm, draw = false) => {
-    const request = toMortgage(of);
-    setRunning(draw ? 'draw' : 'run');
-    setFailed(null);
-    runMortgage({ ...request, draw })
-      .then((result) => {
-        setShown({ result, form: of, ran: ranWith(request) });
-      })
-      .catch((cause: unknown) => {
-        const problem = problemOf(cause);
-        if (draw) problem.message = `Worlds not drawn: ${problem.message}`;
-        setFailed({ problem, form: of, draw });
-        // Never an error above the results of an earlier, different request; a draw is of the same.
-        if (!draw) setShown(null);
-      })
-      .finally(() => {
-        setRunning(null);
-      });
-  };
+  const again = () => inputs.current?.requestSubmit();
 
   return (
     <div
@@ -96,14 +95,31 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (ready && running === null) run(form);
+            if (ready && running === null) run();
           }}
         >
-          <h1 className={styles.title}>Planner: repay the mortgage, or invest</h1>
+          <h1 className={styles.title}>
+            {refinancing
+              ? 'Planner: refinance the mortgage'
+              : 'Planner: repay the mortgage, or invest'}
+          </h1>
+          <SegmentedControl
+            label="What to do with the loan"
+            options={MODES}
+            value={mode}
+            onChange={setMode}
+            className={styles.modes}
+          />
           <MortgageLoan />
-          <MortgageRepaid />
-          <MortgageMoney />
-          <MortgageAssumed />
+          {refinancing ? (
+            <MortgageOffers />
+          ) : (
+            <>
+              <MortgageRepaid />
+              <MortgageMoney />
+            </>
+          )}
+          <MortgageAssumed invests={!refinancing} />
           <div className={styles.actions}>
             <Button variant="primary" type="submit" disabled={running !== null || !ready}>
               {running === 'run' ? 'Running…' : 'Run'}
@@ -121,14 +137,9 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
       </ProblemContext>
       <div className={styles.results} aria-live="polite" aria-busy={running !== null}>
         {error !== null && <PlannerError problem={error} shown={UNDER} />}
-        {shown === null && (
+        {ran === null && (
           <PlannerGuide
-            answers="What repaying a part of a mortgage early costs and saves, beside investing the same money, and from which yearly return investing wins."
-            steps={[
-              'Enter the loan by its tracks: what is left of each, its rate and its length. An example is there.',
-              'Pick the track, the amount and the day, and where the money comes from.',
-              'Run: the three ways side by side, the bank’s fee, and the return that decides.',
-            ]}
+            {...(refinancing ? REFINANCE : REPAY)}
             note="An estimate, not financial advice: the bank’s own statement decides the fee."
           >
             <Button type="submit" form="planner-mortgage" disabled={running !== null || !ready}>
@@ -136,24 +147,35 @@ export function PlannerMortgage({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
-        <PlannerRan
-          ran={shown?.ran ?? null}
-          now={() => toMortgage(form)}
-          running={running !== null}
-          ready={ready}
-          onAgain={() => inputs.current?.requestSubmit()}
-        >
-          {shown !== null && (
-            <MortgageResults
-              result={shown.result}
-              form={shown.form}
-              drawing={running === 'draw'}
-              onDraw={() => {
-                run(shown.form, true);
-              }}
-            />
-          )}
-        </PlannerRan>
+        {/* Both stay mounted: a mode keeps its answers while the other one is looked at. */}
+        <div hidden={refinancing}>
+          <PlannerRan
+            ran={repay.ran}
+            now={repay.now}
+            running={repay.running !== null}
+            ready={ready}
+            onAgain={again}
+          >
+            {repay.shown !== null && (
+              <MortgageResults
+                {...repay.shown}
+                drawing={repay.running === 'draw'}
+                onDraw={repay.draw}
+              />
+            )}
+          </PlannerRan>
+        </div>
+        <div hidden={!refinancing}>
+          <PlannerRan
+            ran={refinance.ran}
+            now={refinance.now}
+            running={refinance.running !== null}
+            ready={ready}
+            onAgain={again}
+          >
+            {refinance.shown !== null && <MortgageRefinanced {...refinance.shown} />}
+          </PlannerRan>
+        </div>
       </div>
     </div>
   );

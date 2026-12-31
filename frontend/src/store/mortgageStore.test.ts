@@ -6,6 +6,8 @@ import {
   lacks,
   readMortgage,
   toMortgage,
+  toRefinance,
+  useMortgageStore,
 } from './mortgageStore.ts';
 import { DEFAULT_HOME } from './plannerHomeStore.ts';
 import { useSettingsStore } from './settingsStore.ts';
@@ -148,5 +150,87 @@ describe('the Mortgage tab’s form', () => {
     expect(bad).toMatchObject({ track: 0, money: 'new', holding: null, tax: null });
     expect(bad.start).toBe(exampleMortgage().start);
     expect(bad.tracks).toMatchObject([{ amount: 5, type: 'fixed', repayment: 'spitzer' }]);
+  });
+});
+
+describe('the Mortgage tab’s refinancing', () => {
+  it('sends an offer of the same kind for every track, at the average rate and as long as is left', () => {
+    const form = exampleMortgage();
+    const request = toRefinance({ ...form, costs: 4000, feeInLoan: true });
+    const same = { rate_pct: null, months: null, average_pct: null, granted_pct: null };
+    expect(request.new).toEqual([
+      { ...same, kind: 'fixed', linked: false, reset_years: 5, repayment: 'spitzer' },
+      { ...same, kind: 'prime', linked: false, reset_years: 5, repayment: 'spitzer' },
+      { ...same, kind: 'variable', linked: true, reset_years: 5, repayment: 'spitzer' },
+    ]);
+    expect(request).toMatchObject({ costs: 4000, fee_in_loan: true, day: null, notice: true });
+    expect(request.tracks).toEqual(toMortgage(form).tracks);
+    expect('return_pct' in request).toBe(false);
+  });
+
+  it('sends what is typed, a track that stays as null, and averages only where a fee is by them', () => {
+    const [fixed, prime, linked] = exampleMortgage().tracks;
+    if (!fixed || !prime || !linked) throw new Error('three tracks');
+    const typed = { ownAverage: true, average: 4, ownGranted: true, granted: 5 };
+    const tracks = [
+      {
+        ...fixed,
+        repayment: 'equal_principal' as const,
+        to: {
+          ...fixed.to,
+          ...typed,
+          type: 'variable' as const,
+          resetYears: 3,
+          ownRate: true,
+          rate: 3.9,
+          ownMonths: true,
+          months: 180,
+        },
+      },
+      { ...prime, to: { ...prime.to, ...typed } },
+      { ...linked, resetYears: 1, repayment: 'balloon' as const, to: { ...linked.to, ...typed } },
+      { ...fixed, to: { ...fixed.to, on: false } },
+    ];
+    const [a, b, c, d] = toRefinance({ ...exampleMortgage(), tracks }).new;
+    expect(a).toEqual({
+      kind: 'variable',
+      linked: false,
+      reset_years: 3,
+      repayment: 'equal_principal',
+      months: 180,
+      rate_pct: 3.9,
+      average_pct: 4,
+      granted_pct: 5,
+    });
+    expect(b).toMatchObject({ kind: 'prime', average_pct: null, granted_pct: null });
+    expect(c).toMatchObject({ reset_years: 1, average_pct: null, repayment: 'spitzer' });
+    expect(d).toBeNull();
+  });
+
+  it('needs a marked track, and not the holding of the other mode', () => {
+    const form = exampleMortgage();
+    expect(lacks({ ...form, money: 'holding' }, 'refinance')).toBeNull();
+    const tracks = form.tracks.map((t) => ({ ...t, to: { ...t.to, on: false } }));
+    expect(lacks({ ...form, tracks }, 'refinance')).toBe('Mark a track to refinance.');
+    expect(lacks({ ...form, tracks })).toBeNull();
+  });
+
+  it('reads a form saved before it, and puts an unknown kind back', () => {
+    const { tracks, ...form } = exampleMortgage();
+    const before = tracks.map((t) => ({ ...t, to: undefined }));
+    expect(readMortgage({ ...form, tracks: before }).tracks[0]?.to).toEqual(tracks[0]?.to);
+    const odd = tracks.map((t) => ({ ...t, to: { ...t.to, type: 'x', months: 100 } }));
+    expect(readMortgage({ ...form, tracks: odd }).tracks[0]?.to).toMatchObject({
+      type: 'same',
+      months: 100,
+    });
+  });
+
+  it('keeps the mode when the inputs are reset', () => {
+    const { setMode, reset } = useMortgageStore.getState();
+    setMode('refinance');
+    reset();
+    expect(useMortgageStore.getState().mode).toBe('refinance');
+    setMode('repay');
   });
 });

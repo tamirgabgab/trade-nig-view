@@ -3,15 +3,17 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import type { LedgerLoan } from '../api/ledger.ts';
-import type { HoldingMortgageRequest, MortgageRequest } from '../api/mortgage.ts';
+import type { HoldingMortgageRequest, MortgageRequest, RefinanceRequest } from '../api/mortgage.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { monthsLater } from './hindsightStore.ts';
 import {
   newTerms,
   termsRequest,
+  TRACK_RATE,
   TRACK_TYPES,
   type HomeForm,
   type TrackTerms,
+  type TrackType,
 } from './plannerHomeStore.ts';
 import { sameKinds } from './plannerStore.ts';
 import { useSettingsStore } from './settingsStore.ts';
@@ -19,12 +21,37 @@ import { useSettingsStore } from './settingsStore.ts';
 /** The most tracks of a loan (`MAX_TRACKS`). */
 export const MOST_TRACKS = 3;
 
+/** The new loan offered for a track (MG4). */
+export interface NewLoan {
+  /** The track is refinanced; else it stays. */
+  on: boolean;
+  type: 'same' | TrackType;
+  /** Of a variable rate of another kind; the same kind's is the track's. */
+  resetYears: number;
+  /** The rate is typed; else today's average of such loans. */
+  ownRate: boolean;
+  /** As a track's: prime's is its spread. */
+  rate: number;
+  /** The length is typed; else as long as the track has left. */
+  ownMonths: boolean;
+  months: number;
+  /** The average rates the track's fee is by, as the repayment's. */
+  ownAverage: boolean;
+  average: number;
+  ownGranted: boolean;
+  granted: number;
+}
+
 export interface MortgageTrack extends TrackTerms {
   /** Shekels: see `amounts`. */
   amount: number;
   /** From the day the loan was taken. */
   months: number;
+  to: NewLoan;
 }
+
+/** What the tab answers: repay a part of the loan, or replace it by a new one (MG4). */
+export type MortgageMode = 'repay' | 'refinance';
 
 /** The Mortgage tab's form (MG2). */
 export interface MortgageForm {
@@ -60,14 +87,36 @@ export interface MortgageForm {
   /** The Bank of Israel's rate after the repayment is typed; else it stays as it is. */
   ownRate: boolean;
   rate: number;
+  /** Of a refinancing: the fee is added to the new loan, not paid on the day. */
+  feeInLoan: boolean;
+  /** Every other cost of it, in shekels. */
+  costs: number;
 }
 
-const track = (type: TrackTerms['type'], amount: number, rate: number): MortgageTrack => ({
-  ...newTerms(type),
-  amount,
-  months: 288,
-  rate,
+/** A track is refinanced as it is, at today's average rate, until another offer is typed. */
+const newLoan = (type: TrackType): NewLoan => ({
+  on: true,
+  type: 'same',
+  resetYears: 5,
+  ownRate: false,
+  rate: TRACK_RATE[type],
+  ownMonths: false,
+  months: 240,
+  ownAverage: false,
+  average: 4.5,
+  ownGranted: false,
+  granted: 4.5,
 });
+
+/** A track in the form: its terms, size and length, and an offer for it. */
+export const mortgageTrack = (
+  terms: TrackTerms,
+  amount: number,
+  months: number,
+): MortgageTrack => ({ ...terms, amount, months, to: newLoan(terms.type) });
+
+const track = (type: TrackType, amount: number, rate: number) =>
+  mortgageTrack({ ...newTerms(type), rate }, amount, 288);
 
 /** An example: ₪1,000,000 left for 20 years, a third fixed, a third prime and a third linked to the
  *  CPI with a rate set again every five years; taken four years ago. */
@@ -98,6 +147,8 @@ export const exampleMortgage = (): MortgageForm => ({
   tax: null,
   ownRate: false,
   rate: 4,
+  feeInLoan: false,
+  costs: 0,
 });
 
 /** Another loan in the form: all of its first track is repaid, today, by its own average rates. */
@@ -117,11 +168,9 @@ export function fromApartment(home: HomeForm): Partial<MortgageForm> | null {
   const shares = home.tracks.reduce((sum, t) => sum + t.share, 0);
   if (borrowed <= 0 || shares <= 0 || home.start === '') return null;
   const tracks = home.tracks
-    .map(({ share, years, ...terms }) => ({
-      ...terms,
-      amount: Math.round((borrowed * share) / shares),
-      months: Math.round(years * 12),
-    }))
+    .map(({ share, years, ...terms }) =>
+      mortgageTrack(terms, Math.round((borrowed * share) / shares), Math.round(years * 12)),
+    )
     .filter((t) => monthsLater(home.start, t.months) > localToday());
   return tracks.length === 0 ? null : loanOf({ start: home.start, amounts: 'borrowed', tracks });
 }
@@ -135,46 +184,88 @@ export function fromLoan(loan: LedgerLoan): Partial<MortgageForm> | null {
     start: loan.day,
     amounts: 'left',
     tracks: [
-      {
-        ...newTerms(kind === 'prime' ? kind : linked ? `${kind}_linked` : kind),
-        rate: loan.rate_pct,
-        repayment: loan.repayment,
-        resetYears: loan.reset_years,
-        amount: Math.round(loan.now * 100) / 100,
-        months: loan.months,
-      },
+      mortgageTrack(
+        {
+          ...newTerms(kind === 'prime' ? kind : linked ? `${kind}_linked` : kind),
+          rate: loan.rate_pct,
+          repayment: loan.repayment,
+          resetYears: loan.reset_years,
+        },
+        Math.round(loan.now * 100) / 100,
+        loan.months,
+      ),
     ],
   });
 }
 
 /** Why the form cannot run; null: it can. */
-export function lacks(form: MortgageForm): string | null {
+export function lacks(form: MortgageForm, mode: MortgageMode = 'repay'): string | null {
   if (form.start === '') return 'Enter the day the loan was taken.';
   if (form.tracks.length === 0) return 'Add a track.';
+  if (mode === 'refinance')
+    return form.tracks.some((t) => t.to.on) ? null : 'Mark a track to refinance.';
   if (form.money === 'holding' && form.holding === null) return 'Pick the holding to sell from.';
   return null;
 }
 
+/** The loan and the years ahead, of both modes. */
+const loanRequest = (form: MortgageForm) => ({
+  start: form.start,
+  amounts: form.amounts,
+  tracks: form.tracks.map((t) => ({
+    amount: t.amount,
+    months: Math.round(t.months),
+    ...termsRequest(t),
+  })),
+  day: form.day === '' ? null : form.day,
+  notice: form.notice,
+  inflation_pct: form.inflation,
+  rate_pct: form.ownRate ? form.rate : null,
+});
+
+/** The new loan has equal payments, or an equal principal where the track has. */
+export function toRefinance(form: MortgageForm): RefinanceRequest {
+  return {
+    ...loanRequest(form),
+    new: form.tracks.map(({ to, ...track }) => {
+      if (!to.on) return null;
+      const same = to.type === 'same';
+      const { kind, linked } = termsRequest({ ...track, type: newType(track, to) });
+      const averaged = hasDiscounting(track);
+      return {
+        kind,
+        linked,
+        reset_years: Math.round(same ? track.resetYears : to.resetYears),
+        repayment: track.repayment === 'equal_principal' ? 'equal_principal' : 'spitzer',
+        months: to.ownMonths ? Math.round(to.months) : null,
+        rate_pct: to.ownRate ? to.rate : null,
+        average_pct: averaged && to.ownAverage ? to.average : null,
+        granted_pct: averaged && to.ownGranted ? to.granted : null,
+      };
+    }),
+    fee_in_loan: form.feeInLoan,
+    costs: form.costs,
+  };
+}
+
+/** The kind of the loan a track is replaced by. */
+export const newType = (track: TrackTerms, to: NewLoan): TrackType =>
+  to.type === 'same' ? track.type : to.type;
+
+/** The fee of a rate fixed for more than a year has discounting, by average rates. */
+export const hasDiscounting = (track: TrackTerms): boolean =>
+  track.type !== 'prime' && (track.type.startsWith('fixed') || Math.round(track.resetYears) > 1);
+
 export function toMortgage(form: MortgageForm): MortgageRequest | HoldingMortgageRequest {
   const body: MortgageRequest = {
-    start: form.start,
-    amounts: form.amounts,
-    tracks: form.tracks.map((t) => ({
-      amount: t.amount,
-      months: Math.round(t.months),
-      ...termsRequest(t),
-    })),
+    ...loanRequest(form),
     track: form.track,
     amount: form.whole ? null : form.amount,
-    day: form.day === '' ? null : form.day,
     fee_way: form.feeWay,
-    notice: form.notice,
     average_pct: form.ownAverage ? form.average : null,
     granted_pct: form.ownGranted ? form.granted : null,
     return_pct: form.yearly,
-    inflation_pct: form.inflation,
     tax_pct: form.tax ?? useSettingsStore.getState().planner.gains_tax_pct,
-    rate_pct: form.ownRate ? form.rate : null,
     draw: false,
   };
   if (form.money === 'new' || form.holding === null) return body;
@@ -191,16 +282,14 @@ export function readMortgage(saved: unknown): MortgageForm {
   if (!isRecord(saved)) return D;
   const read = sameKinds(D, saved);
   const row = track('fixed', 100_000, 4.8);
+  const types = TRACK_TYPES.map(([type]) => type);
   const tracks = (Array.isArray(saved['tracks']) ? saved['tracks'] : [])
     .filter(isRecord)
     .map((t) => sameKinds(row, t))
     .map((t) => ({
       ...t,
-      type: oneOf(
-        TRACK_TYPES.map(([type]) => type),
-        t.type,
-        'fixed',
-      ),
+      type: oneOf(types, t.type, 'fixed'),
+      to: { ...t.to, type: oneOf(['same', ...types], t.to.type, 'same') },
       repayment: oneOf(['spitzer', 'equal_principal', 'grace', 'balloon'], t.repayment, 'spitzer'),
     }))
     .slice(0, MOST_TRACKS);
@@ -224,15 +313,22 @@ export function readMortgage(saved: unknown): MortgageForm {
   };
 }
 
-/** The Mortgage tab's last form, in this browser. */
+/** The Mortgage tab's last form and mode, in this browser. */
 export const useMortgageStore = create<{
   form: MortgageForm;
+  /** Beside the form: Reset inputs keeps it. */
+  mode: MortgageMode;
+  setMode: (mode: MortgageMode) => void;
   update: (changes: Partial<MortgageForm>) => void;
   reset: () => void;
 }>()(
   persist(
     (set) => ({
       form: exampleMortgage(),
+      mode: 'repay',
+      setMode: (mode) => {
+        set({ mode });
+      },
       update: (changes) => {
         set((s) => ({ form: { ...s.form, ...changes } }));
       },
@@ -244,19 +340,23 @@ export const useMortgageStore = create<{
       name: 'chartlab.mortgage',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ form: s.form }),
-      merge: (persisted, current) => ({
-        ...current,
-        form: readMortgage(isRecord(persisted) ? persisted['form'] : undefined),
-      }),
+      partialize: (s) => ({ form: s.form, mode: s.mode }),
+      merge: (persisted, current) => {
+        const saved = isRecord(persisted) ? persisted : {};
+        return {
+          ...current,
+          form: readMortgage(saved['form']),
+          mode: saved['mode'] === 'refinance' ? 'refinance' : 'repay',
+        };
+      },
     },
   ),
 );
 
-/** The form as it is now, and how to put it back. */
+/** The form and the mode as they are now, and how to put them back. */
 export const keepMortgage = () => {
-  const { form, update } = useMortgageStore.getState();
+  const { form, mode } = useMortgageStore.getState();
   return () => {
-    update(form);
+    useMortgageStore.setState({ form, mode });
   };
 };

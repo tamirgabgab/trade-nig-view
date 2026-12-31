@@ -10,35 +10,39 @@ const RATES = [
   ['typed', 'Typed'],
 ] as const;
 
-/** What the years ahead are assumed to bring. */
-export function MortgageAssumed() {
+/** What the years ahead are assumed to bring; `invests`: with what an investment makes in them. */
+export function MortgageAssumed({ invests }: { invests: boolean }) {
   const { yearly, inflation, tax, ownRate, rate } = useMortgageStore((s) => s.form);
   const update = useMortgageStore((s) => s.update);
   const settings = useSettingsStore((s) => s.planner.gains_tax_pct);
   return (
     <Card title="The years ahead" className={styles.section}>
       <div className={styles.grid}>
-        <PlannerField
-          label="The money invested earns % a year"
-          text="Investing earns, after fees"
-          unit="%"
-          value={yearly}
-          min={-50}
-          max={100}
-          step={0.5}
-          onChange={(next) => {
-            update({ yearly: next });
-          }}
-        />
-        <PlannerField
-          label="Tax on the real gain %"
-          unit="%"
-          value={tax ?? settings}
-          max={100}
-          onChange={(next) => {
-            update({ tax: next });
-          }}
-        />
+        {invests && (
+          <>
+            <PlannerField
+              label="The money invested earns % a year"
+              text="Investing earns, after fees"
+              unit="%"
+              value={yearly}
+              min={-50}
+              max={100}
+              step={0.5}
+              onChange={(next) => {
+                update({ yearly: next });
+              }}
+            />
+            <PlannerField
+              label="Tax on the real gain %"
+              unit="%"
+              value={tax ?? settings}
+              max={100}
+              onChange={(next) => {
+                update({ tax: next });
+              }}
+            />
+          </>
+        )}
         <PlannerField
           label="Prices rise % a year"
           unit="%"

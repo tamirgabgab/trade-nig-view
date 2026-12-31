@@ -40,6 +40,11 @@
   font-weight: 600;
 }
 
+/* The strip that picks what a tab's form asks, under its title. */
+.modes {
+  margin-bottom: var(--space-3);
+}
+
 .heading {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-text-strong);

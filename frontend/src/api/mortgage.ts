@@ -48,3 +48,27 @@ export const sweepMortgage = (
     watch,
   );
 };
+
+/** Tracks of a mortgage replaced by new loans (MG4): POST /api/planner/mortgage/refinance. */
+export type RefinanceRequest = Schemas['RefinanceRequest'];
+export type RefinanceResult = Schemas['RefinanceOut'];
+export type RefinancedTrack = Schemas['RefinancedTrackOut'];
+
+export const refinanceMortgage = (request: RefinanceRequest): Promise<RefinanceResult> =>
+  apiPost(
+    '/planner/mortgage/refinance',
+    request,
+    (body) => checked(body, 'tracks', 'refinancing') as unknown as RefinanceResult,
+  );
+
+/** One track of it, taken in every month since 2013 (linked: 2011) and refinanced later. */
+export type RefinanceHistory = Schemas['RefinanceHistoryOut'];
+
+export const refinanceHistory = (
+  request: Schemas['RefinanceHistoryRequest'],
+): Promise<RefinanceHistory> =>
+  apiPost(
+    '/planner/mortgage/refinance/history',
+    request,
+    (body) => checked(body, 'sweeps', 'refinancing history') as unknown as RefinanceHistory,
+  );
