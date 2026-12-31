@@ -48,10 +48,23 @@ both leave the same when the loan would have ended, after the tax on the **real*
 deposit (``capital_gains.taxable``; the losses of some are set off against the gains of others).
 A fee lowers the bar. A tax raises it when prices rise evenly; when they jump, the tax on the real
 gain may move it a little either way.
+
+**Money that is invested already** (MG2, ADR 0301). A lot (``Lots``) is worth :math:`v` on the
+day of the repayment and cost :math:`c`, which is :math:`x` after its linkage; new money is a lot
+with :math:`v = c = x`. By the end it grows to :math:`v (1+g)^n`, and its tax is on
+:math:`v (1+g)^n` against :math:`c` and :math:`x I_n / I_0`. Investing keeps the lots the
+repayment would have sold; repaying has those a smaller sale left, what the sale brought above
+:math:`P + c`, and the :math:`s_k`.
+
+Next to new money, keeping a lot sold for :math:`P + c` after a tax :math:`\\tau (v - x)` leaves
+:math:`\\tau (1 - \\tau)(v - x)\\big((1+g)^n - I_n / I_0\\big)` more: what the tax not paid yet
+earns above the index. So a lot with a real gain has a lower bar, as long as that bar is above
+the index.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -173,13 +186,16 @@ def repay(
     return Repaid(left, saved)
 
 
-def discounted_months(track: Track, month: int) -> int:
+def discounted_months(track: Track, month: int, *, on_day: bool = True) -> int:
     """How many payments after ``month`` the fee discounts: all of them, or those up to the
-    rate's next change (none on the day of one, or when it changes at least once a year)."""
+    rate's next change (none on the day of one, or when it changes at least once a year).
+    ``on_day``: whether the repayment is on the payment's own day, or on one after it."""
     left = track.months - month
     if track.kind is RateKind.FIXED:
         return left
-    if track.kind is RateKind.PRIME or track.reset_months <= 12 or on_change(track, month):  # noqa: PLR2004
+    if track.kind is RateKind.PRIME or track.reset_months <= 12:  # noqa: PLR2004
+        return 0
+    if on_day and on_change(track, month):
         return 0
     return min(track.reset_months - month % track.reset_months, left)
 
@@ -205,21 +221,23 @@ def early_fee(
     average_at_grant: float | None = None,
     notice: bool = True,
     index_change: float | None = None,
+    on_day: bool = True,
 ) -> Fees:
     """The most the law lets the bank take for repaying ``amount`` after payment ``month``.
 
     ``average`` and ``average_at_grant`` are the published effective yearly rates for
     ``discounted_months`` (not read where there are none); ``index_change`` is the average monthly
-    change of the last twelve indices, given when the day is the 1st to the 15th."""
+    change of the last twelve indices, given when the day is the 1st to the 15th; ``on_day`` is
+    ``discounted_months``'."""
     # The order discounts the payments of the contract: no index and no rate of the future.
     known = index.copy()
     known[month:] = index[month]
     schedule = amortize(track, anchor, known)
     _balance(track, schedule, month, amount)  # refuses an amount that is not owed
-    if on_change(track, month):
+    if on_day and on_change(track, month):
         only = Fee(OPERATIONAL, 0.0, 0.0, 0.0, 0.0)
         return Fees(only, only)
-    h = discounted_months(track, month)
+    h = discounted_months(track, month, on_day=on_day)
     loan = float(schedule.rate[month]) / 12.0
 
     def fee(how: After) -> Fee:
@@ -248,37 +266,69 @@ def _monthly(effective: float) -> float:
     return (1.0 + effective) ** (1.0 / 12.0) - 1.0
 
 
-def left_after_tax(deposits: FloatArray, index: FloatArray, monthly: float, tax: float) -> float:
-    """What an account holds on the last of the dates ``0..n`` with ``deposits[k]`` put in on date
-    ``k`` and growing by ``monthly``, all sold on it. ``index`` is the CPI on the same dates."""
-    months = np.arange(len(deposits) - 1.0, -1.0, -1.0)
-    value = deposits * (1.0 + monthly) ** months
-    gain = float(np.sum(taxable(value, deposits, deposits * (index[-1] / index))))
-    return float(np.sum(value)) - tax * max(gain, 0.0)
+@dataclass(frozen=True, slots=True)
+class Lots:
+    """What an account holds on the day of the repayment, a value per lot (module docstring)."""
+
+    value: FloatArray
+    cost: FloatArray
+    linked: FloatArray
+    #: Of an account that pays no tax on gains.
+    exempt: bool = False
+
+    @classmethod
+    def new(cls, amount: float) -> Lots:
+        """Money that goes in on the day."""
+        lot = np.array([amount])
+        return cls(lot, lot, lot)
 
 
-def breakeven(paid: float, saved: FloatArray, index: FloatArray, tax: float) -> float | None:
-    """The constant yearly return at which ``paid`` (the repayment and its fee) invested leaves
-    what ``saved`` leaves, saved and invested month by month; above it investing wins. ``index``
-    is the CPI from the repayment's day to the loan's last. None: no return does."""
-    invest = np.zeros(len(saved) + 1)
-    invest[0] = paid
-    repaid = np.concatenate(([0.0], saved))
+def left_after_tax(
+    held: Sequence[Lots], saved: FloatArray, index: FloatArray, monthly: FloatArray, tax: float
+) -> FloatArray:
+    """What an account holds on the last of the dates ``0..n``, all sold on it: ``held`` on date 0
+    and ``saved[k - 1]`` put in on date ``k``, growing by ``monthly``. ``index`` is the CPI on the
+    dates. The last axis is the dates'; the others (worlds, returns) broadcast."""
+    growth, rise = 1.0 + np.asarray(monthly)[..., None], index[..., -1:] / index
+    value = saved * growth ** np.arange(saved.shape[-1] - 1.0, -1.0, -1.0)
+    gain: FloatArray = taxable(value, saved, saved * rise[..., 1:]).sum(axis=-1)
+    total: FloatArray = value.sum(axis=-1)
+    for lots in held:
+        value = lots.value * growth ** saved.shape[-1]
+        total = total + value.sum(axis=-1)
+        if not lots.exempt:
+            gain = gain + taxable(value, lots.cost, lots.linked * rise[..., :1]).sum(axis=-1)
+    return total - tax * np.maximum(gain, 0.0)
 
-    def ahead(monthly: float) -> float:
-        return left_after_tax(invest, index, monthly, tax) - left_after_tax(
-            repaid, index, monthly, tax
+
+def breakeven(
+    invest: Sequence[Lots],
+    repay: Sequence[Lots],
+    saved: FloatArray,
+    index: FloatArray,
+    tax: float,
+) -> FloatArray:
+    """The constant yearly return at which ``invest`` leaves what ``repay`` leaves with ``saved``
+    added month by month; above it investing wins. ``index`` is the CPI from the repayment's day to
+    the loan's last. A value for each world of ``saved`` and ``index``; NaN where no return is."""
+    nothing = np.zeros_like(saved)
+
+    def ahead(monthly: FloatArray) -> FloatArray:
+        return left_after_tax(invest, nothing, index, monthly, tax) - left_after_tax(
+            repay, saved, index, monthly, tax
         )
 
-    low, high = LOWEST, HIGHEST
-    if not ahead(low) < 0.0 < ahead(high):
-        return None
-    while high - low > 1e-13:  # noqa: PLR2004
+    low = np.full(saved.shape[:-1], LOWEST)
+    high = np.full(saved.shape[:-1], HIGHEST)
+    known = (ahead(low) < 0.0) & (ahead(high) > 0.0)
+    while np.max(high - low) > 1e-13:  # noqa: PLR2004
         middle = (low + high) / 2.0
-        low, high = (middle, high) if ahead(middle) < 0.0 else (low, middle)
-    return (1.0 + (low + high) / 2.0) ** 12 - 1.0
+        below = ahead(middle) < 0.0
+        low, high = np.where(below, middle, low), np.where(below, high, middle)
+    return np.where(known, (1.0 + (low + high) / 2.0) ** 12 - 1.0, np.nan)
 
 
-def real(nominal: float, index: FloatArray) -> float:
+def real(nominal: FloatArray | float, index: FloatArray) -> FloatArray:
     """A yearly return after the average yearly growth of ``index`` (monthly dates)."""
-    return float((1.0 + nominal) / (index[-1] / index[0]) ** (12.0 / (len(index) - 1)) - 1.0)
+    years = (index.shape[-1] - 1) / 12.0
+    return (1.0 + nominal) / (index[..., -1] / index[..., 0]) ** (1.0 / years) - 1.0

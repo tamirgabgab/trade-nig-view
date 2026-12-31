@@ -11,6 +11,7 @@ from app.models.bars import FloatArray
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
 from app.planner.prepay import (
     After,
+    Lots,
     breakeven,
     early_fee,
     left_after_tax,
@@ -71,7 +72,7 @@ def test_what_is_saved_is_worth_what_was_repaid(case: Case, how: After) -> None:
 def test_with_no_tax_and_no_fee_the_bar_is_the_effective_rate(case: Case, how: After) -> None:
     track, month, amount, anchor, index = case
     saved = repay(track, amortize(track, anchor, index), month, amount, how, index).saved
-    got = breakeven(amount, saved, index[month:], 0.0)
+    got = breakeven([Lots.new(amount)], [], saved, index[month:], 0.0)
     assert got == pytest.approx((1 + track.rate / 12) ** 12 - 1, abs=1e-8)
 
 
@@ -84,8 +85,7 @@ def test_a_linked_loans_bar_is_its_rate_above_the_index(
     table = amortize(track, anchor, index)
     amount = min(amount, float(table.balance[month - 1]) if month else track.amount)
     saved = repay(track, table, month, amount, how, index).saved
-    got = breakeven(amount, saved, index[month:], 0.0)
-    assert got is not None
+    got = breakeven([Lots.new(amount)], [], saved, index[month:], 0.0)
     assert (1 + got) / (1 + inflation) == pytest.approx((1 + track.rate / 12) ** 12, abs=1e-8)
 
 
@@ -96,30 +96,84 @@ def test_a_fee_lowers_the_bar_a_tax_raises_it_and_at_it_both_end_equal(
     track, month, amount, anchor, index = case
     saved = repay(track, amortize(track, anchor, index), month, amount, how, index).saved
     dates = index[month:]
-    got = breakeven(amount * (1 + fee), saved, dates, tax)
-    dearer = breakeven(amount * (1 + fee + more), saved, dates, tax)
-    untaxed = breakeven(amount * (1 + fee), saved, dates, 0.0)
-    assert got is not None
-    assert dearer is not None
-    assert untaxed is not None
+    paid = [Lots.new(amount * (1 + fee))]
+    got = breakeven(paid, [], saved, dates, tax)
+    dearer = breakeven([Lots.new(amount * (1 + fee + more))], [], saved, dates, tax)
+    untaxed = breakeven(paid, [], saved, dates, 0.0)
     assert dearer < got
     if fee == 0:
         # On an even index only: one that jumps gives each deposit a real gain of its own.
         even = np.ones(len(dates))
-        taxed = breakeven(amount, saved, even, tax)
-        assert taxed is not None
+        taxed = breakeven(paid, [], saved, even, tax)
         assert taxed >= untaxed - 1e-9
-    monthly = (1 + got) ** (1 / 12) - 1
-    now, later = np.zeros(len(saved) + 1), np.concatenate(([0.0], saved))
-    now[0] = amount * (1 + fee)
-    invested = left_after_tax(now, dates, monthly, tax)
-    assert invested == pytest.approx(left_after_tax(later, dates, monthly, tax), rel=1e-6)
+    monthly = float((1 + got) ** (1 / 12) - 1)
+
+    def ahead(at: float) -> tuple[float, float]:
+        invested = left_after_tax(paid, 0 * saved, dates, np.asarray(at), tax)
+        return float(invested), float(left_after_tax([], saved, dates, np.asarray(at), tax))
+
+    invested, repaid = ahead(monthly)
+    assert invested == pytest.approx(repaid, rel=1e-6)
     # One bar: below it repaying is ahead all the way down, above it investing all the way up.
     for step in (-0.05, -0.01, -0.002, 0.002, 0.01, 0.05):
-        ahead = left_after_tax(now, dates, monthly + step, tax) - left_after_tax(
-            later, dates, monthly + step, tax
+        invested, repaid = ahead(monthly + step)
+        assert np.sign(invested - repaid) == np.sign(step)
+
+
+@given(
+    cases(),
+    after,
+    st.floats(0.05, 1.0),
+    st.floats(0.0, 0.3),
+    st.floats(0.0, 0.05),
+    st.floats(-0.02, 0.15),
+)
+def test_money_that_is_invested_already(
+    case: Case, how: After, basis: float, tax: float, inflation: float, yearly: float
+) -> None:
+    """A lot sold for the repayment, whose linked cost is ``basis`` of its value: with no real gain
+    it is new money; with one, keeping it is ahead of new money by what the tax not paid yet earns
+    above the index (``app.planner.prepay``'s formula), and its bar is lower above the index."""
+    track, month, amount, anchor, _ = case
+    index = (1 + inflation) ** (np.arange(track.months + 1) / 12)
+    table = amortize(track, anchor, index)
+    amount = min(amount, float(table.balance[month - 1]) if month else track.amount)
+    saved = repay(track, table, month, amount, how, index).saved
+    dates, n = index[month:], len(saved)
+    value = amount / (1 - tax * (1 - basis))  # what is left of it after the tax is the amount
+    lot = np.array([value]), np.array([basis * value]), np.array([basis * value])
+    new = breakeven([Lots.new(amount)], [], saved, dates, tax)
+    kept = breakeven([Lots(*lot)], [], saved, dates, tax)
+    if basis == 1 or tax == 0:
+        assert kept == pytest.approx(new, abs=1e-9)
+    elif min(kept, new) > inflation:
+        assert kept <= new + 1e-9
+    growth, rise = (1 + yearly) ** (n / 12), (1 + inflation) ** (n / 12)
+    if growth > rise:  # else the gains are not real, and no tax is paid
+        monthly = np.asarray((1 + yearly) ** (1 / 12) - 1)
+        got = left_after_tax([Lots(*lot)], 0 * saved, dates, monthly, tax) - left_after_tax(
+            [Lots.new(amount)], 0 * saved, dates, monthly, tax
         )
-        assert np.sign(ahead) == np.sign(step)
+        want = tax * (1 - tax) * value * (1 - basis) * (growth - rise)
+        assert got == pytest.approx(want, rel=1e-6, abs=1e-6 * amount)
+
+
+@given(cases(), after, st.floats(0.0, 0.3), st.floats(0.0, 0.5))
+def test_money_the_cheaper_way_leaves_moves_no_bar(
+    case: Case, how: After, tax: float, spare: float
+) -> None:
+    """The same money on both sides cancels out (gains above the index)."""
+    track, month, amount, anchor, _ = case
+    index = np.ones(track.months + 1)
+    table = amortize(track, anchor, index)
+    amount = min(amount, float(table.balance[month - 1]) if month else track.amount)
+    saved = repay(track, table, month, amount, how, index).saved
+    alone = breakeven([Lots.new(amount)], [], saved, index[month:], tax)
+    both = breakeven(
+        [Lots.new(amount * (1 + spare))], [Lots.new(amount * spare)], saved, index[month:], tax
+    )
+    if alone > 1e-6:  # below it no tax is paid on either
+        assert both == pytest.approx(alone, abs=1e-9)
 
 
 @given(cases(), after, st.floats(0.001, 0.15), st.none() | st.floats(0.001, 0.15), st.booleans())

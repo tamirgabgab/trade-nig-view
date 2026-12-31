@@ -44,8 +44,7 @@ class BracketIn(BaseModel):
     rate_pct: Percent
 
 
-class TrackIn(BaseModel):
-    share: float = Field(default=1.0, gt=0, description="Relative share of the loan")
+class TrackTermsIn(BaseModel):
     months: int = Field(default=240, ge=1, le=480)
     kind: RateKind = RateKind.FIXED
     rate_pct: float = Field(
@@ -61,6 +60,23 @@ class TrackIn(BaseModel):
     grace_full: bool = Field(
         default=False, description="In the grace (or the balloon) the interest accrues, unpaid"
     )
+
+    def track(self, amount: float) -> Track:
+        return Track(
+            amount=amount,
+            months=self.months,
+            kind=self.kind,
+            rate=self.rate_pct / 100,
+            linked=self.linked,
+            reset_months=self.reset_years * 12,
+            repayment=self.repayment,
+            grace_months=self.grace_months,
+            grace_full=self.grace_full,
+        )
+
+
+class TrackIn(TrackTermsIn):
+    share: float = Field(default=1.0, gt=0, description="Relative share of the loan")
 
 
 class RatesIn(BaseModel):
@@ -310,20 +326,7 @@ def home_spec(body: HomeOptionIn, end: dt.date) -> HomeSpec:
     if loan > 0 and not body.tracks:
         raise PlanError("A loan needs at least one mortgage track", "home_tracks")
     shares = sum(t.share for t in body.tracks)
-    tracks = [
-        Track(
-            amount=loan * t.share / shares,
-            months=t.months,
-            kind=t.kind,
-            rate=t.rate_pct / 100,
-            linked=t.linked,
-            reset_months=t.reset_years * 12,
-            repayment=t.repayment,
-            grace_months=t.grace_months,
-            grace_full=t.grace_full,
-        )
-        for t in (body.tracks if loan > 0 else [])
-    ]
+    tracks = [t.track(loan * t.share / shares) for t in (body.tracks if loan > 0 else [])]
     spec = body.sale.betterment
     plan = HomePlan(
         start=body.start,

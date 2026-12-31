@@ -79,6 +79,7 @@ from app.api import (
     macro,
     market_goal,
     markets,
+    mortgage,
     news,
     notify,
     optimal,
@@ -142,6 +143,7 @@ from app.api import ledger_explain as ledger_explain_api
 from app.api import ledger_goals as ledger_goals_api
 from app.api import ledger_guard as ledger_guard_api
 from app.api import ledger_month as ledger_month_api
+from app.api import ledger_mortgage as ledger_mortgage_api
 from app.api import ledger_one_day as ledger_one_day_api
 from app.api import ledger_overview as ledger_overview_api
 from app.api import ledger_papers as ledger_papers_api
@@ -1112,6 +1114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         equity_sweep.router,
         equity_worlds.router,
         scenario.router,
+        mortgage.router,
         scenario_constant.router,
         scenario_map.router,
         scenarios.router,
@@ -1159,6 +1162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_decisions_api.router,
         ledger_guard_api.router,
         ledger_month_api.router,
+        ledger_mortgage_api.router,
         ledger_one_day_api.router,
         ledger_overview_api.router,
         ledger_explain_api.router,

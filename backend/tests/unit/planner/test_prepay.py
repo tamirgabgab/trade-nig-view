@@ -24,6 +24,7 @@ from app.planner.prepay import (
     Fee,
     Fees,
     FeeWay,
+    Lots,
     breakeven,
     discounted_months,
     early_fee,
@@ -31,7 +32,7 @@ from app.planner.prepay import (
     real,
     repay,
 )
-from app.planner.prepay_data import bar, constant_path, drawn_paths, index_change
+from app.planner.prepay_data import constant_path, drawn_paths, index_change
 from tests.unit.planner.test_scenario_data import MACRO
 
 N, LOAN, PART, RATE = 240, 500_000.0, 100_000.0, 0.048
@@ -52,6 +53,7 @@ def fees(
     average_at_grant: float | None = None,
     notice: bool = True,
     index_change: float | None = None,
+    on_day: bool = True,
 ) -> Fees:
     return early_fee(
         track,
@@ -64,6 +66,7 @@ def fees(
         average_at_grant=average_at_grant,
         notice=notice,
         index_change=index_change,
+        on_day=on_day,
     )
 
 
@@ -319,6 +322,10 @@ def test_a_rate_that_changes() -> None:
     # On the day of a change: the first part alone, also without notice.
     assert fees(five, 60, average=0.01, notice=False).by() == Fee(60, 0, 0, 0, 0)
     assert fees(five, 59, average=0.01).share.discounting > 0
+    # A day after it: the whole of the next period is discounted.
+    assert [discounted_months(five, m, on_day=False) for m in (59, 60, 61)] == [1, 60, 59]
+    late = fees(five, 60, average=0.01, on_day=False).by()
+    assert late.discounting > fees(five, 61, average=0.01).by().discounting > 0
 
 
 # --------------------------------------------------------------------------------- the bar
@@ -343,8 +350,7 @@ def test_the_bar_of_the_example(
 ) -> None:
     """The numbers of a separate model in 40-digit decimals (docs/MG_PLAN.md's table)."""
     saved = repay(EXAMPLE, amortize(EXAMPLE, ZERO, FLAT), 0, PART, after, FLAT).saved
-    got = breakeven(PART * (1 + fee), saved, index, tax)
-    assert got is not None
+    got = breakeven([Lots.new(PART * (1 + fee))], [], saved, index, tax)
     assert 100 * got == pytest.approx(pct, abs=5e-5)
 
 
@@ -364,11 +370,68 @@ def test_the_account_against_a_scalar_model() -> None:
             else:
                 gain += min(made + max(paid - paid * index[4] / index[k], 0.0), 0.0)
         want = value - 0.25 * max(gain, 0.0)
-        assert left_after_tax(deposits, index, monthly, 0.25) == pytest.approx(want, rel=1e-12)
+        got = left_after_tax(
+            [Lots.new(deposits[0])], deposits[1:], index, np.asarray(monthly), 0.25
+        )
+        assert got == pytest.approx(want, rel=1e-12)
+
+
+def test_real_lots_against_a_scalar_model() -> None:
+    """Three lots kept (a real gain, a gain under the inflation, a loss) against what is left of
+    them after a sale, its money and the payments saved, on prices that rise and fall."""
+    kept = [(900.0, 400.0, 520.0), (500.0, 480.0, 510.0), (300.0, 450.0, 470.0)]
+    left = [(0.0, 0.0, 0.0), (125.0, 120.0, 127.5), (300.0, 450.0, 470.0)]
+    cash, saved = 40.0, [0.0, 300.0, 50.0, 800.0]
+    index = [100.0, 103.0, 99.0, 90.0, 101.0]
+
+    def account(
+        lots: list[tuple[float, float, float]], money: list[float], monthly: float
+    ) -> float:
+        rows = [(v, c, x, 0) for v, c, x in lots]
+        rows += [(paid, paid, paid, k) for k, paid in enumerate(money)]
+        value = gain = 0.0
+        for start, cost, linked, k in rows:
+            worth = start
+            for _ in range(k, 4):
+                worth *= 1 + monthly
+            now = linked * index[4] / index[k]
+            value += worth
+            if worth >= cost:
+                gain += worth - min(max(now, cost), worth)
+            else:
+                gain -= max(min(now, cost) - worth, 0.0)
+        return value - 0.25 * max(gain, 0.0)
+
+    def lots(rows: list[tuple[float, float, float]]) -> Lots:
+        return Lots(*np.array(rows).T)
+
+    sides = [lots(kept)], [lots(left), Lots.new(cash)]
+    no_payments, payments = np.zeros(4), np.array(saved)
+    monthly = np.array([-0.02, 0.0, 0.003, 0.02, 0.3])
+    invest = left_after_tax(sides[0], no_payments, np.array(index), monthly, 0.25)
+    repaid = left_after_tax(sides[1], payments, np.array(index), monthly, 0.25)
+    for k, m in enumerate(monthly):
+        assert invest[k] == pytest.approx(account(kept, [0.0], m), rel=1e-12)
+        assert repaid[k] == pytest.approx(account(left, [cash, *saved], m), rel=1e-12)
+    bar = float(breakeven(*sides, payments, np.array(index), 0.25))
+    m = (1 + bar) ** (1 / 12) - 1
+    assert account(kept, [0.0], m) == pytest.approx(account(left, [cash, *saved], m), rel=1e-9)
+
+
+def test_an_exempt_account_pays_no_tax_on_its_lots_alone() -> None:
+    lot = np.array([1000.0]), np.array([200.0]), np.array([250.0])
+    index, saved, monthly = np.ones(13), np.full(12, 50.0), np.array(0.01)
+    grown = 1000 * 1.01**12
+    taxed = left_after_tax([Lots(*lot)], 0 * saved, index, monthly, 0.25)
+    assert taxed == pytest.approx(grown - 0.25 * (grown - 250), rel=1e-12)
+    free = Lots(*lot, exempt=True)
+    assert left_after_tax([free], 0 * saved, index, monthly, 0.25) == pytest.approx(grown)
+    new = left_after_tax([], saved, index, monthly, 0.25)
+    assert left_after_tax([free], saved, index, monthly, 0.25) == pytest.approx(grown + new)
 
 
 def test_no_return_makes_nothing_equal_to_nothing() -> None:
-    assert breakeven(0.0, np.zeros(12), np.ones(13), 0.25) is None
+    assert np.isnan(breakeven([], [], np.zeros(12), np.ones(13), 0.25))
 
 
 def test_the_real_return() -> None:
@@ -444,12 +507,14 @@ def test_drawn_worlds_keep_what_is_known_and_repeat_by_seed() -> None:
 
 def test_the_bar_of_a_drawn_world_is_its_own() -> None:
     track = Track(LOAN, 120, RateKind.PRIME, 0.0)
-    bars = {
-        bar(track, w, 24, PART, After.LOWER, tax=0.25)
-        for w in drawn_paths(track, START, 24, MACRO, worlds=5)
-    }
-    assert None not in bars
-    assert len(bars) == 5
+    worlds = drawn_paths(track, START, 24, MACRO, worlds=5)
+    saved = [repay(track, amortize(track, *w), 24, PART, After.LOWER, w.cpi).saved for w in worlds]
+    index = [w.cpi[24:] for w in worlds]
+    invest = [Lots.new(PART)]
+    bars = breakeven(invest, [], np.array(saved), np.array(index), 0.25)
+    assert len(set(bars.tolist())) == 5
+    for got, s, i in zip(bars, saved, index, strict=True):
+        assert got == pytest.approx(breakeven(invest, [], s, i, 0.25), rel=1e-12)
 
 
 @pytest.mark.parametrize("start", [date(2026, 12, 31), date(2030, 1, 1)])
@@ -460,19 +525,19 @@ def test_a_loan_that_starts_after_the_last_published_rate(start: date) -> None:
     np.testing.assert_array_equal(path.anchor[1:], 0.05)
     for world in drawn_paths(track, start, 0, Snapshot(), worlds=3):
         assert len(world.anchor) == len(world.cpi) == 61
-        assert bar(track, world, 0, PART, After.SHORTER, tax=0.25) is not None
+        assert np.all(np.isfinite([*world.anchor, *world.cpi]))
 
 
 def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
     """A repayment three years after the last rate: what is owed on it and the fee do not depend on
-    the rate assumed after it, typed or drawn, and prices rise until then by the inflation given."""
+    the rate or the inflation assumed after it, typed or drawn; prices rise 2% a year until then."""
     track = Track(LOAN, 240, RateKind.VARIABLE, 0.04, linked=True)
     start, month, macro = date(2021, 11, 27), 97, Snapshot()
-    rise = 0.05
     paths = [
-        constant_path(track, start, month, macro, rate=r, inflation=rise) for r in (0.02, 0.08)
+        constant_path(track, start, month, macro, rate=r, inflation=i)
+        for r, i in ((0.02, 0.0), (0.08, 0.05), (None, 0.02))
     ]
-    paths += drawn_paths(track, start, month, macro, inflation=rise, worlds=3)
+    paths += drawn_paths(track, start, month, macro, worlds=3)
     owed = {float(amortize(track, *path).balance[month - 1]) for path in paths}
     fee = {
         early_fee(track, *path, month, PART, After.SHORTER, average=0.03).by().total
@@ -480,8 +545,9 @@ def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
     }
     assert max(owed) == pytest.approx(min(owed), rel=1e-12)
     assert max(fee) == pytest.approx(min(fee), rel=1e-9)
-    cpi = paths[0].cpi
-    assert cpi[month] / cpi[month - 12] == pytest.approx(1 + rise, rel=1e-3)
+    for path in paths:
+        assert path.cpi[month] / path.cpi[month - 12] == pytest.approx(1.02, rel=1e-3)
+    assert paths[1].cpi[month + 12] / paths[1].cpi[month] == pytest.approx(1.05, rel=1e-12)
 
 
 @pytest.mark.parametrize("month", [-1, 60, 61])
@@ -517,5 +583,6 @@ def test_the_index_change_of_the_first_half_of_a_month() -> None:
     assert index_change(date(2026, 12, 10), macro) == pytest.approx(want, rel=1e-12)
     assert index_change(date(2026, 12, 15), macro) is not None
     assert index_change(date(2026, 12, 16), macro) is None
-    with pytest.raises(PlanError, match="twelve months"):
-        index_change(date(2030, 1, 1), macro)
+    # Further ahead than the data: the last twelve changes that are known.
+    newest = [b / a - 1 for a, b in pairwise(cpi.values[-13:])]
+    assert index_change(date(2030, 1, 1), macro) == pytest.approx(sum(newest) / 12, rel=1e-12)

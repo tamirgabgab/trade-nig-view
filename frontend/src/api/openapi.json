@@ -6690,6 +6690,48 @@
         }
       }
     },
+    "/api/planner/mortgage": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Mortgage",
+        "description": "Repay a part of a mortgage with new money, or invest it.",
+        "operationId": "mortgage_api_planner_mortgage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MortgageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortgageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/constant": {
       "post": {
         "tags": [
@@ -15950,6 +15992,48 @@
         }
       }
     },
+    "/api/ledger/repay-mortgage": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Repay From Holding",
+        "description": "Repay a part of a mortgage with a sale of a holding, or keep both. Nothing is written.",
+        "operationId": "repay_from_holding_api_ledger_repay_mortgage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldingMortgageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingMortgageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/day": {
       "get": {
         "tags": [
@@ -21843,6 +21927,14 @@
           "currency"
         ],
         "title": "AddedTransaction"
+      },
+      "After": {
+        "type": "string",
+        "enum": [
+          "shorter",
+          "lower"
+        ],
+        "title": "After"
       },
       "AgainstHolding": {
         "properties": {
@@ -40303,6 +40395,16 @@
         ],
         "title": "FeatureTest"
       },
+      "FeeWay": {
+        "type": "string",
+        "enum": [
+          "dearer",
+          "share",
+          "last"
+        ],
+        "title": "FeeWay",
+        "description": "How the bank discounts a part of the loan that shortens the term; its choice."
+      },
       "FeesIn": {
         "properties": {
           "deposit_pct": {
@@ -44468,6 +44570,384 @@
         ],
         "title": "HistoryUsed"
       },
+      "HoldingMortgageOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Repaid"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "Of the repaid track before it, on the day"
+          },
+          "owed": {
+            "type": "number",
+            "title": "Owed",
+            "description": "Of the whole loan before it, on the day"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct",
+            "description": "The repaid track's in the next month"
+          },
+          "discounted": {
+            "type": "integer",
+            "title": "Discounted",
+            "description": "The payments the fee discounts"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: nothing is discounted"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: not known, or not needed"
+          },
+          "keep": {
+            "$ref": "#/components/schemas/MortgageKeepOut"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageOptionOut"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "Shorter, then lower"
+          },
+          "worlds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worlds",
+            "description": "Drawn; null: none"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "held": {
+            "type": "number",
+            "title": "Held"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "exempt": {
+            "type": "boolean",
+            "title": "Exempt",
+            "description": "The account pays no capital-gains tax"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingSaleOut"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "As ``options``"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "day",
+          "amount",
+          "left",
+          "owed",
+          "rate_pct",
+          "discounted",
+          "average",
+          "granted",
+          "keep",
+          "options",
+          "worlds",
+          "symbol",
+          "currency",
+          "held",
+          "price",
+          "exempt",
+          "sales",
+          "assumptions"
+        ],
+        "title": "HoldingMortgageOut"
+      },
+      "HoldingMortgageRequest": {
+        "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "track": {
+            "type": "integer",
+            "exclusiveMaximum": 3.0,
+            "minimum": 0.0,
+            "title": "Track",
+            "description": "The one repaid, from 0",
+            "default": 0
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Repaid of it; null: all that is left"
+          },
+          "fee_way": {
+            "$ref": "#/components/schemas/FeeWay",
+            "description": "How the bank discounts a shorter term; its choice",
+            "default": "dearer"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct",
+            "description": "The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day"
+          },
+          "granted_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Pct",
+            "description": "The same on the day of the grant"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct",
+            "description": "On the account's real gain at the end; null: Settings'"
+          },
+          "return_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Return Pct",
+            "description": "The account's, a year, after its fees",
+            "default": 6.0
+          },
+          "draw": {
+            "type": "boolean",
+            "title": "Draw",
+            "description": "Also the bars over drawn worlds of the rate and the CPI",
+            "default": false
+          },
+          "account_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "In its currency; null: the last close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks",
+          "account_id",
+          "symbol"
+        ],
+        "title": "HoldingMortgageRequest"
+      },
       "HoldingMove": {
         "properties": {
           "account_id": {
@@ -44557,6 +45037,46 @@
           "values"
         ],
         "title": "HoldingOut"
+      },
+      "HoldingSaleOut": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/After"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "Added to this year's; below 0: what its loss saves"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "What stays; whole units may leave more than is needed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after",
+          "units",
+          "gross",
+          "fee",
+          "tax",
+          "net"
+        ],
+        "title": "HoldingSaleOut",
+        "description": "What one way of repaying sells of the holding, in shekels but the units."
       },
       "HoldingSort": {
         "properties": {
@@ -61304,6 +61824,72 @@
         ],
         "title": "LivePosition"
       },
+      "LoanTrackIn": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 1.0,
+            "title": "Months",
+            "default": 240
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RateKind",
+            "default": "fixed"
+          },
+          "rate_pct": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": -5.0,
+            "title": "Rate Pct",
+            "description": "Yearly: the rate (fixed), the first period's (variable), the spread on prime",
+            "default": 4.0
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "description": "The balance follows the CPI",
+            "default": false
+          },
+          "reset_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Reset Years",
+            "description": "Of a variable track",
+            "default": 5
+          },
+          "repayment": {
+            "$ref": "#/components/schemas/Repayment",
+            "default": "spitzer"
+          },
+          "grace_months": {
+            "type": "integer",
+            "maximum": 479.0,
+            "minimum": 0.0,
+            "title": "Grace Months",
+            "default": 0
+          },
+          "grace_full": {
+            "type": "boolean",
+            "title": "Grace Full",
+            "description": "In the grace (or the balloon) the interest accrues, unpaid",
+            "default": false
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Shekels: see ``amounts``"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "LoanTrackIn"
+      },
       "LossSettings": {
         "properties": {
           "set_off": {
@@ -64601,6 +65187,589 @@
           "buy_and_hold"
         ],
         "title": "MonthRow"
+      },
+      "MortgageAverageOut": {
+        "properties": {
+          "pct": {
+            "type": "number",
+            "title": "Pct",
+            "description": "Effective yearly"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "Of the loans it averages; null: typed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pct",
+          "month"
+        ],
+        "title": "MortgageAverageOut",
+        "description": "An average rate the fee was computed with."
+      },
+      "MortgageBarOut": {
+        "properties": {
+          "nominal_pct": {
+            "type": "number",
+            "title": "Nominal Pct"
+          },
+          "real_pct": {
+            "type": "number",
+            "title": "Real Pct",
+            "description": "Above the inflation"
+          },
+          "untaxed_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Untaxed Pct",
+            "description": "With no tax, now or at the end"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nominal_pct",
+          "real_pct",
+          "untaxed_pct"
+        ],
+        "title": "MortgageBarOut",
+        "description": "The yearly return of the account, after its fees, from which investing wins."
+      },
+      "MortgageDrawnOut": {
+        "properties": {
+          "nominal_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Nominal Pct"
+          },
+          "real_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Real Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nominal_pct",
+          "real_pct"
+        ],
+        "title": "MortgageDrawnOut",
+        "description": "The bar over the drawn worlds: the lowest decile, the median and the highest."
+      },
+      "MortgageFeeOut": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "operational": {
+            "type": "number",
+            "title": "Operational"
+          },
+          "no_notice": {
+            "type": "number",
+            "title": "No Notice"
+          },
+          "index": {
+            "type": "number",
+            "title": "Index"
+          },
+          "discounting": {
+            "type": "number",
+            "title": "Discounting",
+            "description": "Below 0: set off against the other parts"
+          },
+          "reduction": {
+            "type": "number",
+            "title": "Reduction"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other",
+            "description": "The total by the bank's other way; null: it has one way only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "operational",
+          "no_notice",
+          "index",
+          "discounting",
+          "reduction",
+          "other"
+        ],
+        "title": "MortgageFeeOut",
+        "description": "In shekels; ``total`` is the sum of the parts less the reduction, and not below 0."
+      },
+      "MortgageKeepOut": {
+        "properties": {
+          "payment": {
+            "type": "number",
+            "title": "Payment"
+          },
+          "payments": {
+            "type": "integer",
+            "title": "Payments"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends"
+          },
+          "to_pay": {
+            "type": "number",
+            "title": "To Pay"
+          },
+          "money": {
+            "type": "number",
+            "title": "Money"
+          },
+          "money_real": {
+            "type": "number",
+            "title": "Money Real"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment",
+          "payments",
+          "ends",
+          "to_pay",
+          "money",
+          "money_real"
+        ],
+        "title": "MortgageKeepOut",
+        "description": "The loan as it is, and the money invested."
+      },
+      "MortgageOptionOut": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/After"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/MortgageFeeOut"
+          },
+          "payment": {
+            "type": "number",
+            "title": "Payment",
+            "description": "The next one of the whole loan"
+          },
+          "payments": {
+            "type": "integer",
+            "title": "Payments",
+            "description": "Left of the repaid track"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends",
+            "description": "The repaid track"
+          },
+          "to_pay": {
+            "type": "number",
+            "title": "To Pay",
+            "description": "From the day on: the repayment, its fee and every payment"
+          },
+          "money": {
+            "type": "number",
+            "title": "Money",
+            "description": "In the account when the track would have ended, after tax"
+          },
+          "money_real": {
+            "type": "number",
+            "title": "Money Real",
+            "description": "The same in the money of the repayment's day"
+          },
+          "ahead": {
+            "type": "number",
+            "title": "Ahead",
+            "description": "What investing leaves above it"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageBarOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no return makes the two equal"
+          },
+          "drawn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageDrawnOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/CurvePointOut"
+            },
+            "type": "array",
+            "title": "Curve",
+            "description": "``ahead`` by the account's yearly return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after",
+          "fee",
+          "payment",
+          "payments",
+          "ends",
+          "to_pay",
+          "money",
+          "money_real",
+          "ahead",
+          "bar",
+          "drawn",
+          "curve"
+        ],
+        "title": "MortgageOptionOut"
+      },
+      "MortgageOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Repaid"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "Of the repaid track before it, on the day"
+          },
+          "owed": {
+            "type": "number",
+            "title": "Owed",
+            "description": "Of the whole loan before it, on the day"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct",
+            "description": "The repaid track's in the next month"
+          },
+          "discounted": {
+            "type": "integer",
+            "title": "Discounted",
+            "description": "The payments the fee discounts"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: nothing is discounted"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MortgageAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: not known, or not needed"
+          },
+          "keep": {
+            "$ref": "#/components/schemas/MortgageKeepOut"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/MortgageOptionOut"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "Shorter, then lower"
+          },
+          "worlds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worlds",
+            "description": "Drawn; null: none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "day",
+          "amount",
+          "left",
+          "owed",
+          "rate_pct",
+          "discounted",
+          "average",
+          "granted",
+          "keep",
+          "options",
+          "worlds",
+          "assumptions"
+        ],
+        "title": "MortgageOut"
+      },
+      "MortgageRequest": {
+        "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day the loan was taken"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The repayment's; null: today"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/LoanTrackIn"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tracks"
+          },
+          "amounts": {
+            "type": "string",
+            "enum": [
+              "left",
+              "borrowed"
+            ],
+            "title": "Amounts",
+            "description": "A track's amount: what is left of it today, or was borrowed",
+            "default": "left"
+          },
+          "track": {
+            "type": "integer",
+            "exclusiveMaximum": 3.0,
+            "minimum": 0.0,
+            "title": "Track",
+            "description": "The one repaid, from 0",
+            "default": 0
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Repaid of it; null: all that is left"
+          },
+          "fee_way": {
+            "$ref": "#/components/schemas/FeeWay",
+            "description": "How the bank discounts a shorter term; its choice",
+            "default": "dearer"
+          },
+          "notice": {
+            "type": "boolean",
+            "title": "Notice",
+            "description": "Ten days' notice was given",
+            "default": true
+          },
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct",
+            "description": "The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day"
+          },
+          "granted_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted Pct",
+            "description": "The same on the day of the grant"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": -5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate after the repayment; null: it stays"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Inflation Pct",
+            "description": "A year, after the repayment",
+            "default": 2.0
+          },
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct",
+            "description": "On the account's real gain at the end; null: Settings'"
+          },
+          "return_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Return Pct",
+            "description": "The account's, a year, after its fees",
+            "default": 6.0
+          },
+          "draw": {
+            "type": "boolean",
+            "title": "Draw",
+            "description": "Also the bars over drawn worlds of the rate and the CPI",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "tracks"
+        ],
+        "title": "MortgageRequest",
+        "description": "A loan of up to three tracks, all from one day, and what is repaid of one of them."
       },
       "Move": {
         "properties": {
@@ -93595,13 +94764,6 @@
       },
       "TrackIn": {
         "properties": {
-          "share": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Share",
-            "description": "Relative share of the loan",
-            "default": 1.0
-          },
           "months": {
             "type": "integer",
             "maximum": 480.0,
@@ -93651,6 +94813,13 @@
             "title": "Grace Full",
             "description": "In the grace (or the balloon) the interest accrues, unpaid",
             "default": false
+          },
+          "share": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Share",
+            "description": "Relative share of the loan",
+            "default": 1.0
           }
         },
         "type": "object",

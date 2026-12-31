@@ -2466,6 +2466,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/mortgage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mortgage
+         * @description Repay a part of a mortgage with new money, or invest it.
+         */
+        post: operations["mortgage_api_planner_mortgage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/constant": {
         parameters: {
             query?: never;
@@ -5872,6 +5892,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/repay-mortgage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repay From Holding
+         * @description Repay a part of a mortgage with a sale of a holding, or keep both. Nothing is written.
+         */
+        post: operations["repay_from_holding_api_ledger_repay_mortgage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/day": {
         parameters: {
             query?: never;
@@ -8248,6 +8288,11 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /**
+         * After
+         * @enum {string}
+         */
+        After: "shorter" | "lower";
         /**
          * AgainstHolding
          * @description The model's account beside holding the same symbols.
@@ -16838,6 +16883,12 @@ export interface components {
              */
             sharpe: number | null;
         };
+        /**
+         * FeeWay
+         * @description How the bank discounts a part of the loan that shortens the term; its choice.
+         * @enum {string}
+         */
+        FeeWay: "dearer" | "share" | "last";
         /** FeesIn */
         FeesIn: {
             /**
@@ -18777,6 +18828,192 @@ export interface components {
              */
             effective: number;
         };
+        /** HoldingMortgageOut */
+        HoldingMortgageOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Amount
+             * @description Repaid
+             */
+            amount: number;
+            /**
+             * Left
+             * @description Of the repaid track before it, on the day
+             */
+            left: number;
+            /**
+             * Owed
+             * @description Of the whole loan before it, on the day
+             */
+            owed: number;
+            /**
+             * Rate Pct
+             * @description The repaid track's in the next month
+             */
+            rate_pct: number;
+            /**
+             * Discounted
+             * @description The payments the fee discounts
+             */
+            discounted: number;
+            /** @description null: nothing is discounted */
+            average: components["schemas"]["MortgageAverageOut"] | null;
+            /** @description null: not known, or not needed */
+            granted: components["schemas"]["MortgageAverageOut"] | null;
+            keep: components["schemas"]["MortgageKeepOut"];
+            /**
+             * Options
+             * @description Shorter, then lower
+             */
+            options: components["schemas"]["MortgageOptionOut"][];
+            /**
+             * Worlds
+             * @description Drawn; null: none
+             */
+            worlds: number | null;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Held */
+            held: number;
+            /** Price */
+            price: number;
+            /**
+             * Exempt
+             * @description The account pays no capital-gains tax
+             */
+            exempt: boolean;
+            /**
+             * Sales
+             * @description As ``options``
+             */
+            sales: components["schemas"]["HoldingSaleOut"][];
+        };
+        /** HoldingMortgageRequest */
+        HoldingMortgageRequest: {
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Track
+             * @description The one repaid, from 0
+             * @default 0
+             */
+            track: number;
+            /**
+             * Amount
+             * @description Repaid of it; null: all that is left
+             */
+            amount?: number | null;
+            /**
+             * @description How the bank discounts a shorter term; its choice
+             * @default dearer
+             */
+            fee_way: components["schemas"]["FeeWay"];
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Average Pct
+             * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
+             */
+            average_pct?: number | null;
+            /**
+             * Granted Pct
+             * @description The same on the day of the grant
+             */
+            granted_pct?: number | null;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * Tax Pct
+             * @description On the account's real gain at the end; null: Settings'
+             */
+            tax_pct?: number | null;
+            /**
+             * Return Pct
+             * @description The account's, a year, after its fees
+             * @default 6
+             */
+            return_pct: number;
+            /**
+             * Draw
+             * @description Also the bars over drawn worlds of the rate and the CPI
+             * @default false
+             */
+            draw: boolean;
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Price
+             * @description In its currency; null: the last close
+             */
+            price?: number | null;
+        };
         /** HoldingMove */
         HoldingMove: {
             /** Account Id */
@@ -18814,6 +19051,29 @@ export interface components {
              * @description At each day's close, before any cost of selling
              */
             values: number[];
+        };
+        /**
+         * HoldingSaleOut
+         * @description What one way of repaying sells of the holding, in shekels but the units.
+         */
+        HoldingSaleOut: {
+            after: components["schemas"]["After"];
+            /** Units */
+            units: number;
+            /** Gross */
+            gross: number;
+            /** Fee */
+            fee: number;
+            /**
+             * Tax
+             * @description Added to this year's; below 0: what its loss saves
+             */
+            tax: number;
+            /**
+             * Net
+             * @description What stays; whole units may leave more than is needed
+             */
+            net: number;
         };
         /** HoldingSort */
         HoldingSort: {
@@ -26543,6 +26803,52 @@ export interface components {
              */
             profit: number;
         };
+        /** LoanTrackIn */
+        LoanTrackIn: {
+            /**
+             * Months
+             * @default 240
+             */
+            months: number;
+            /** @default fixed */
+            kind: components["schemas"]["RateKind"];
+            /**
+             * Rate Pct
+             * @description Yearly: the rate (fixed), the first period's (variable), the spread on prime
+             * @default 4
+             */
+            rate_pct: number;
+            /**
+             * Linked
+             * @description The balance follows the CPI
+             * @default false
+             */
+            linked: boolean;
+            /**
+             * Reset Years
+             * @description Of a variable track
+             * @default 5
+             */
+            reset_years: number;
+            /** @default spitzer */
+            repayment: components["schemas"]["Repayment"];
+            /**
+             * Grace Months
+             * @default 0
+             */
+            grace_months: number;
+            /**
+             * Grace Full
+             * @description In the grace (or the balloon) the interest accrues, unpaid
+             * @default false
+             */
+            grace_full: boolean;
+            /**
+             * Amount
+             * @description Shekels: see ``amounts``
+             */
+            amount: number;
+        };
         /**
          * LossSettings
          * @description What a tax year does with its losses (``capital_gains.LossRules``): the law's by default,
@@ -27944,6 +28250,305 @@ export interface components {
             strategy: number | null;
             /** Buy And Hold */
             buy_and_hold: number;
+        };
+        /**
+         * MortgageAverageOut
+         * @description An average rate the fee was computed with.
+         */
+        MortgageAverageOut: {
+            /**
+             * Pct
+             * @description Effective yearly
+             */
+            pct: number;
+            /**
+             * Month
+             * @description Of the loans it averages; null: typed
+             */
+            month: string | null;
+        };
+        /**
+         * MortgageBarOut
+         * @description The yearly return of the account, after its fees, from which investing wins.
+         */
+        MortgageBarOut: {
+            /** Nominal Pct */
+            nominal_pct: number;
+            /**
+             * Real Pct
+             * @description Above the inflation
+             */
+            real_pct: number;
+            /**
+             * Untaxed Pct
+             * @description With no tax, now or at the end
+             */
+            untaxed_pct: number | null;
+        };
+        /**
+         * MortgageDrawnOut
+         * @description The bar over the drawn worlds: the lowest decile, the median and the highest.
+         */
+        MortgageDrawnOut: {
+            /** Nominal Pct */
+            nominal_pct: number[];
+            /** Real Pct */
+            real_pct: number[];
+        };
+        /**
+         * MortgageFeeOut
+         * @description In shekels; ``total`` is the sum of the parts less the reduction, and not below 0.
+         */
+        MortgageFeeOut: {
+            /** Total */
+            total: number;
+            /** Operational */
+            operational: number;
+            /** No Notice */
+            no_notice: number;
+            /** Index */
+            index: number;
+            /**
+             * Discounting
+             * @description Below 0: set off against the other parts
+             */
+            discounting: number;
+            /** Reduction */
+            reduction: number;
+            /**
+             * Other
+             * @description The total by the bank's other way; null: it has one way only
+             */
+            other: number | null;
+        };
+        /**
+         * MortgageKeepOut
+         * @description The loan as it is, and the money invested.
+         */
+        MortgageKeepOut: {
+            /** Payment */
+            payment: number;
+            /** Payments */
+            payments: number;
+            /**
+             * Ends
+             * Format: date
+             */
+            ends: string;
+            /** To Pay */
+            to_pay: number;
+            /** Money */
+            money: number;
+            /** Money Real */
+            money_real: number;
+        };
+        /** MortgageOptionOut */
+        MortgageOptionOut: {
+            after: components["schemas"]["After"];
+            fee: components["schemas"]["MortgageFeeOut"];
+            /**
+             * Payment
+             * @description The next one of the whole loan
+             */
+            payment: number;
+            /**
+             * Payments
+             * @description Left of the repaid track
+             */
+            payments: number;
+            /**
+             * Ends
+             * Format: date
+             * @description The repaid track
+             */
+            ends: string;
+            /**
+             * To Pay
+             * @description From the day on: the repayment, its fee and every payment
+             */
+            to_pay: number;
+            /**
+             * Money
+             * @description In the account when the track would have ended, after tax
+             */
+            money: number;
+            /**
+             * Money Real
+             * @description The same in the money of the repayment's day
+             */
+            money_real: number;
+            /**
+             * Ahead
+             * @description What investing leaves above it
+             */
+            ahead: number;
+            /** @description null: no return makes the two equal */
+            bar: components["schemas"]["MortgageBarOut"] | null;
+            drawn: components["schemas"]["MortgageDrawnOut"] | null;
+            /**
+             * Curve
+             * @description ``ahead`` by the account's yearly return
+             */
+            curve: components["schemas"]["CurvePointOut"][];
+        };
+        /** MortgageOut */
+        MortgageOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Amount
+             * @description Repaid
+             */
+            amount: number;
+            /**
+             * Left
+             * @description Of the repaid track before it, on the day
+             */
+            left: number;
+            /**
+             * Owed
+             * @description Of the whole loan before it, on the day
+             */
+            owed: number;
+            /**
+             * Rate Pct
+             * @description The repaid track's in the next month
+             */
+            rate_pct: number;
+            /**
+             * Discounted
+             * @description The payments the fee discounts
+             */
+            discounted: number;
+            /** @description null: nothing is discounted */
+            average: components["schemas"]["MortgageAverageOut"] | null;
+            /** @description null: not known, or not needed */
+            granted: components["schemas"]["MortgageAverageOut"] | null;
+            keep: components["schemas"]["MortgageKeepOut"];
+            /**
+             * Options
+             * @description Shorter, then lower
+             */
+            options: components["schemas"]["MortgageOptionOut"][];
+            /**
+             * Worlds
+             * @description Drawn; null: none
+             */
+            worlds: number | null;
+        };
+        /**
+         * MortgageRequest
+         * @description A loan of up to three tracks, all from one day, and what is repaid of one of them.
+         */
+        MortgageRequest: {
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
+             * Start
+             * Format: date
+             * @description The day the loan was taken
+             */
+            start: string;
+            /**
+             * Day
+             * @description The repayment's; null: today
+             */
+            day?: string | null;
+            /** Tracks */
+            tracks: components["schemas"]["LoanTrackIn"][];
+            /**
+             * Amounts
+             * @description A track's amount: what is left of it today, or was borrowed
+             * @default left
+             * @enum {string}
+             */
+            amounts: "left" | "borrowed";
+            /**
+             * Track
+             * @description The one repaid, from 0
+             * @default 0
+             */
+            track: number;
+            /**
+             * Amount
+             * @description Repaid of it; null: all that is left
+             */
+            amount?: number | null;
+            /**
+             * @description How the bank discounts a shorter term; its choice
+             * @default dearer
+             */
+            fee_way: components["schemas"]["FeeWay"];
+            /**
+             * Notice
+             * @description Ten days' notice was given
+             * @default true
+             */
+            notice: boolean;
+            /**
+             * Average Pct
+             * @description The average rate of new mortgages for the time left, effective yearly; null: the Bank of Israel's on the day
+             */
+            average_pct?: number | null;
+            /**
+             * Granted Pct
+             * @description The same on the day of the grant
+             */
+            granted_pct?: number | null;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate after the repayment; null: it stays
+             */
+            rate_pct?: number | null;
+            /**
+             * Inflation Pct
+             * @description A year, after the repayment
+             * @default 2
+             */
+            inflation_pct: number;
+            /**
+             * Tax Pct
+             * @description On the account's real gain at the end; null: Settings'
+             */
+            tax_pct?: number | null;
+            /**
+             * Return Pct
+             * @description The account's, a year, after its fees
+             * @default 6
+             */
+            return_pct: number;
+            /**
+             * Draw
+             * @description Also the bars over drawn worlds of the rate and the CPI
+             * @default false
+             */
+            draw: boolean;
         };
         /**
          * Move
@@ -41067,12 +41672,6 @@ export interface components {
         /** TrackIn */
         TrackIn: {
             /**
-             * Share
-             * @description Relative share of the loan
-             * @default 1
-             */
-            share: number;
-            /**
              * Months
              * @default 240
              */
@@ -41110,6 +41709,12 @@ export interface components {
              * @default false
              */
             grace_full: boolean;
+            /**
+             * Share
+             * @description Relative share of the loan
+             * @default 1
+             */
+            share: number;
         };
         /** TrackRequest */
         TrackRequest: {
@@ -48685,6 +49290,39 @@ export interface operations {
             };
         };
     };
+    mortgage_api_planner_mortgage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MortgageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MortgageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     constant_rates_api_planner_constant_post: {
         parameters: {
             query?: never;
@@ -55147,6 +55785,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerMonthReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repay_from_holding_api_ledger_repay_mortgage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldingMortgageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldingMortgageOut"];
                 };
             };
             /** @description Validation Error */

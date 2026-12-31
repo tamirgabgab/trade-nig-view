@@ -144,8 +144,14 @@ Asked in Hebrew before each round, with a recommendation:
 | MG1 | A shorter term: which of the bank's two ways to show? | **Answered:** both, and a switch (the dearer one at first) |
 | MG1 | The tax of the money that is invested | **Answered:** 25% on the real gain, 2% inflation unless it is changed |
 | MG1 | The rate in the years ahead, for prime and variable tracks | **Answered:** the user's choice: a rate that stays, or drawn from the Bank of Israel's history, which gives a range |
-| MG2 | A tab of its own, or a part of Apartment? | Its own: it is asked without buying an apartment |
-| MG2 | The example loan to open with | ₪1,000,000 left, 20 years, half fixed and unlinked, half prime |
+| MG2 | A tab of its own, or a part of Apartment? | **Answered 2026-12-31:** a tab of its own; a button in Apartment and one in Net worth open it with their loan |
+| MG2 | The example loan to open with | **Answered:** three tracks, a third each: fixed, prime, and a CPI-linked rate that changes every five years; ₪1,000,000 left for 20 years |
+| MG2 | The inflation it starts from | **Answered:** 2% a year, as in MG1, and not the Planner's 2.5%; the screen says so |
+| MG2 | The inflation until the repayment, where the index is not published yet | **Answered:** 2% a year always; what is typed counts from the repayment on |
+| MG2 | Money taken from the portfolio: from what? | **Answered:** the user picks one holding; the app computes the units that leave the amount after the fee and the tax |
+| MG2 | The return of the money invested | **Answered:** a number of the user's (6% at first), with a chart of the difference by the return |
+| MG2 | From which track is it repaid? | **Answered:** one track, which the user picks; the tracks are compared in MG3 |
+| MG2 | The rate ahead, for prime and variable tracks | **Answered:** it stays (editable); a button draws worlds, which adds a range |
 | MG3 | The portfolio's own past return, or today's mix over a long past? | Both, the long one first: the own past is short |
 | MG4 | The fee: paid in cash, or added to the new loan? | A choice, cash at first |
 
