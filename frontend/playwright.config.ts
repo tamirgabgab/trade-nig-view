@@ -15,7 +15,9 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
-  timeout: RECORDING ? 600_000 : 30_000, // slowMo and the captions' pauses
+  // The whole test's, not a step's (an expect still fails after its 10 s): a walkthrough takes 4 to
+  // 10 s here and passed 30 s on a slow computer. Recorded: slowMo and the captions' pauses.
+  timeout: RECORDING ? 600_000 : 120_000,
   expect: { timeout: 10_000 },
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

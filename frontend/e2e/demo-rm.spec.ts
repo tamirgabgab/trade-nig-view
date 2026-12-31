@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { clearLedger, freshStart, openTab, reload } from './fixtures.ts';
+import { clearLedger, freshStart, openTab, reload, shown } from './fixtures.ts';
 import {
   israelToday,
   seedDecisions,
@@ -912,8 +912,10 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
         await luck.scrollIntoViewIfNeeded();
         await expect(luck.getByRole('row', { name: /^SPY/ })).toContainText(/%.* to .*%/);
         await expect(luck.getByRole('row', { name: /^Left untouched/ })).toContainText(/luck/);
-        // A few months say nothing a year.
-        await region.getByRole('radio', { name: 'Year to date' }).click();
+        // A few months say nothing a year. Not Year to date: on 31 December it has its 12 months.
+        const from = new Date(Date.now() - 120 * 86_400_000).toISOString().slice(0, 10);
+        await region.getByRole('textbox', { name: 'Or from' }).fill(shown(from));
+        await page.keyboard.press('Enter');
         await expect(luck.getByRole('row', { name: /^SPY/ })).toContainText('Not enough yet');
       },
     );
