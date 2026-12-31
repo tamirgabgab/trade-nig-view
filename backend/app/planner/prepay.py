@@ -1,0 +1,283 @@
+"""Repaying a mortgage track early: the loan after it, the fee the law allows and the return from
+which investing the money wins (MG1, ADR 0300; the plan and the proof are in ``docs/MG_PLAN.md``).
+
+**The repayment.** After payment :math:`m` the balance is :math:`B`, and :math:`P \\le B` of it is
+repaid. With :math:`q_k` the month's growth of a debt (its linkage and its rate, :math:`q_k =
+(1 + r_k) I_k / I_{k-1}`), the loan is smaller than it would have been by :math:`d_k`:
+
+* ``lower``: the same months, every column times :math:`1 - P/B` (a table is linear in its
+  balance);
+* ``shorter``: the household goes on paying what it paid, :math:`d_k = d_{k-1} q_k` from
+  :math:`d_0 = P`, until the loan ends: the last payments are the ones repaid.
+
+The payments saved :math:`s_k` are worth :math:`P` at the loan's own rate, in both.
+
+**The fee** of the Banking Order (Early Repayment of a Housing Loan), 2002, as amended in 2014
+(sections in brackets): the most the law allows, an estimate.
+
+* up to ₪60 [3(1)]; 0.1% of :math:`P` with less than ten days' notice [3(2)]; on the 1st to the
+  15th, a linked loan pays :math:`P` times half the average monthly change of the last twelve
+  indices [5];
+* **discounting**: with :math:`f_i` the payments repaid, up to the rate's next change (the balance
+  counts as a payment on that day) [4(1), 7(a)],
+
+  .. math:: x = \\sum_i \\frac{f_i}{(1+A)^i} - \\max\\Big(
+      \\sum_i \\frac{f_i}{(1+R)^i},\\; \\sum_i \\frac{f_i}{(1+C)^i}\\Big)
+
+  the lower of 3(3) and 3(4) [3(5)]: :math:`R` the loan's monthly rate, :math:`A` and :math:`C` the
+  average ones at the repayment and at the grant (the last change of the rate, when it changes
+  [4(4)]), both for the time left [7(a)]. They are published as effective yearly rates, so the
+  monthly one is :math:`(1 + e)^{1/12} - 1`; the loan's is its yearly one over 12. :math:`C`
+  unknown is :math:`R` [3(4)];
+* :math:`x > 0` is reduced by 20% from three years after the grant and by 30% from five [8(b)].
+  :math:`x < 0` (the rates rose) is set off, whole, against the other parts [7(b), 7(c)]; the fee
+  does not go below 0, as the order gives the borrower nothing beyond it;
+* a rate that changes at least once a year, or on days not known ahead (prime), has no discounting
+  [4(2)]; on the day of a change only the first part is paid [4(3)];
+* a part of the loan with ``lower`` payments pays its share of the whole loan's :math:`x`
+  [schedule 2, 3(2)]. With a ``shorter`` term the bank chooses: that share, or the formula on the
+  last payments themselves [3(1)], which are far away and cost more. Both are given.
+
+Two readings of the order that are ours: 3(4)'s condition (the average rate at the grant was below
+the loan's) is the maximum above, also for a rate that changed since; and the monthly payments are
+the periods. The supervisor's own instructions on the discounting [9(a)] are not published.
+
+**The bar.** Investing puts :math:`P + c` (:math:`c` the fee) into an account now; repaying puts
+:math:`s_k` into the same account as it is saved. The bar is the constant yearly return at which
+both leave the same when the loan would have ended, after the tax on the **real** gain of each
+deposit (``capital_gains.taxable``; the losses of some are set off against the gains of others).
+A fee lowers the bar. A tax raises it when prices rise evenly; when they jump, the tax on the real
+gain may move it a little either way.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+import numpy as np
+
+from app.models.bars import FloatArray
+from app.planner.capital_gains import taxable
+from app.planner.market import PlanError
+from app.planner.mortgage import RateKind, Schedule, Track, amortize
+
+OPERATIONAL = 60.0
+NO_NOTICE = 0.001
+#: Section 8(b): months since the grant, and the part of the discounting that is let off.
+REDUCTIONS = ((60, 0.30), (36, 0.20))
+#: The bar is looked for between these monthly returns.
+LOWEST, HIGHEST = -0.5, 1.0
+
+
+class After(StrEnum):
+    SHORTER = "shorter"
+    LOWER = "lower"
+
+
+class FeeWay(StrEnum):
+    """How the bank discounts a part of the loan that shortens the term; its choice."""
+
+    DEARER = "dearer"
+    SHARE = "share"
+    LAST = "last"
+
+
+@dataclass(frozen=True, slots=True)
+class Repaid:
+    #: The loan after the repayment, a row per month from the one after it.
+    schedule: Schedule
+    #: What each of those months pays less.
+    saved: FloatArray
+
+
+@dataclass(frozen=True, slots=True)
+class Fee:
+    operational: float
+    no_notice: float
+    index: float
+    #: Before its reduction; below 0 it is set off against the parts above.
+    discounting: float
+    reduction: float
+
+    @property
+    def total(self) -> float:
+        other = self.operational + self.no_notice + self.index
+        return max(other + self.discounting - self.reduction, 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class Fees:
+    """The fee by each way the bank may take; the same one twice when it has no choice."""
+
+    share: Fee
+    last: Fee
+
+    def by(self, way: FeeWay = FeeWay.DEARER) -> Fee:
+        if way is FeeWay.DEARER:
+            return max(self.share, self.last, key=lambda fee: fee.total)
+        return self.share if way is FeeWay.SHARE else self.last
+
+
+def _balance(track: Track, schedule: Schedule, month: int, amount: float) -> float:
+    if not 0 <= month < track.months:
+        raise PlanError(f"The loan has {track.months} payments: repay before the last of them")
+    balance = float(schedule.balance[month - 1]) if month else track.amount
+    if not 0 <= amount <= balance:
+        raise PlanError("Repay between nothing and the balance that is left")
+    return balance
+
+
+def repay(
+    track: Track, schedule: Schedule, month: int, amount: float, after: After, index: FloatArray
+) -> Repaid:
+    """``schedule`` (``amortize``'s, on ``index``) with ``amount`` repaid right after payment
+    ``month`` (0: on the first day)."""
+    balance = _balance(track, schedule, month, amount)
+    old = Schedule(
+        **{name: getattr(schedule, name)[month:] for name in Schedule.__dataclass_fields__}
+    )
+    if after is After.LOWER:
+        share = amount / balance if balance else 0.0
+        saved, less = old.payment * share, old.balance * share
+    else:
+        growth = 1.0 + old.rate / 12.0
+        if track.linked:
+            growth = growth * (index[month + 1 : track.months + 1] / index[month : track.months])
+        # From its last payment on the smaller loan owes nothing: all of the old one is saved.
+        saved, less = old.payment.copy(), old.balance.copy()
+        gap = amount
+        for k, (g, left) in enumerate(zip(growth, old.balance, strict=True)):
+            if gap >= (old.balance[k - 1] if k else balance):
+                break
+            gap *= g
+            saved[k] = max(gap - left, 0.0)
+            less[k] = gap = min(gap, left)
+    # Interest and linkage run on what was owed when the month started.
+    before = np.concatenate(([balance], old.balance[:-1]))
+    owed = before - np.concatenate(([amount], less[:-1]))
+    part = np.divide(owed, before, out=np.zeros(len(owed)), where=before > 0)
+    payment, interest = old.payment - saved, old.interest * part
+    left = Schedule(
+        payment=payment,
+        interest=interest,
+        principal=payment - interest,
+        linkage=old.linkage * part,
+        balance=old.balance - less,
+        rate=old.rate,
+    )
+    return Repaid(left, saved)
+
+
+def discounted_months(track: Track, month: int) -> int:
+    """How many payments after ``month`` the fee discounts: all of them, or those up to the
+    rate's next change (none on the day of one, or when it changes at least once a year)."""
+    left = track.months - month
+    if track.kind is RateKind.FIXED:
+        return left
+    if track.kind is RateKind.PRIME or track.reset_months <= 12 or on_change(track, month):  # noqa: PLR2004
+        return 0
+    return min(track.reset_months - month % track.reset_months, left)
+
+
+def on_change(track: Track, month: int) -> bool:
+    """Whether the rate changes on the day of payment ``month``."""
+    return track.kind is RateKind.VARIABLE and month > 0 and month % track.reset_months == 0
+
+
+def _worth(flows: FloatArray, monthly: float) -> float:
+    return float(np.sum(flows * (1.0 + monthly) ** -np.arange(1.0, len(flows) + 1.0)))
+
+
+def early_fee(
+    track: Track,
+    anchor: FloatArray,
+    index: FloatArray,
+    month: int,
+    amount: float,
+    after: After,
+    *,
+    average: float,
+    average_at_grant: float | None = None,
+    notice: bool = True,
+    index_change: float | None = None,
+) -> Fees:
+    """The most the law lets the bank take for repaying ``amount`` after payment ``month``.
+
+    ``average`` and ``average_at_grant`` are the published effective yearly rates for
+    ``discounted_months`` (not read where there are none); ``index_change`` is the average monthly
+    change of the last twelve indices, given when the day is the 1st to the 15th."""
+    # The order discounts the payments of the contract: no index and no rate of the future.
+    known = index.copy()
+    known[month:] = index[month]
+    schedule = amortize(track, anchor, known)
+    balance = _balance(track, schedule, month, amount)
+    if on_change(track, month):
+        only = Fee(OPERATIONAL, 0.0, 0.0, 0.0, 0.0)
+        return Fees(only, only)
+    h = discounted_months(track, month)
+    loan = float(schedule.rate[month]) / 12.0
+
+    def fee(paid: Repaid | None) -> Fee:
+        x = 0.0
+        if h:
+            old, new = schedule, None if paid is None else paid.schedule
+            flows = old.payment[month : month + h].copy() if paid is None else paid.saved[:h].copy()
+            flows[-1] += old.balance[month + h - 1] - (0.0 if new is None else new.balance[h - 1])
+            if paid is None:
+                flows *= amount / balance if balance else 0.0
+            granted = loan if average_at_grant is None else _monthly(average_at_grant)
+            x = _worth(flows, _monthly(average)) - _worth(flows, min(loan, granted))
+        let_off = next((part for months, part in REDUCTIONS if month >= months), 0.0)
+        return Fee(
+            operational=OPERATIONAL,
+            no_notice=0.0 if notice else NO_NOTICE * amount,
+            index=amount * max(index_change or 0.0, 0.0) / 2.0 if track.linked else 0.0,
+            discounting=x,
+            reduction=max(x, 0.0) * let_off,
+        )
+
+    share = fee(None)
+    if after is After.LOWER:
+        return Fees(share, share)
+    return Fees(share, fee(repay(track, schedule, month, amount, after, known)))
+
+
+def _monthly(effective: float) -> float:
+    return (1.0 + effective) ** (1.0 / 12.0) - 1.0
+
+
+def left_after_tax(deposits: FloatArray, index: FloatArray, monthly: float, tax: float) -> float:
+    """What an account holds on the last of the dates ``0..n`` with ``deposits[k]`` put in on date
+    ``k`` and growing by ``monthly``, all sold on it. ``index`` is the CPI on the same dates."""
+    months = np.arange(len(deposits) - 1.0, -1.0, -1.0)
+    value = deposits * (1.0 + monthly) ** months
+    gain = float(np.sum(taxable(value, deposits, deposits * (index[-1] / index))))
+    return float(np.sum(value)) - tax * max(gain, 0.0)
+
+
+def breakeven(paid: float, saved: FloatArray, index: FloatArray, tax: float) -> float | None:
+    """The constant yearly return at which ``paid`` (the repayment and its fee) invested leaves
+    what ``saved`` leaves, saved and invested month by month; above it investing wins. ``index``
+    is the CPI from the repayment's day to the loan's last. None: no return does."""
+    invest = np.zeros(len(saved) + 1)
+    invest[0] = paid
+    repaid = np.concatenate(([0.0], saved))
+
+    def ahead(monthly: float) -> float:
+        return left_after_tax(invest, index, monthly, tax) - left_after_tax(
+            repaid, index, monthly, tax
+        )
+
+    low, high = LOWEST, HIGHEST
+    if not ahead(low) < 0.0 < ahead(high):
+        return None
+    while high - low > 1e-13:  # noqa: PLR2004
+        middle = (low + high) / 2.0
+        low, high = (middle, high) if ahead(middle) < 0.0 else (low, middle)
+    return (1.0 + (low + high) / 2.0) ** 12 - 1.0
+
+
+def real(nominal: float, index: FloatArray) -> float:
+    """A yearly return after the average yearly growth of ``index`` (monthly dates)."""
+    return float((1.0 + nominal) / (index[-1] / index[0]) ** (12.0 / (len(index) - 1)) - 1.0)
