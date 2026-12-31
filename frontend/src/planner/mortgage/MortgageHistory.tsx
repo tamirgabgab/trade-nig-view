@@ -64,6 +64,7 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [follow, setFollow] = useState(true);
+  const [view, setView] = useState<View>({ months: null, after: 'shorter', measure: 'ahead' });
   const market = usePlannerStore((s) => s.form);
   const { assets, use_fx, fx_source, fees, taxes, fill } = toRequest(market);
   const mix: MortgageMix = { assets, use_fx, fx_source: fx_source ?? null, fees, taxes, fill };
@@ -170,16 +171,23 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
         </Button>
       )}
       {problem !== null && <PlannerError problem={problem} />}
-      {got !== null && !running && <Answer got={got} />}
+      {got !== null && !running && <Answer got={got} view={view} onView={setView} />}
     </section>
   );
 }
 
-function Answer({ got }: { got: History }) {
+/** What is looked at in an answer: it stays for the next one. */
+interface View {
+  /** The loans' length; null: the first there is. */
+  months: string | null;
+  after: MortgageOption['after'];
+  measure: Measure;
+}
+
+function Answer(props: { got: History; view: View; onView: (view: View) => void }) {
+  const { got, view, onView } = props;
+  const { months, after, measure } = view;
   const lengths = lengthsOf(got);
-  const [months, setMonths] = useState(String(lengths[0]?.months));
-  const [after, setAfter] = useState<MortgageOption['after']>('shorter');
-  const [measure, setMeasure] = useState<Measure>('ahead');
   const sweep = lengths.find((s) => String(s.months) === months) ?? lengths[0];
   if (sweep === undefined) return null; // the run is refused when no length has a start
   const groups = byRate(sweep.windows)
@@ -205,7 +213,9 @@ function Answer({ got }: { got: History }) {
           label="Loans of"
           value={String(sweep.months)}
           options={lengths.map((s) => [String(s.months), named(s.months)] as const)}
-          onChange={setMonths}
+          onChange={(value) => {
+            onView({ ...view, months: value });
+          }}
         />
         <PlannerSelect
           label="Against"
@@ -214,14 +224,18 @@ function Answer({ got }: { got: History }) {
             ['shorter', WAYS.shorter],
             ['lower', WAYS.lower],
           ]}
-          onChange={setAfter}
+          onChange={(value) => {
+            onView({ ...view, after: value });
+          }}
         />
         <PlannerSelect
           label="Measured in"
           className={styles.wide}
           value={measure}
           options={MEASURES}
-          onChange={setMeasure}
+          onChange={(value) => {
+            onView({ ...view, measure: value });
+          }}
         />
       </div>
       {groups.length > 0 && (

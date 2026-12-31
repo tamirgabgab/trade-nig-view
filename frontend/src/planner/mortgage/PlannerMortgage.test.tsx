@@ -308,5 +308,8 @@ describe('PlannerMortgage', () => {
       expect(sent).toHaveLength(3);
     });
     expect(sent[2]).toEqual(sent[1]);
+    // What was looked at stays.
+    expect(await screen.findByLabelText('Loans of')).toHaveDisplayValue('10 years');
+    expect(screen.getByLabelText('Against', { exact: true })).toHaveDisplayValue('Repay and lower');
   });
 });
