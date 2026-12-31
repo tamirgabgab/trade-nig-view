@@ -400,6 +400,7 @@ describe('PlannerMortgage, refinancing', () => {
       [`${PATH}/refinance`]: { body: REFINANCED },
       [`${PATH}/refinance/history`]: (_url, init) => {
         asked.push((JSON.parse(init?.body as string) as { track: number }).track);
+        if (asked.length === 1) return jsonResponse({ detail: 'Not now' }, 500);
         return jsonResponse(REFINANCE_HISTORY);
       },
     });
@@ -413,6 +414,9 @@ describe('PlannerMortgage, refinancing', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Track 1: fixed rate, unlinked', 'Track 3: variable rate, CPI-linked']);
+    await user.click(press('Run every month'));
+    // A server that did not answer is asked again by the same button.
+    expect(await within(history).findByRole('alert')).toHaveTextContent('Not now');
     await user.click(press('Run every month'));
     expect(
       await screen.findByText(/^Of 3 loans refinanced after 5 years, 66\.67% gained/),
@@ -428,6 +432,6 @@ describe('PlannerMortgage, refinancing', () => {
     expect(screen.queryByRole('table', { name: 'By the years until it' })).toBeNull();
     await user.click(press('Run every month'));
     await screen.findByRole('table', { name: 'By the years until it' });
-    expect(asked).toEqual([0, 2]);
+    expect(asked).toEqual([0, 0, 2]);
   });
 });

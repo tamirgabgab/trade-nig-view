@@ -148,8 +148,9 @@ export function MortgageRefinanced({
           .map((t) => `${pct(t.discount_pct)} a year for ${short(t).toLowerCase()}`)
           .join(', ')}
         . The bank’s fee takes the first line of a fixed track, but for the reduction, now{' '}
-        {pct(result.reduction_pct)}: a fall of the average rate alone gains no more than that, and
-        an offer below the average is what gains in the second line.
+        {pct(result.reduction_pct)}: a fall of the average rate alone gains no more than that,
+        unless the loan was above the average when it was granted. An offer below the average is
+        what gains in the second line.
       </p>
       <h2 className={styles.heading}>The rate that decides</h2>
       {tracks.length > 1 && (

@@ -652,8 +652,8 @@ old one?
 - **Track by track:** each has a gain of its own, so you can refinance one and leave another. **Pays below** is the new rate
   at which nothing is gained; **The rate that decides** draws it, for the track picked in **The new rate of**.
 - **A fall of the rates alone gives almost nothing.** The fee takes what the bank loses by it, less a reduction of 20% three
-  years after the grant and 30% after five. The rest of a gain comes from an offer below the average, and **Where the gain
-  comes from** shows both. Prime, and a rate that changes every year, pay ₪60 and no more.
+  years after the grant and 30% after five. A loan that was above the average when it was taken keeps that part too.
+  The rest of a gain comes from an offer below the average, and **Where the gain comes from** shows both. Prime, and a rate that changes every year, pay ₪60 and no more.
 - **Now, or later:** the next days on which the fee is lower: the reductions, and the day a rate changes. The rates are taken
   to stay. **The offers may rise by** is how much worse the offers may get until then before waiting leaves less.
 - **The bank's fees** has the parts of [the bank's fee](#the-bank-s-fee) for each track. The law speaks of a loan and not of

@@ -294,10 +294,11 @@ def _offer(
         discounted = discounted_months(track, later)
         now, then = cost.averages
         average = now.pct / 100 if now is not None else 0.0
-        if now is None and discounted:
+        if now is None and discounted:  # the rate was set again today
             got = average_rate(ask.day, discounted, linked=track.linked)
-            average = 0.0 if got is None else got.rate
-        same = last_set(track, later) == last_set(track, month)
+            typed = new.average_pct
+            average = typed / 100 if typed is not None else 0.0 if got is None else got.rate
+        same = now is not None and last_set(track, later) == last_set(track, month)
         granted = (None if then is None else then.pct / 100) if same else average
         fee = early_fee(
             track,
@@ -360,9 +361,10 @@ def _waits(body: RefinanceRequest, offers: Sequence[_Offer], month: int) -> list
     for later in days:
         if not month < later < max(t.months for t in discounted):
             continue
-        # A track that ends before that day has nothing left to gain.
+        # A track that ends before that day has nothing left to gain; the others pay its costs.
         left = [o for o in offers if later < o.switch.track.months]
-        then = [o.after(later) for o in left]
+        whole = sum(o.out.left for o in left)
+        then = [replace(o.after(later), costs=body.costs * o.out.left / whole) for o in left]
         worth = [(waited(o.switch, s), s) for o, s in zip(left, then, strict=True)]
         rise = may_rise(worth, gain)
         out.append(

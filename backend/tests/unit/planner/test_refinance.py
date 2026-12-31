@@ -231,6 +231,25 @@ def test_a_start_by_hand(years: int, in_loan: bool) -> None:
     assert got.gain == pytest.approx(gain, rel=1e-9)
 
 
+def test_a_start_moves_by_the_averages_of_its_fee() -> None:
+    """A rate set again every five years: those until its next change, not until the end."""
+
+    def moved(months: int) -> float:
+        now, then = (
+            average_rate(date(year, 12, 20), months, linked=False) for year in (2023, 2022)
+        )
+        assert now is not None
+        assert then is not None
+        return now.rate - then.rate
+
+    track = replace(FIXED, kind=RateKind.VARIABLE)
+    starts = sweep(replace(PLAN, track=track, offer=track), 1, TODAY, MACRO)
+    got = next(s for s in starts if s.taken == date(2022, 12, 20))
+    assert got.moved == pytest.approx(moved(48))
+    assert got.moved < 0 < moved(276)
+    assert got.fee > 60  # it has discounting
+
+
 def test_every_month_of_the_averages_is_a_start() -> None:
     starts = sweep(PLAN, 1, TODAY, MACRO)
     # The unlinked averages count from 11 April 2013; the last loan is a year old today.

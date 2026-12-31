@@ -218,7 +218,10 @@ describe('the Mortgage tab’s refinancing', () => {
   it('reads a form saved before it, and puts an unknown kind back', () => {
     const { tracks, ...form } = exampleMortgage();
     const before = tracks.map((t) => ({ ...t, to: undefined }));
-    expect(readMortgage({ ...form, tracks: before }).tracks[0]?.to).toEqual(tracks[0]?.to);
+    // Each by its own kind: a rate of 4.6 is no spread on prime.
+    expect(readMortgage({ ...form, tracks: before }).tracks.map((t) => t.to)).toEqual(
+      tracks.map((t) => t.to),
+    );
     const odd = tracks.map((t) => ({ ...t, to: { ...t.to, type: 'x', months: 100 } }));
     expect(readMortgage({ ...form, tracks: odd }).tracks[0]?.to).toMatchObject({
       type: 'same',

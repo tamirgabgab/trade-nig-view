@@ -12,8 +12,9 @@ some years later. Its rate is the average of the day it was set plus today's mar
 average, and the offer's is the average of the day of the refinancing plus today's margin of the
 offer. As much is owed on the day as today. The gain is ``app.planner.refinance``'s, of what is
 known on that day: the Bank of Israel rate stays and prices rise evenly after it, so a start does
-not have to have ended. An offer at the average gains the reduction less ₪60 and no more, whenever
-the average fell: about ₪60 are lost before three years.
+not have to have ended. For a loan that was not above the average of its
+day, an offer at the average gains the reduction less ₪60 and no more, whenever the average fell:
+₪60 are lost before three years.
 
 A rate that changes every year or more often pays no discounting, so there is nothing to sweep.
 """
@@ -97,7 +98,7 @@ class Start(NamedTuple):
     day: date
     rate: float
     offered: float
-    #: The average rate for the time left, from the day the rate was set to this one.
+    #: The average rate the fee is discounted by, from the day the rate was set to this one.
     moved: float
     fee: float
     gain: float
@@ -110,9 +111,10 @@ def _start(plan: Plan, taken: date, month: int, macro: Macro) -> Start | None:
     offer = replace(plan.offer, months=left) if plan.whole_term else plan.offer
     linked = plan.track.linked
     then, now = average_offer(plan.track, was_set, macro), average_offer(offer, day, macro)
-    before = average_rate(was_set, left, linked=linked)
     after = average_rate(day, left, linked=linked)
-    if then is None or now is None or before is None or after is None:
+    h = discounted_months(plan.track, month)
+    a, c = (average_rate(on, h or left, linked=linked) for on in (day, was_set))
+    if then is None or now is None or after is None or a is None or c is None:
         return None
     track = replace(plan.track, amount=1.0, rate=max(then.rate + plan.loan_margin, 0.0))
     offer = replace(offer, rate=now.rate + plan.offer_margin)
@@ -123,16 +125,14 @@ def _start(plan: Plan, taken: date, month: int, macro: Macro) -> Start | None:
     )
     track = replace(track, amount=plan.left / float(amortize(track, *path).balance[month - 1]))
     switch = Switch(track, offer, path, month, after.rate, 0.0, plan.costs, plan.in_loan)
-    h = discounted_months(track, month)
-    a, c = (average_rate(on, h, linked=linked) if h else None for on in (day, was_set))
     fee = early_fee(
         track,
         *path,
         month,
         switch.left,
         After.LOWER,
-        average=0.0 if a is None else a.rate,
-        average_at_grant=None if c is None else c.rate,
+        average=a.rate,
+        average_at_grant=c.rate,
         notice=plan.notice,
         index_change=index_change(day, macro),
     ).share.total
@@ -141,7 +141,7 @@ def _start(plan: Plan, taken: date, month: int, macro: Macro) -> Start | None:
         day,
         track.rate,
         offer.rate,
-        after.rate - before.rate,
+        a.rate - c.rate,
         fee,
         replace(switch, fee=fee).gain(),
     )

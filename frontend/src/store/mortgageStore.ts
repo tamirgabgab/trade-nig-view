@@ -285,10 +285,13 @@ export function readMortgage(saved: unknown): MortgageForm {
   const types = TRACK_TYPES.map(([type]) => type);
   const tracks = (Array.isArray(saved['tracks']) ? saved['tracks'] : [])
     .filter(isRecord)
-    .map((t) => sameKinds(row, t))
+    .map((t) => {
+      const type = oneOf(types, sameKinds(row, t).type, 'fixed');
+      // Without an offer (a form of before MG4) or a part of one: its own kind's.
+      return { ...sameKinds({ ...row, to: newLoan(type) }, t), type };
+    })
     .map((t) => ({
       ...t,
-      type: oneOf(types, t.type, 'fixed'),
       to: { ...t.to, type: oneOf(['same', ...types], t.to.type, 'same') },
       repayment: oneOf(['spitzer', 'equal_principal', 'grace', 'balloon'], t.repayment, 'spitzer'),
     }))

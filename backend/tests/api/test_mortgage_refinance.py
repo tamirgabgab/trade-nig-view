@@ -155,6 +155,32 @@ def test_what_a_wait_is_for(client: TestClient) -> None:
     assert [(w["day"], w["changes"]) for w in old["waits"]] == [("2029-12-20", [2])]
 
 
+def test_a_wait_after_the_rate_was_set_again_today(client: TestClient) -> None:
+    """Three years old, a rate set every three: on a later day of the same period the average of
+    its grant is today's, so nothing is discounted however far above it the loan is."""
+    track = {**FIXED, "kind": "variable", "reset_years": 3, "rate_pct": 7}
+    old: dict[str, Any] = {"start": "2023-12-20", "tracks": [track], "new": [{"kind": "variable"}]}
+    got = run(client, **old)
+    assert got["fee"] == 60
+    assert [(w["day"], w["fee"]) for w in got["waits"]] == [
+        ("2028-12-20", 60),
+        ("2029-12-20", 60),
+    ]
+
+
+def test_the_costs_of_a_wait_are_all_of_them(client: TestClient) -> None:
+    """A track that ends before the later day leaves its part of them to the others."""
+    short = {**FIXED, "amount": 100_000, "months": 58}
+    tracks: dict[str, Any] = {"tracks": [short, FIXED], "new": [FELL, FELL]}
+    only: dict[str, Any] = {"tracks": [FIXED], "new": [FELL]}
+
+    def lost(of: dict[str, Any]) -> float:
+        free, paid = (run(client, costs=costs, **of)["waits"][0]["gain"] for costs in (0, 4_000))
+        return free - paid
+
+    assert lost(tracks) == pytest.approx(lost(only))
+
+
 def test_refusals(client: TestClient) -> None:
     assert refused(client, new=[None, None, None]) == (
         "Mark a track to refinance",

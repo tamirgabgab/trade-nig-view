@@ -37,7 +37,7 @@ export function MortgageRefinanceHistory({ form }: { form: MortgageForm }) {
   const request = { ...toRefinance(form), track: track ?? 0 };
   const now = JSON.stringify(request);
   const [asked, setAsked] = useState<string | null>(null);
-  const { data, error, isFetching } = useQuery({
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['planner', 'refinance-history', now],
     queryFn: () => refinanceHistory(request),
     enabled: asked === now,
@@ -83,13 +83,16 @@ export function MortgageRefinanceHistory({ form }: { form: MortgageForm }) {
             <Button
               disabled={isFetching}
               onClick={() => {
-                setAsked(now);
+                if (asked === now) void refetch();
+                else setAsked(now);
               }}
             >
               {isFetching ? 'Running…' : 'Run every month'}
             </Button>
           )}
-          {asked === now && error !== null && <PlannerError problem={problemOf(error)} />}
+          {asked === now && !isFetching && error !== null && (
+            <PlannerError problem={problemOf(error)} />
+          )}
           {got !== undefined && <Answer key={now} got={got} />}
         </>
       )}
@@ -155,9 +158,9 @@ function Answer({ got }: { got: RefinanceHistory }) {
         rows={got.sweeps}
       />
       <p className={styles.note}>
-        An offer at the average rate cannot gain in the first three years: the fee takes all of a
-        fall, and ₪60. A rate that is set again brings the average of its day into the loan, so on a
-        year it changes the fee is ₪60 alone.
+        An offer at the average rate gains nothing in the first three years, unless the loan was
+        above the average of its day: the fee takes all of a fall, and ₪60. A rate that is set again
+        brings the average of its day into the loan, so on a year it changes the fee is ₪60 alone.
       </p>
     </>
   );
