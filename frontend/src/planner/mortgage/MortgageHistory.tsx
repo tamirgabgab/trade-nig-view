@@ -76,12 +76,14 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
     follow_rates: follow,
   };
   const now = JSON.stringify([request, into === 'mix' && mix]);
-  const { got, running, problem, job, start } = useAnswer<History, string>(
+  const { got: last, running, problem, job, start } = useAnswer<History, string>(
     'mortgage',
     'history',
     `Mortgage: ${inline(TITLE)}`,
     now,
   );
+  // A run again hides the one before it, and a refusal does.
+  const got = running || problem !== null ? null : last;
   const whole = assets.reduce((sum, a) => sum + a.weight, 0);
   return (
     <section aria-label={TITLE}>
@@ -171,7 +173,7 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
         </Button>
       )}
       {problem !== null && <PlannerError problem={problem} />}
-      {got !== null && !running && <Answer got={got} view={view} onView={setView} />}
+      {got !== null && <Answer got={got} view={view} onView={setView} />}
     </section>
   );
 }

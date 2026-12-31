@@ -311,5 +311,14 @@ describe('PlannerMortgage', () => {
     // What was looked at stays.
     expect(await screen.findByLabelText('Loans of')).toHaveDisplayValue('10 years');
     expect(screen.getByLabelText('Against', { exact: true })).toHaveDisplayValue('Repay and lower');
+    // Refused now: what it was before is not left under the reason.
+    stubApi({
+      ...LEDGER,
+      '/api/ledger/mortgage-history/job': () =>
+        jsonResponse({ status: 422, title: 'Refused', detail: 'No security has prices' }, 422),
+    });
+    await user.click(press('Run every start'));
+    expect(await screen.findByText(/No security has prices/)).toBeVisible();
+    expect(screen.queryByRole('table', { name: 'The portfolio of the sweep' })).toBeNull();
   });
 });
