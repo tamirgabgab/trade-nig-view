@@ -14,7 +14,7 @@ what that data does not have) with a short reason. The report is saved to ``data
 universe's symbols, market prices and ratios, never an amount of yours, a holding or a key; the
 checks of the ledger and the paper accounts say only a fixed phrase. Nothing of yours is written:
 GETs, and POSTs that compute and keep nothing (the Odds, an indicator, the Planner skill's plan, a
-tracked plan from today); as in the app, a read may download bars into
+mortgage repaid early, a tracked plan from today); as in the app, a read may download bars into
 ``bars.db``, and Track record may start its models' record walk, kept as when you open the tab.
 ``POST /setup-history`` is never sent: a Run counts a trial.
 """
@@ -2224,6 +2224,45 @@ def _typed_back(api: Api) -> str:
     )
 
 
+def _mortgage(api: Api) -> str:
+    """A mortgage repaid early (MG2): at the return that decides the ways leave the same; and with
+    the money of your largest holding, its sale's tax is the simulator's for the same units."""
+    day = datetime.now(UTC).date()
+    loan = {
+        "start": day.replace(year=day.year - 4, day=min(day.day, 28)).isoformat(),
+        "tracks": [{"amount": 400_000, "months": 240, "rate_pct": 4.8}],
+        "amount": 40_000,
+    }
+    path = "/planner/mortgage"
+    for i, option in enumerate(api.post(path, loan)["options"]):
+        need(option["bar"] is not None, "no return makes investing equal to repaying")
+        at = api.post(path, {**loan, "return_pct": option["bar"]["nominal_pct"]})["options"][i]
+        need(abs(at["ahead"]) < 1.0, "at the return that decides the ways do not leave the same")
+    equal = "at the return that decides the ways leave the same"
+    status, view = api.answer("GET", "/ledger/if-sold")
+    refused = 400
+    known = [h for h in view["holdings"] if h["tax"] is not None] if status < refused else []
+    if not known:
+        return f"{equal}; no holding with a known tax to sell for it"
+    most = max(known, key=lambda h: h["value"])
+    one = {k: most[k] for k in ("account_id", "symbol")}
+    amount = min(40_000.0, most["value"] / 4)
+    status, paid = api.answer("POST", "/ledger/repay-mortgage", {**loan, **one, "amount": amount})
+    need(status < refused, f"A mortgage repaid from a holding: HTTP {status}")
+    for sale, option in zip(paid["sales"], paid["options"], strict=True):
+        status, alone = api.answer("POST", "/ledger/sale", {**one, "units": sale["units"]})
+        need(status < refused, f"A simulated sale: HTTP {status}")
+        need(
+            math.isclose(sale["tax"], alone["now"]["tax"], abs_tol=AGORA),
+            "the tax of the units sold for a mortgage is not the simulator's",
+        )
+        need(
+            sale["net"] >= amount + option["fee"]["total"] - AGORA,
+            "the units sold do not leave the repayment and its fee",
+        )
+    return f"{equal}; what is sold for it leaves the repayment and its fee, at the simulator's tax"
+
+
 def _return_needed(api: Api) -> str:
     """The return a withdrawal needs, by the law and with a purchase date (CR3, CR4), typed back."""
     plan = {
@@ -2803,6 +2842,7 @@ CHECKS: list[Check] = [
     Check("2362 [DH6]", "Today's cards against the pages they come from", _today_home),
     Check("2372 [DH8]", "every background service works, waits or is off", _services),
     Check("2373 [DH8]", "the monthly report against Performance", _month_report),
+    Check("2387 [MG2]", "a mortgage repaid early, or its money invested", _mortgage),
 ]
 
 

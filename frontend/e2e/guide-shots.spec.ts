@@ -1723,6 +1723,22 @@ test('planner: the Equity tab in the Market plan', async ({ page }) => {
   await table.screenshot(shot('planner-market-equity'));
 });
 
+test('planner: repay the mortgage, or invest', async ({ page }) => {
+  await freshStart(page);
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Mortgage' }).click();
+  const tab = planner.getByRole('tabpanel', { name: 'Mortgage' });
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab.getByRole('table', { name: 'The three ways' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('planner-mortgage'));
+});
+
 test('planner: the best route in hindsight', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

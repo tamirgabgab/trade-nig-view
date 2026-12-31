@@ -40,10 +40,11 @@ export function MortgageMoney() {
               value={held === undefined ? '' : id}
               options={[
                 ...(held === undefined ? [['', 'Pick one'] as const] : []),
-                ...rows.map(
-                  (h) =>
-                    [holdingId(h), `${h.symbol}, ${accounts.get(h.account_id) ?? ''}`] as const,
-                ),
+                ...rows.map((h) => {
+                  const account = accounts.get(h.account_id);
+                  const name = account === undefined ? h.symbol : `${h.symbol}, ${account}`;
+                  return [holdingId(h), name] as const;
+                }),
               ]}
               onChange={(next) => {
                 const h = rows.find((row) => holdingId(row) === next);

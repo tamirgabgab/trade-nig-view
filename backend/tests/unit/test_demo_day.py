@@ -86,6 +86,7 @@ SYMBOL_PAGE = "/symbol-page?symbol=CHARTED"
 EXPLAINED = "/ledger/explain?number=value"
 VAR = "/ledger/var"
 SALES = "/ledger/sales"
+MORTGAGE, FROM_HOLDING = "/planner/mortgage", "/ledger/repay-mortgage"
 COSTS = "/ledger/costs"
 RULES = "/ledger/rules"
 EMPLOYER, GOALS = "/ledger/employer", "/ledger/goals"
@@ -925,7 +926,9 @@ def _good() -> dict[str, Any]:
                 "fees": 10.0,
                 "tax": 500.0,
                 "after_tax": SECRET_AMOUNT - 510.0,
-                "holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "tax": 500.0}],
+                "holdings": [
+                    {"account_id": 1, "symbol": SECRET_SYMBOL, "tax": 500.0, "value": SECRET_AMOUNT}
+                ],
             },
         ),
         "/ledger/allocation": (
@@ -1286,6 +1289,14 @@ def _good() -> dict[str, Any]:
         "/planner/market": _market,
         GOAL: _reaches(),
         "/planner/withdraw": _withdrawal(),
+        MORTGAGE: _repaid(),
+        FROM_HOLDING: (
+            200,
+            {
+                "sales": [{"units": 5.0, "tax": 500.0, "net": 40_060.0}],
+                "options": [{"fee": {"total": 60.0}}],
+            },
+        ),
         "/planner/constant": (200, _constant()),
         HINDSIGHT: _best(),
         COMPARED: _compared(),
@@ -1784,6 +1795,17 @@ def _withdrawal(
         tax = since if body["bought"] else 200.0
         summary = {"depleted_month": 100 if ends else None, "tax": tax}
         return 200, {"needed_return": {"solutions": list(solutions)}, "summary": summary}
+
+    return answer
+
+
+def _repaid(bar: float | None = 5.0, off: float = 0.0) -> Callable[[Any], tuple[int, Any]]:
+    """A mortgage repaid early: investing is ahead by the return above the one that decides."""
+
+    def answer(body: Any) -> tuple[int, Any]:
+        ahead = body.get("return_pct", 6.0) - (bar or 0.0) + off
+        decides = None if bar is None else {"nominal_pct": bar}
+        return 200, {"options": [{"bar": decides, "ahead": ahead}] * 2}
 
     return answer
 
@@ -2349,6 +2371,12 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "out of order",
     ),
+    ("2387 [MG2]", _set(MORTGAGE, to=_repaid(bar=None)), "FAIL", "no return makes"),
+    ("2387 [MG2]", _set(MORTGAGE, to=_repaid(off=2.0)), "FAIL", "do not leave the same"),
+    ("2387 [MG2]", _set(FROM_HOLDING, to=(422, {})), "FAIL", "HTTP 422"),
+    ("2387 [MG2]", _set(FROM_HOLDING, "sales", 0, "tax", to=1.0), "FAIL", "the simulator's"),
+    ("2387 [MG2]", _set(FROM_HOLDING, "sales", 0, "net", to=1.0), "FAIL", "do not leave the rep"),
+    ("2387 [MG2]", _set("/ledger/if-sold", to=(422, {})), "PASS", "no holding with a known tax"),
     ("2362 [DH6]", _set(OVERVIEW, "accounts", to={}), "SKIP", "the ledger has no account"),
     ("2362 [DH6]", _set("/today", "upcoming", "end", to="2026-06-01"), "FAIL", "out of place"),
     ("2362 [DH6]", _set("/calendar", "events", to=[]), "FAIL", "are not the calendar's"),

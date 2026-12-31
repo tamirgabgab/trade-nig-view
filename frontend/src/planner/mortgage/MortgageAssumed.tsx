@@ -51,7 +51,8 @@ export function MortgageAssumed() {
           }}
         />
         <PlannerSelect
-          label="Bank of Israel rate"
+          label="Bank of Israel rate from the repayment on"
+          text="Bank of Israel rate"
           value={ownRate ? 'typed' : 'stays'}
           options={RATES}
           onChange={(mode) => {

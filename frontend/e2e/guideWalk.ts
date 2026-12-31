@@ -963,6 +963,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Open the page of a symbol' }).waitFor();
     await collect('Symbol: another');
     await page.keyboard.press('Escape');
+    // The Planner's Mortgage tab (MG2) here, while the ledger has a holding to sell for it.
+    await walkMortgage(page, collect);
   } finally {
     await clearLedger(page); // the e2e backend is shared
   }
@@ -1394,6 +1396,24 @@ async function walkHindsight(planner: Locator, collect: Collect): Promise<void> 
     .fill(Array.from({ length: 31 }, (_, k) => `2022-03-${String(k + 1)} 100`).join('\n'));
   await tab.getByRole('button', { name: 'Add these deposits' }).click();
   await collect('Planner: Hindsight, many deposits');
+}
+
+/** The Mortgage tab (MG2): the fields its choices show, a run with a holding's money, its worlds. */
+async function walkMortgage(page: Page, collect: Collect): Promise<void> {
+  await page.goto('/#/planner/mortgage');
+  const tab = page.getByRole('tabpanel', { name: 'Mortgage' });
+  await tab.getByLabel('Average rates of new mortgages').selectOption('Typed');
+  await tab.getByLabel('Bank of Israel rate from the repayment on').selectOption('Typed');
+  await tab.getByLabel('It comes from').selectOption('A sale of one of my holdings');
+  await tab.getByLabel('Holding').selectOption('AAPL, Brokerage');
+  await tab.getByLabel('Sold at the last close').uncheck();
+  await collect('Planner: Mortgage, typed values');
+  await tab.getByLabel('Amount repaid ₪').fill('500');
+  await tab.getByRole('button', { name: 'Run', exact: true }).click();
+  await tab.getByRole('table', { name: 'What is sold' }).waitFor({ timeout: 60_000 });
+  await tab.getByRole('button', { name: 'Draw worlds of the rate and the CPI' }).click();
+  await tab.getByRole('row', { name: /^Drawn worlds: half/ }).waitFor({ timeout: 60_000 });
+  await collect('Planner: Mortgage, a run');
 }
 
 /** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */

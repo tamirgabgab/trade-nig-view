@@ -213,4 +213,5 @@ nearly all of $M$ is principal.
   banks' average mortgage rate, which move with it but not one for one.
 - **The stress test moves the rate alone.** The index, the apartment's value and the rent stay as entered, although
   in life a higher rate usually comes with other changes.
-- **Early-repayment fees** are one percentage of the balance (a field), not the law's formula.
+- **Early-repayment fees** are one percentage of the balance here (a field). The law's own parts are on the Planner's
+  [Mortgage](learn:guide-planner#the-bank-s-fee) tab.

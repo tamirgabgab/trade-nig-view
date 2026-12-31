@@ -928,6 +928,7 @@ the older ones stay, for the chart. The table says when each was last typed.
 - **Balances from the bank:** the balance on a day takes the place of the computed one, and the payments go on from it
   over the months left. Type one after repaying part of it early, or once a year to stay close to the bank. Type **0** on
   the day you repaid it all.
+- **Repay early, or invest?** beside a loan opens the Planner's [Mortgage](learn:guide-planner#mortgage) tab with it.
 - A loan of several tracks is a loan for each. If you know only what is left, type today as the day it was taken, that
   amount, and the months left.
 - **Mortgage balance from the bank…** does the same for the mortgage of the Planner's apartment. It belongs to

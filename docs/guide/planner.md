@@ -2,7 +2,7 @@
 
 A calculator for money over years: a market account with its deposits, fees and taxes; the most a list of stocks could
 have left on such deposits, known only afterwards; an apartment with its
-mortgage, rent and taxes; the two compared on the same money; withdrawals from an account; your employer's
+mortgage, rent and taxes; a mortgage repaid early against investing the same money; the two compared on the same money; withdrawals from an account; your employer's
 stock plans (ESPP and RSU) against your salary's tax; and a withdrawal plan against its actual balances. Every number is a
 model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
 advice.
@@ -12,7 +12,8 @@ advice.
 ## The Planner's tabs
 
 - **Planner:** the button in the top bar's **Views** group, or "Go to planner" in the command palette.
-- **Planner sides:** the tabs **Market**, **Hindsight**, **Apartment**, **Compare**, **Withdraw**, **Equity** and **Track**.
+- **Planner sides:** the tabs **Market**, **Hindsight**, **Apartment**, **Mortgage**, **Compare**, **Withdraw**, **Equity**
+  and **Track**.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
@@ -20,9 +21,9 @@ advice.
   same as option A**, **Option D is the same as option A**) until its box is unticked, and then appears under
   **Option being edited** as **Option C** or **Option D**. **Remove option C** or **Remove option D** takes the last
   one away (option A comes on screen if it was shown); its forms come back as a copy of A when it is added again.
-- **Run** (or **Run with these inputs** in "What this tab answers") runs the Market, Apartment or Withdraw tab;
+- **Run** (or **Run with these inputs** in "What this tab answers") runs the Market, Apartment, Mortgage or Withdraw tab;
   Compare's are **Compare** (**Compare these options** before its first run), **Run history** and **Simulate**.
-  **Reset inputs** (Market and Apartment) restores the tab's defaults for the option on screen, with a toast ("Inputs
+  **Reset inputs** (Market, Apartment and Mortgage) restores the tab's defaults for the option on screen, with a toast ("Inputs
   reset") whose **Undo** puts them back.
 - **Ctrl+Enter** (⌘+Enter on a Mac) in any field of a form runs it, as the form's blue button does.
 - **Results of other inputs:** once an input differs from what the results ran with (a field, or a setting the plan
@@ -465,6 +466,7 @@ An apartment bought with equity and a mortgage, held and sold.
     **Track 1 grace months** and **Track 1: the interest accrues until the principal is paid** (full grace).
   - A CPI-linked balance grows with the index of the payment's month (no "known index" lag).
   - **Remove track 1**, **Add track**.
+  - **Repay early, or invest?** opens the [Mortgage](#mortgage) tab with this loan in it.
 - **Bank of Israel rate:** **Assumed** (**Assumed rate %**, with a **Rate shock %** from **Shock after (months)**
   on: it moves the assumed rate once, to test the payments) or **Actual (Bank of Israel)**, the rate published on or
   before each month.
@@ -504,6 +506,85 @@ An apartment bought with equity and a mortgage, held and sold.
 - The validity dates are notes only: nothing checks your plan's dates against them.
 - Not modelled: the ceiling of the rent exemption, and the surtax on high incomes but in Compare's
   [At constant rates](#compare).
+
+## Mortgage
+
+You have money and a mortgage: repay a part of it early, or invest the money? The tab puts three ways side by side:
+**Invest**, **Repay and shorten** (the same payment, fewer of them) and **Repay and lower** (the same end, a smaller
+payment). In all three the same money leaves the household every month: what a repayment saves is invested as it is
+saved, until the day the repaid track would have ended.
+
+![The Mortgage tab after a run](img/planner-mortgage.png)
+
+- **The loan:** **Taken on**, and up to three tracks. **A track's amount is** what is left of it today, or what was
+  borrowed (the app then computes what is left). Each track has its **Track 1 amount ₪** and **Track 1 months from its
+  start** (a line says on which day it ends); the type, the rate, the repayment and the grace months are those of the
+  [Apartment](#apartment) tab. An example is there on the first visit: ₪1,000,000 left for 20 years, a third each fixed,
+  prime and CPI-linked. **Add track**, **Remove track 1**.
+- **From another screen:** **Repay early, or invest?** under the Apartment tab's tracks, and beside each loan of
+  [Net worth](learn:guide-portfolio#other-assets-and-loans), open this tab with that loan. **Undo** in the message puts
+  back the one that was here.
+- **The repayment:** **Repaid from** picks the track, **Amount repaid ₪** or **All of the track**, and **Repaid on** (empty:
+  today; a later day counts the payments until then). **Ten days' notice given** saves a part of the fee. The rest is about
+  [the bank's fee](#the-bank-s-fee).
+- **The money:** **It comes from** new money that is not invested yet, or
+  [a sale of one of your holdings](#money-from-a-holding).
+- **The years ahead:** **The money invested earns % a year** (your number, after the account's fees; 6% at first), **Tax on
+  the real gain %** (from [Settings › Tax](learn:guide-settings#tax) until you type one here), **Prices rise % a year**, and the
+  **Bank of Israel rate from the repayment on**: as it is today, or typed (**Bank of Israel rate after the repayment %**).
+  Prices rise 2% a year here at first, and not by the Planner's own inflation. Until a later repayment they always rise 2% a
+  year: what you type counts from the repayment on.
+- **The three ways:** the fee, the next payment of all the loan, how many payments the track has left, what is paid to
+  the bank from now on, and what the account holds at the end after tax, also in the money of the repayment's day. **What
+  investing leaves above it** is the account of **Invest** less the account of that way; below 0, repaying leaves more.
+  **Download CSV** has the same table.
+
+The tab computes and shows. Nothing is sold, written or sent, and it is an estimate, not financial advice. More on the
+tracks in [Mortgage tracks](learn:mortgage-tracks).
+
+### The return that decides
+
+The yearly return at which investing and repaying leave the same. Above it investing leaves more, below it repaying does.
+
+- It is after the account's fees and with the tax at the end on the gain above the rise of prices. Below it, the same above
+  the rise of prices, and with no tax at all: that one is near the loan's own rate, less what the fee costs.
+- **Investing against** picks which way of repaying the graph shows. The graph is the difference at the end for every
+  return; it crosses 0 at the return that decides, and the other dot is your return.
+- Repaying earns the loan's rate for certain. No investment's return is certain, so a return a little above the one that
+  decides is not a reason by itself.
+- **Draw worlds of the rate and the CPI** adds three rows: the return that decides in 1,000 worlds, drawn from the Bank of
+  Israel's rate and the CPI since 1994. A fixed unlinked track hardly moves; a prime or a CPI-linked one does. Those years had
+  rates above 10%, which pull the range up.
+
+### The bank's fee
+
+The most the Banking Order on early repayment allows, part by part, for the two ways of repaying. The bank's own statement
+decides.
+
+- **Operational:** ₪60. **Without ten days' notice:** 0.1% of what is repaid.
+- **The CPI's average rise:** for a linked track repaid on the 1st to the 15th of a month.
+- **Discounting:** when new mortgages are cheaper than yours, what the bank loses until the track ends, or until its rate
+  next changes. When they are dearer it is below 0, and lowers the other parts. Prime has none.
+- **Reduction for the time since the grant:** 20% of the discounting after three years, 30% after five.
+- **A shorter loan's fee, by the bank's choice:** the order lets the bank discount a shorter loan in two ways. The dearer one
+  is used until you pick another, and **By the bank's other way** shows the other.
+- **Average rates of new mortgages:** the Bank of Israel's, by the time left, from a copy in the app; or typed (**Average rate
+  on the day % a year**, **Average rate at the grant % a year**).
+
+### Money from a holding
+
+**A sale of one of my holdings** takes the money out of the [Portfolio](learn:guide-portfolio): pick the **Holding**, and
+**Sold at the last close** or a **Price** of yours.
+
+- The app finds the units that leave the repayment and its fee after the sale's commission and this year's tax, as the
+  Portfolio's simulated sale does. **What is sold** shows them.
+- **Invest** then means keeping those units: their tax is paid at the end, on their real gain since you bought them. Selling
+  pays it now, so the more the holding has gained, the lower the return that decides.
+- A dollar holding is counted as if the dollar rises with the CPI from the repayment on. A dollar that stays where it is
+  makes the return that decides higher, up to about half a point; one that rises faster makes it lower.
+- The sale's tax is this year's, by your ledger, with the surtax when your income is typed. The tax at the end is one rate,
+  the field's.
+- Claude does not read it.
 
 ## Compare
 
