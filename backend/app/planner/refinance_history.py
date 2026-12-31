@@ -12,9 +12,12 @@ some years later. Its rate is the average of the day it was set plus today's mar
 average, and the offer's is the average of the day of the refinancing plus today's margin of the
 offer. As much is owed on the day as today. The gain is ``app.planner.refinance``'s, of what is
 known on that day: the Bank of Israel rate stays and prices rise evenly after it, so a start does
-not have to have ended. For a loan that was not above the average of its
-day, an offer at the average gains the reduction less ₪60 and no more, whenever the average fell:
-₪60 are lost before three years.
+not have to have ended.
+
+**An offer at the average.** The discounting takes all that a fixed loan would gain, unless its rate
+was above the average of its day for the time that is left: the reduction less ₪60 is gained, and
+nothing before three years. A variable rate's discounting ends at its next change, while the gain
+goes on to the last payment, so either may be the larger.
 
 A rate that changes every year or more often pays no discounting, so there is nothing to sweep.
 """

@@ -158,9 +158,11 @@ function Answer({ got }: { got: RefinanceHistory }) {
         rows={got.sweeps}
       />
       <p className={styles.note}>
-        An offer at the average rate gains nothing in the first three years, unless the loan was
-        above the average of its day: the fee takes all of a fall, and ₪60. A rate that is set again
-        brings the average of its day into the loan, so on a year it changes the fee is ₪60 alone.
+        In a fixed loan’s first three years the bank’s fee takes all of a fall of the average rate:
+        an offer at the average gains only where the loan was above the average of its day for the
+        time that is left. The fee of a rate that is set again counts the months until its next
+        change, and the gain those after it too, as if no rate moves. On a year it changes the fee
+        is ₪60 alone.
       </p>
     </>
   );
