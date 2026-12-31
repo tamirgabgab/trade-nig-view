@@ -299,15 +299,9 @@ def _offer(
         assert got is not None  # noqa: S101 - published since before today
         return got.rate
 
+    discount = yearly(month, cost.averages.now)
     switch = Switch(
-        track,
-        offer,
-        path,
-        month,
-        yearly(month, cost.averages.now),
-        fees.share.total,
-        costs,
-        in_loan=body.fee_in_loan,
+        track, offer, path, month, discount, fees.share.total, costs, in_loan=body.fee_in_loan
     )
 
     def after(later: int) -> Switch:
@@ -349,7 +343,7 @@ def _offer(
             offer_pct=100 * offer.rate,
             average_offer_pct=None if average is None else 100 * average.rate,
             average_offer_month=None if average is None else average.month,
-            discount_pct=100 * switch.yearly,
+            discount_pct=100 * discount,
             average=cost.averages.now,
             granted=cost.averages.granted,
             fee=fee_out(fees, FeeWay.SHARE),
