@@ -516,48 +516,44 @@ saved, until the day the repaid track would have ended.
 
 **What to do with the loan** switches between that, **Repay or invest**, and **Refinance**:
 [replacing the loan by a new one](#refinance). Both use the same loan and the same years ahead, and each keeps its answer.
+The numbers are worked out by hand, with exercises, in [Repay a mortgage early, or invest](learn:repay-or-invest) and
+[Refinancing a mortgage](learn:refinancing).
 
 ![The Mortgage tab after a run](img/planner-mortgage.png)
 
 - **The loan:** **Taken on**, and up to three tracks. **A track's amount is** what is left of it today, or what was
   borrowed (the app then computes what is left). Each track has its **Track 1 amount ₪** and **Track 1 months from its
   start** (a line says on which day it ends); the type, the rate, the repayment and the grace months are those of the
-  [Apartment](#apartment) tab. An example is there on the first visit: ₪1,000,000 left for 20 years, a third each fixed,
-  prime and CPI-linked. **Add track**, **Remove track 1**.
+  [Apartment](#apartment) tab, more on them in [Mortgage tracks](learn:mortgage-tracks). An example is there on the first
+  visit: ₪1,000,000 left for 20 years, a third each fixed, prime and CPI-linked. **Add track**, **Remove track 1**.
 - **From another screen:** **Repay early, or invest?** under the Apartment tab's tracks, and beside each loan of
   [Net worth](learn:guide-portfolio#other-assets-and-loans), open this tab with that loan. **Undo** in the message puts
   back the one that was here.
 - **The repayment:** **Repaid from** picks the track, **Amount repaid ₪** or **All of the track**, and **Repaid on** (empty:
-  today; a later day counts the payments until then). **Ten days' notice given** saves a part of the fee. The rest is about
-  [the bank's fee](#the-bank-s-fee).
+  today; a later day counts the payments until then). The rest is about [the bank's fee](#the-bank-s-fee).
 - **The money:** **It comes from** new money that is not invested yet, or
   [a sale of one of your holdings](#money-from-a-holding).
 - **The years ahead:** **The money invested earns % a year** (your number, after the account's fees; 6% at first), **Tax on
-  the real gain %** (from [Settings › Tax](learn:guide-settings#tax) until you type one here), **Prices rise % a year**, and the
-  **Bank of Israel rate from the repayment on**: as it is today, or typed (**Bank of Israel rate after the repayment %**).
-  Prices rise 2% a year here at first, and not by the Planner's own inflation. Until a later repayment they always rise 2% a
-  year: what you type counts from the repayment on.
-- **The three ways:** the fee, the next payment of all the loan, how many payments the track has left, what is paid to
-  the bank from now on, and what the account holds at the end after tax, also in the money of the repayment's day. **What
-  investing leaves above it** is the account of **Invest** less the account of that way; below 0, repaying leaves more.
-  **Download CSV** has the same table.
+  the real gain %** (from [Settings › Tax](learn:guide-settings#tax) until you type one here), **Prices rise % a year** (2% at
+  first; it counts from the repayment on, and until then prices always rise 2%), and the **Bank of Israel rate from the
+  repayment on**: as it is today, or typed (**Bank of Israel rate after the repayment %**).
+- **The three ways** side by side, up to what the account holds at the end after tax. **What investing leaves above it** is
+  the account of **Invest** less the account of that way; below 0, repaying leaves more. **Download CSV** has the same table.
 
-The tab computes and shows. Nothing is sold, written or sent, and it is an estimate, not financial advice. More on the
-tracks in [Mortgage tracks](learn:mortgage-tracks).
+The tab computes and shows. Nothing is sold, written or sent. It is an estimate, not financial advice: of the fee, the
+bank's own statement decides.
 
 ### The return that decides
 
 The yearly return at which investing and repaying leave the same. Above it investing leaves more, below it repaying does.
 
 - It is after the account's fees and with the tax at the end on the gain above the rise of prices. Below it, the same above
-  the rise of prices, and with no tax at all: that one is near the loan's own rate, less what the fee costs.
-- **Investing against** picks which way of repaying the graph shows. The graph is the difference at the end for every
-  return; it crosses 0 at the return that decides, and the other dot is your return.
-- Repaying earns the loan's rate for certain. No investment's return is certain, so a return a little above the one that
-  decides is not a reason by itself.
+  the rise of prices, and with no tax at all: that one is near the loan's own rate, plus the rise of prices when it is
+  linked, less what the fee costs.
+- **Investing against** picks which way of repaying the graph shows: the difference at the end for every return, 0 at the one
+  that decides, and a dot at yours.
 - **Draw worlds of the rate and the CPI** adds three rows: the return that decides in 1,000 worlds, drawn from the Bank of
-  Israel's rate and the CPI since 1994. A fixed unlinked track hardly moves; a prime or a CPI-linked one does. Those years had
-  rates above 10%, which pull the range up.
+  Israel's rate and the CPI since 1994. A fixed unlinked track hardly moves; a prime or a CPI-linked one does.
 
 ### Which track to repay first
 
@@ -566,50 +562,19 @@ investing needs against it, for the way picked in **Investing against**. The hig
 repay first, and the sentence above the table names it.
 
 - The three last columns are the Bank of Israel's rate a point below the one assumed after the repayment, as assumed, and a
-  point above. Prime moves with it, and a variable rate, linked or not, at its next change; a fixed one does not.
+  point above. Prime moves with it, and a variable rate, linked or not, at its next change; a fixed one does not. A linked
+  rate really follows the yield of linked bonds, which usually moves less.
 - An average rate you typed for the fee is the picked track's alone.
-
-### Every start in history
-
-What if the same repayment had been made at another time? The loan is moved to every month there is history for: as much is
-left, for as long, with the Bank of Israel's rate, the CPI and the market of those months. **Run every start** runs in the
-background, with its progress and a **Cancel**.
-
-![The starts of ten-year loans, split by the Bank of Israel's rate](img/planner-mortgage-history.png)
-
-- **The money goes into** the mix of the [Market](#market) tab with its fees (**Change the mix** opens it), or **Today's
-  portfolio**: your securities by their part today, brought back to it every month since 2000, with the stand-ins of the
-  [Stress](learn:guide-portfolio#stress) tab before a young one had prices. You chose them knowing how they did, so its
-  starts look better than what anyone could have known.
-- **First start**, **Last start** and **A start every** month, 3, 6 or 12 months. With both days empty, every start that can
-  run does: from the Bank of Israel's data of 1994 (a loan taken four years before its repayment starts in 1998) or the
-  mix's first prices, to the last loan that has ended.
-- **The rates move with the Bank of Israel's:** a rate that is not linked was as far above the Bank of Israel's then as it is
-  now, and so were the average rates of the fee; a linked rate stays as it is today to the end. It is an estimate: a long
-  fixed rate moves less than that. Unticked, every loan starts at today's rates; prime, and a variable rate that is not
-  linked when it changes, still follow the Bank of Israel's.
-- **Loans of** picks the length: your own, and 5, 10, 15 and 20 years. All the loans of a histogram have one length, and only
-  their start moves. **Every length** has them all in a table, and says why a length has no start.
-- **Against** picks the way of repaying, and **Measured in** what is counted: shekels of the start's day (what investing
-  leaves above repaying), or the points by which the money's yearly return passed the return it needed.
-- The histogram has all the starts, then the thirds of them by the Bank of Israel's rate on their day. The handles start at 0
-  and at the right end, so the first sentence is how often investing won.
-- **The two measures can disagree, and by much.** The return needed is a constant one. In history the payments saved are
-  invested later, at the prices of their own months: after a fall they buy cheap, and may leave more than money that passed
-  its needed return. The screen counts those starts. The shekels are what was left.
-- **Separate loans:** two starts a month apart are nearly the same years. Since 1998 there is hardly more than one separate
-  loan of 20 years, so this is how history went, and little about the next years.
-- **Download CSV** has every start of every length, both ways.
 
 ### The bank's fee
 
-The most the Banking Order on early repayment allows, part by part, for the two ways of repaying. The bank's own statement
-decides.
+The most the Banking Order on early repayment allows, part by part, for the two ways of repaying.
 
-- **Operational:** ₪60. **Without ten days' notice:** 0.1% of what is repaid.
+- **Operational:** ₪60. **Without ten days' notice:** 0.1% of what is repaid, unless **Ten days' notice given** is ticked.
 - **The CPI's average rise:** for a linked track repaid on the 1st to the 15th of a month.
 - **Discounting:** when new mortgages are cheaper than yours, what the bank loses until the track ends, or until its rate
-  next changes. When they are dearer it is below 0, and lowers the other parts. Prime has none.
+  next changes. When they are dearer it is below 0, and lowers the other parts. Prime has none, and so has a rate that
+  changes every year.
 - **Reduction for the time since the grant:** 20% of the discounting after three years, 30% after five.
 - **A shorter loan's fee, by the bank's choice:** the order lets the bank discount a shorter loan in two ways. The dearer one
   is used until you pick another, and **By the bank's other way** shows the other.
@@ -631,10 +596,37 @@ decides.
   the field's.
 - Claude does not read it.
 
+### Every start in history
+
+The same repayment at every month there is history for: as much is left, for as long, with the Bank of Israel's rate, the
+CPI and the market of those months. **Run every start** runs in the background, with its progress and a **Cancel**.
+
+![The starts of ten-year loans, split by the Bank of Israel's rate](img/planner-mortgage-history.png)
+
+- **The money goes into** the mix of the [Market](#market) tab with its fees (**Change the mix** opens it), or **Today's
+  portfolio**: your securities by their part today, brought back to it every month since 2000, with the stand-ins of the
+  [Stress](learn:guide-portfolio#stress) tab before a young one had prices. You chose them knowing how they did, so its
+  starts look better than what anyone could have known.
+- **First start**, **Last start** and **A start every** month, 3, 6 or 12 months. With both days empty, every start that can
+  run does: from the Bank of Israel's data of 1994 or the mix's first prices, to the last loan that has ended.
+- **The rates move with the Bank of Israel's:** a rate that is not linked was as far above the Bank of Israel's then as it is
+  now, and so were the average rates of the fee; a linked rate stays as it is today. It is an estimate: a long fixed
+  rate moves less. Unticked, every loan starts at today's rates.
+- **Loans of** picks the length: your own, and 5, 10, 15 and 20 years. **Every length** has them all in a table, and says why
+  a length has no start.
+- **Against** picks the way of repaying, and **Measured in** what is counted: shekels of the start's day (what investing
+  leaves above repaying), or the points by which the money's yearly return passed the return it needed.
+- The histogram has all the starts, then the thirds of them by the Bank of Israel's rate on their day. The handles start at 0
+  and at the right end, so the first sentence is how often investing won.
+- **The two measures can disagree.** The return needed is a constant one, and in history the payments saved are invested at the
+  prices of their own months. The shekels are what was left; the screen counts the starts that disagree.
+- **Separate loans:** two starts a month apart are nearly the same years. Since 1998 there is hardly more than one separate
+  loan of 20 years: it is how history went, and says little about the next years.
+- **Download CSV** has every start of every length, both ways.
+
 ### Refinance
 
-Your bank, or another one, offers a new loan in place of yours. What is left of the lower rate after the fee of leaving the
-old one?
+A new loan is offered in place of yours. What is left of the lower rate after the fee of leaving the old one?
 
 ![A mortgage refinanced, the fixed track at 4.2%](img/planner-mortgage-refinance.png)
 
@@ -644,19 +636,19 @@ old one?
 - **Each track** is refinanced or stays (**Refinance Track 1**). **Track 1 is replaced by** the same kind or another one.
   **Track 1 new rate** is today's average of such loans until you type the bank's offer (for prime, its spread), and
   **Track 1 new length** is as long as is left, or typed. Another kind is compared by the Bank of Israel rate and the prices
-  you assume in **The years ahead**, so its answer depends on them.
-- **What is gained** is all the payments saved, in the value of the day: each is worth less the later it is, by the average
-  rate of new mortgages for the time your track has left. For a fixed rate, that is the rate the law discounts the fee by. **What is paid from
-  now on** is beside it in plain sums: a longer loan pays more and may still gain. **That is back after** is when the payments
-  saved have covered what was paid on the day.
+  you assume in **The years ahead**, so its answer depends on them. **The fee's average rates** folds out where a track's fee
+  has discounting: the two rates of [the bank's fee](#the-bank-s-fee), published or typed for that track.
+- **The whole loan:** **Gained** is all the payments saved, each worth less the later it is, by the average rate of new
+  mortgages. **Paid from now on** is in plain sums: a longer loan pays more and may still gain. **That is back after** is when
+  the payments saved have covered what was paid on the day.
 - **Track by track:** each has a gain of its own, so you can refinance one and leave another. **Pays below** is the new rate
   at which nothing is gained; **The rate that decides** draws it, for the track picked in **The new rate of**.
-- **A fall of the rates alone gives almost nothing.** The fee takes what the bank loses by it, less a reduction of 20% three
-  years after the grant and 30% after five. A loan that was above the average when it was taken keeps that part too.
-  A variable rate's fee counts only until its next change, so what falls after it is gained as well, if no rate moves. The
-  rest of a gain comes from an offer below the average, and **Where the gain comes from** shows both. Prime, and a rate that changes every year, pay ₪60 and no more.
-- **Now, or later:** the next days on which the fee is lower: the reductions, and the day a rate changes. The rates are taken
-  to stay. **The offers may rise by** is how much worse the offers may get until then before waiting leaves less.
+- **A fall of the rates alone gives almost nothing** on a fixed track: the fee takes what the bank loses by it, less the
+  reduction. The rest of a gain comes from an offer below the average, or from a loan that was above it when it was taken.
+  **Where the gain comes from** shows the parts, and [Refinancing a mortgage](learn:refinancing) says why.
+- **Now, or later:** the next days on which the law takes less of the discounting: the reductions, and the day a rate changes.
+  The rates are taken to stay. **The offers may rise by** is how much worse the offers may get until then before waiting
+  leaves less; below 0, how much better they have to be.
 - **The bank's fees** has the parts of [the bank's fee](#the-bank-s-fee) for each track. The law speaks of a loan and not of
   tracks; here each track is a loan of its own, so ₪60 is counted for each.
 - **Download CSV** has a row for each track.
@@ -664,7 +656,7 @@ old one?
 ### Every month in history
 
 How often did refinancing pay? **Run every month** takes the same track in every month the Bank of Israel publishes average
-rates for (CPI-linked ones since 2011), and refinances it some years later, at the average rates of that day.
+rates for (since 2013, CPI-linked ones since 2011), and refinances it some years later, at the average rates of that day.
 
 ![Loans refinanced after four years, split by what the rates did](img/planner-mortgage-refinance-history.png)
 
@@ -672,9 +664,9 @@ rates for (CPI-linked ones since 2011), and refinances it some years later, at t
   refinanced on, each as far above or below as yours are today. So a good offer today is a good offer in every month.
 - **Refinanced after** picks the years, from 1 to 10. The histogram has all the starts, then those since which the average
   rate fell and those since which it rose or stayed. **By the years until it** has them all in a table.
-- **Refinanced in history** picks the track. Prime, and a rate that changes every year, have nothing to sweep: their fee is ₪60.
-- There are some thirteen years of these rates, so the starts hold only a few separate loans. It is how it went, and little
-  about the next years.
+- **Refinanced in history** picks the track. Prime, and a rate that changes every year, have nothing to sweep: their fee has
+  no discounting.
+- So few years hold only a few separate loans.
 
 ## Compare
 
