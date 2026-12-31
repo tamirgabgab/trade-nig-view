@@ -38,7 +38,7 @@ import {
   spreadOf,
   valuesOf,
   type Measure,
-} from './mortgageHistory.ts';
+} from './mortgageStarts.ts';
 import { AGAINST, WAYS } from './mortgageWords.ts';
 
 const TITLE = 'Every start in history';

@@ -1,5 +1,5 @@
 import { HISTORY } from '../../test/mortgageBody.ts';
-import { byRate, disagree, historyFile, spreadOf } from './mortgageHistory.ts';
+import { byRate, disagree, historyFile, spreadOf } from './mortgageStarts.ts';
 import { firstToRepay } from './mortgageWords.ts';
 
 const ten = HISTORY.sweeps[1]?.windows ?? [];
