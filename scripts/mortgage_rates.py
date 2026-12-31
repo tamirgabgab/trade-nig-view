@@ -41,6 +41,12 @@ def day(value: object) -> date:
     return datetime.strptime(str(value).strip(), "%d/%m/%Y").date()
 
 
+def following(month: str) -> date:
+    """The 1st of the month after ``month``."""
+    year, number = map(int, month.split("-"))
+    return date(year + number // 12, number % 12 + 1, 1)
+
+
 def read(name: str) -> list[list[str]]:
     file, sheet_at, first, buckets = FILES[name]
     request = urllib.request.Request(PAGE + file, headers={"User-Agent": "Mozilla/5.0"})
@@ -56,13 +62,13 @@ def read(name: str) -> list[list[str]]:
         start = CORRECTIONS.get((name, month)) or day(cells[n + 1])
         rows.append((month, start, [float(v) for v in cells[n:0:-1]]))
     rows.sort()
-    for (a, start, rates), (b, following, _) in pairwise(rows):
-        year, month = map(int, a.split("-"))
-        after = date(year + month // 12, month % 12 + 1, 1)
-        if b != after.strftime("%Y-%m") or not start < following:
-            raise ValueError(f"{name}: {a} from {start} is followed by {b} from {following}")
+    for month, start, rates in rows:
+        after = following(month)
         if not after <= start < after + timedelta(days=28) or not all(0 < v < 15 for v in rates):
-            raise ValueError(f"{name}: {a} from {start} with {rates}")
+            raise ValueError(f"{name}: {month} counts from {start} with {rates}")
+    for (a, _, _), (b, _, _) in pairwise(rows):
+        if b != following(a).strftime("%Y-%m"):
+            raise ValueError(f"{name}: {a} is followed by {b}")
     return [
         ["month", "from", *buckets],
         *([m, d.isoformat(), *(f"{v:.6g}" for v in rates)] for m, d, rates in rows),

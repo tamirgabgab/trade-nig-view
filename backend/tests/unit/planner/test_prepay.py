@@ -452,13 +452,33 @@ def test_the_bar_of_a_drawn_world_is_its_own() -> None:
     assert len(bars) == 5
 
 
-def test_a_repayment_after_the_last_known_rate() -> None:
-    """The past ends where the rates do; the assumption takes over from there."""
-    track = Track(LOAN, 600, RateKind.PRIME, 0.0)
-    path = constant_path(track, START, 500, MACRO, rate=0.09)
-    first = int(np.flatnonzero(path.anchor == 0.09)[0])
-    assert 0 < first < 500
-    assert np.all(path.anchor[first:] == 0.09)
+@pytest.mark.parametrize("start", [date(2026, 12, 31), date(2030, 1, 1)])
+def test_a_loan_that_starts_after_the_last_published_rate(start: date) -> None:
+    track = Track(LOAN, 60, RateKind.PRIME, 0.0)
+    path = constant_path(track, start, 0, Snapshot(), rate=0.05)
+    assert path.anchor[0] == 0.0325  # the last one published, 2026-11-26
+    np.testing.assert_array_equal(path.anchor[1:], 0.05)
+    for world in drawn_paths(track, start, 0, Snapshot(), worlds=3):
+        assert len(world.anchor) == len(world.cpi) == 61
+        assert bar(track, world, 0, PART, After.SHORTER, tax=0.25) is not None
+
+
+def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
+    """A repayment three years after the last rate: what is owed on it and the fee do not depend on
+    the rate assumed after it, and prices rise until then."""
+    track = Track(LOAN, 240, RateKind.VARIABLE, 0.04, linked=True)
+    start, month, macro = date(2021, 11, 27), 97, Snapshot()
+    paths = [constant_path(track, start, month, macro, rate=r) for r in (0.02, 0.08)]
+    paths += drawn_paths(track, start, month, macro, worlds=3)
+    owed = {float(amortize(track, *path).balance[month - 1]) for path in paths}
+    fee = {
+        early_fee(track, *path, month, PART, After.SHORTER, average=0.03).by().total
+        for path in paths
+    }
+    assert max(owed) == pytest.approx(min(owed), rel=1e-12)
+    assert max(fee) == pytest.approx(min(fee), rel=1e-9)
+    cpi = paths[0].cpi
+    assert cpi[month] / cpi[month - 12] == pytest.approx(1.02, rel=1e-3)
 
 
 def test_a_loan_from_before_the_rates_is_refused() -> None:

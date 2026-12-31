@@ -2,7 +2,9 @@
 the user assumes after it (MG1, ADR 0300).
 
 The Bank of Israel rate and the CPI on the loan's payment dates :math:`d_0 .. d_n` are history's up
-to the repayment (or to the last published rate, when it is later than that), then one of:
+to the repayment. Where they are not published yet (a repayment to come, or the last weeks) the last
+rate stays and prices rise evenly, so what is owed on the day, and the fee, are the same whatever
+is assumed after it. After the repayment they are one of:
 
 * **constant**: a rate that stays (today's, unless another is given) and a constant inflation;
 * **drawn**: a simulated world of the Planner (``app.planner.paths``): blocks of twelve
@@ -18,7 +20,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from app.models.bars import FloatArray
-from app.planner.data import INFLATION_MEAN_PCT, InflationSpec
+from app.planner.data import InflationSpec
 from app.planner.home_data import month_days
 from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError
@@ -26,11 +28,14 @@ from app.planner.mortgage import Track, amortize
 from app.planner.paths import Panel, WorldSpec, make_world, monthly
 from app.planner.prepay import After, breakeven, real, repay
 from app.planner.scenario_data import panel_of
+from app.planner.xirr import DAYS_PER_YEAR
 
 if TYPE_CHECKING:
     from app.planner.data import Macro
 
 WORLDS = 500
+#: A year's rise of prices, unless another is given (the user's choice; the Planner's own is 2.5%).
+INFLATION = 0.02
 
 
 class Path(NamedTuple):
@@ -47,18 +52,16 @@ class Bar(NamedTuple):
     real: float
 
 
-def _known(track: Track, start: date, month: int, macro: Macro) -> tuple[Path, int]:
-    """History's path, held flat after its last value, and the last date it is taken from."""
+def _until(track: Track, start: date, macro: Macro, inflation: float) -> Path:
+    """History's path, and after its last values the same rate and an even rise of prices."""
     days = month_days(start, track.months)
-    boi = macro.get("boi_rate").data
+    cpi, boi = historical_cpi(macro.get("cpi").data), macro.get("boi_rate").data
     if int(days[0]) < int(boi.days[0]):
         raise PlanError("The Bank of Israel rate is known from 1994: the loan starts before it")
-    path = Path(
-        monthly(boi.days, boi.values / 100.0, days),
-        historical_cpi(macro.get("cpi").data).at(days),
+    past = np.maximum(days - cpi.days[-1], 0) / DAYS_PER_YEAR
+    return Path(
+        monthly(boi.days, boi.values / 100.0, days), cpi.at(days) * (1.0 + inflation) ** past
     )
-    published = int(np.searchsorted(days, int(boi.days[-1]), side="right")) - 1
-    return path, min(month, published)
 
 
 def constant_path(
@@ -68,13 +71,13 @@ def constant_path(
     macro: Macro,
     *,
     rate: float | None = None,
-    inflation: float = INFLATION_MEAN_PCT / 100,
+    inflation: float = INFLATION,
 ) -> Path:
     """After the repayment the rate is ``rate`` (None: it stays) and prices rise evenly."""
-    path, at = _known(track, start, month, macro)
-    ahead = np.arange(track.months - at + 1.0)
-    path.anchor[at + 1 :] = path.anchor[at] if rate is None else rate
-    path.cpi[at:] = path.cpi[at] * (1.0 + inflation) ** (ahead / 12.0)
+    path = _until(track, start, macro, inflation)
+    ahead = np.arange(track.months - month + 1.0)
+    path.anchor[month + 1 :] = path.anchor[month] if rate is None else rate
+    path.cpi[month:] = path.cpi[month] * (1.0 + inflation) ** (ahead / 12.0)
     return path
 
 
@@ -82,20 +85,20 @@ def drawn_paths(
     track: Track, start: date, month: int, macro: Macro, *, seed: int = 1, worlds: int = WORLDS
 ) -> list[Path]:
     """After the repayment each path is a world's; the month under way keeps its known rate."""
-    path, at = _known(track, start, month, macro)
+    path = _until(track, start, macro, INFLATION)
     cpi, boi = historical_cpi(macro.get("cpi").data), macro.get("boi_rate").data
     months, growth = panel_of(
         {"cpi": (cpi.days, cpi.values), "rate": (boi.days, boi.values / 100.0)}
     )
     spec = WorldSpec(
-        first=int(month_days(start, track.months)[at]),
-        months=track.months - at,
+        first=int(month_days(start, track.months)[month]),
+        months=track.months - month,
         seed=seed,
         panel=Panel(
             months, {"cpi": growth["cpi"]}, monthly(boi.days, boi.values / 100.0, months)[:-1]
         ),
         inflation=InflationSpec(mode="historical"),
-        rate_now=float(path.anchor[at]),
+        rate_now=float(path.anchor[month]),
     )
     out: list[Path] = []
     for i in range(worlds):
@@ -103,9 +106,9 @@ def drawn_paths(
         assert world.rate is not None  # noqa: S101 - the panel has one
         out.append(
             Path(
-                np.concatenate((path.anchor[: at + 1], world.rate[1:], world.rate[-1:])),
+                np.concatenate((path.anchor[: month + 1], world.rate[1:], world.rate[-1:])),
                 np.concatenate(
-                    (path.cpi[:at], path.cpi[at] * world.cpi.values / world.cpi.values[0])
+                    (path.cpi[:month], path.cpi[month] * world.cpi.values / world.cpi.values[0])
                 ),
             )
         )

@@ -45,10 +45,11 @@ the tax on the real gain; and for a rate that moves, a rate of their own that st
   for no tax and no fee.
 
 ### A rate that moves (`app/planner/prepay_data.py`)
-- **Constant:** today's Bank of Israel rate or a typed one, and an even inflation.
+- **Constant:** today's Bank of Israel rate or a typed one, and an even inflation, 2% a year unless another is given. It is what the user
+  was asked about and chose; the Planner's other tabs start from 2.5%, so MG2 has to say which one its field starts from.
 - **Drawn:** the Planner's worlds, blocks of twelve months since 1994, the rate and the index of the same months. The answer is then a range (500 worlds, under a second), not a number. The 1990s' rates above 10% are among them,
   and a block may start far from today's rate; it is the Planner's convention everywhere.
-- The rate of the month under way is always the known one, so the fee does not depend on the assumption.
+- The assumption starts after the repayment. Until it, a rate or an index not published yet is the last rate and an even rise of prices, so what is owed on the day and the fee do not depend on what is assumed.
 
 ## What changed in the plan's numbers
 The engine and a separate model in 40-digit decimals agree with each other and not with two numbers of the plan's table: the tax on the nominal gain gives **5.70%**, not 5.71%, and the fee of 3% gives **5.12%** (5.1150), not
