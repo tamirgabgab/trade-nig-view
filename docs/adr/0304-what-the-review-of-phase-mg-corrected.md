@@ -16,7 +16,7 @@ screen states. Each was measured before and after, and the user approved each on
   while it waits got the wrong pair, and the wrong price of money with it.
 - Now each later day takes the averages of its own time left, still today's published ones, as the table says that the rates
   stay. An offer left at today's average is by the time left then too; a typed one stays as typed. So a row is what
-  **Refinance** gives when it is run on that day.
+  **Refinance** gives when it is run on that day. **The offers may rise by** is still counted from the offers on the screen.
 - Measured, ₪1,000,000 fixed at 5.6% for 23 years, taken 34 months ago, waiting two months: the fee ₪22,864 in place of
   ₪13,054, the gain ₪47,302 in place of ₪51,455, beside ₪49,173 now. So waiting is not better. On 1,152 rows of ordinary fixed
   loans refinanced at the average, 74 changed which one is better, and 486 fees moved, by ₪3,846 at the median and ₪36,228 at

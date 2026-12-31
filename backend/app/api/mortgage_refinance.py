@@ -171,7 +171,7 @@ class RefinanceWaitOut(BaseModel):
     fee: float = Field(description="Of all the tracks, on that day")
     gain: float = Field(description="In the value of today")
     rise_pct: float | None = Field(
-        description="How many points every offer may rise until then before waiting leaves less "
+        description="How many points today's offers may rise until then before waiting leaves less "
         "than today's gain (below 0: has to fall); null: not at any rate"
     )
 
@@ -385,7 +385,12 @@ def _waits(body: RefinanceRequest, offers: Sequence[_Offer], month: int) -> list
         whole = sum(o.out.left for o in left)
         then = [replace(o.after(later), costs=body.costs * o.out.left / whole) for o in left]
         worth = [(waited(o.switch, s), s) for o, s in zip(left, then, strict=True)]
-        rise = may_rise(worth, gain)
+        # From the offers on the screen: on that day one at the average is by a shorter time.
+        shown = [
+            (d, replace(s, offer=replace(s.offer, rate=o.switch.offer.rate)))
+            for o, (d, s) in zip(left, worth, strict=True)
+        ]
+        rise = may_rise(shown, gain)
         out.append(
             RefinanceWaitOut(
                 day=add_months(body.start, later),

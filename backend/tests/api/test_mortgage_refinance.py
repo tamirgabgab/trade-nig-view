@@ -223,6 +223,19 @@ def test_a_wait_is_the_answer_of_its_own_day(
     assert wait["gain"] == pytest.approx(worth * then["gain"], rel=1e-4)
 
 
+def test_the_offers_may_rise_from_the_ones_on_the_screen(client: TestClient) -> None:
+    """An offer at the average is by the time left on the later day; the same one typed stays."""
+    loan: dict[str, Any] = {
+        "start": "2023-08-20",
+        "tracks": [{**FIXED, "months": 300, "rate_pct": 5.6}],
+    }
+    average = run(client, new=[{}], **loan)
+    typed = run(client, new=[{"rate_pct": average["tracks"][0]["offer_pct"]}], **loan)
+    for a, t in zip(average["waits"], typed["waits"], strict=True):
+        assert a["gain"] > t["gain"] + 1_000
+        assert a["rise_pct"] == pytest.approx(t["rise_pct"])
+
+
 def test_the_costs_of_a_wait_are_all_of_them(client: TestClient) -> None:
     """A track that ends before the later day leaves its part of them to the others."""
     short = {**FIXED, "amount": 100_000, "months": 58}
