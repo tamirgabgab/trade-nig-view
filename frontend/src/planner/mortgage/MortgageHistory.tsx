@@ -170,7 +170,7 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
         </Button>
       )}
       {problem !== null && <PlannerError problem={problem} />}
-      {got !== null && <Answer got={got} />}
+      {got !== null && !running && <Answer got={got} />}
     </section>
   );
 }

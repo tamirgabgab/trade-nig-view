@@ -258,20 +258,20 @@ def test_a_linked_rate_that_changed_is_todays_to_the_end() -> None:
 
 
 def test_random_fills_are_of_the_start_alone() -> None:
-    """The same prices for both ways, whatever other starts ran."""
-    fill = FillSpec(FillMode.PIECEWISE_RANDOM, rng=np.random.default_rng(7))
+    """The same prices for both ways, whatever other starts ran, and a draw of each start's own:
+    on a market that stands still, what the money made is the first price alone."""
     days = np.arange(day_number(date(1994, 1, 1)), day_number(date(2027, 1, 1)), dtype=np.int64)
-    close = np.array([price(int(d)) for d in days])
     ones = np.ones(len(days))
-    asset = AssetData("M", 1.0, days, close, 1.03 * close, 0.97 * close, close, ones, ones)
-    into = Account([asset], fill=fill)
-    found, _ = sweep(loan(), SHIFTS, into, TAX, MACRO)
+    asset = AssetData("M", 1.0, days, ones, 1.03 * ones, 0.97 * ones, ones, ones, ones)
+    into = Account([asset], fill=FillSpec(FillMode.PIECEWISE_RANDOM))
+    found, _ = sweep(loan(), SHIFTS, into, TAX, MACRO, seed=7)
     for window in found:
-        assert window == one(loan(), window.shift, account=into)
+        assert window == one(loan(), window.shift, account=into, seed=7)
         assert window.ways[After.SHORTER].earned == pytest.approx(
             window.ways[After.LOWER].earned, rel=1e-9
         )
-    assert found[0] != one(loan(), SHIFTS[0])
+    assert len({round(w.ways[After.LOWER].earned, 9) for w in found}) == len(SHIFTS)
+    assert found[0] != one(loan(), SHIFTS[0], account=into, seed=8)
 
 
 def test_no_rate_goes_below_zero() -> None:

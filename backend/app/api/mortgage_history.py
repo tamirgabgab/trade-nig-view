@@ -182,6 +182,8 @@ def run_history(
     macro: Macro,
     tick: Tick,
     notes: list[str],
+    *,
+    seed: int | None = None,
 ) -> MortgageHistoryOut:
     """The sweeps of ``body`` (its settings filled), the money going into ``account``, which
     ``notes`` are about."""
@@ -209,7 +211,7 @@ def run_history(
     for months, ran in lengths.items():
         found, skipped = sweep(
             _loan(body, ask, months), ran, account, body.tax_pct / 100, macro,
-            follow=body.follow_rates, tick=step,
+            follow=body.follow_rates, seed=seed, tick=step,
         )  # fmt: skip
         sweeps.append(_sweep_out(months, body.step_months, found, skipped))
     if not any(s.windows for s in sweeps):
@@ -240,13 +242,10 @@ def mix_history(
             [a.data for a in assets],
             fees_of(body.market),
             taxes_of(body.market),
-            FillSpec(
-                fill.mode,
-                fill.granularity,
-                None if fill.seed is None else np.random.default_rng(fill.seed),
-            ),
+            FillSpec(fill.mode, fill.granularity),
         )
-        return run_history(body, ask, account, macro, tick, [*warnings, Assumption(BOUGHT)])
+        notes = [*warnings, Assumption(BOUGHT)]
+        return run_history(body, ask, account, macro, tick, notes, seed=fill.seed)
     except PlanError as exc:
         raise refusal(exc) from exc
 

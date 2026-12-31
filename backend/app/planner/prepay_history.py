@@ -37,7 +37,6 @@ the other way round), by much: what is left is ``ahead``.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import NamedTuple
@@ -129,7 +128,14 @@ def invested(
 
 
 def _window(
-    loan: Loan, shift: int, account: Account, tax: float, macro: Macro, *, follow: bool
+    loan: Loan,
+    shift: int,
+    account: Account,
+    tax: float,
+    macro: Macro,
+    *,
+    follow: bool,
+    seed: int | None,
 ) -> tuple[date, float, dict[After, _Run]]:
     month, start = loan.month, add_months(loan.start, shift)
     path = known_path(loan.track, start, month, macro, whole=True)
@@ -183,9 +189,9 @@ def _window(
             .total
         )
         need = amount + fee
-        # Random fills are the same for both ways, whatever other starts ran.
-        fill = replace(account.fill, rng=deepcopy(account.fill.rng))
-        into = replace(account, fill=fill)
+        # Random fills are the start's own: the same for both ways, whatever other starts ran.
+        rng = None if seed is None else np.random.default_rng([seed, days[0].toordinal()])
+        into = replace(account, fill=replace(account.fill, rng=rng))
         kept = invested(into, [Deposit(days[0], need)], days[-1], cpi, tax)
         later = [
             Deposit(day, float(s)) for day, s in zip(days[1:-1], saved[:-1], strict=True) if s > 0
@@ -210,15 +216,19 @@ def sweep(
     macro: Macro,
     *,
     follow: bool = True,
+    seed: int | None = None,
     tick: Callable[[], None] = lambda: None,
 ) -> tuple[list[Window], dict[int, str]]:
     """The loan started ``shifts`` months later (or earlier) than it was: the starts that ran, and
-    why the others did not; ``tick`` is called after each."""
+    why the others did not. ``seed`` is of the account's random fills; ``tick`` is called after
+    each start."""
     found: list[tuple[int, date, float, dict[After, _Run]]] = []
     skipped: dict[int, str] = {}
     for shift in shifts:
         try:
-            found.append((shift, *_window(loan, shift, account, tax, macro, follow=follow)))
+            found.append(
+                (shift, *_window(loan, shift, account, tax, macro, follow=follow, seed=seed))
+            )
         except PlanError as exc:
             skipped[shift] = str(exc)
         tick()

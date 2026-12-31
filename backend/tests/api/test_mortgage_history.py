@@ -108,3 +108,14 @@ def test_what_it_says_it_assumes(client: TestClient) -> None:
     assert "starts at today's rates" in said(follow_rates=False)
     assert "used for every length" not in said()
     assert "used for every length" in said(average_pct=4)
+
+
+def test_the_seed_of_the_markets_fills_is_read(client: TestClient) -> None:
+    def ran(seed: int | None) -> list[Any]:
+        fill = {"mode": "linear", "seed": seed}
+        got = sweep(client, step_months=12, market={**BODY["market"], "fill": fill})
+        return got["sweeps"][0]["windows"]
+
+    assert ran(7) == ran(7)
+    assert ran(7) != ran(8)
+    assert ran(7) != ran(None)
