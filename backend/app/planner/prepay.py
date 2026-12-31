@@ -119,9 +119,13 @@ class Fees:
         return self.share if way is FeeWay.SHARE else self.last
 
 
-def _balance(track: Track, schedule: Schedule, month: int, amount: float) -> float:
+def check_month(track: Track, month: int) -> None:
     if not 0 <= month < track.months:
         raise PlanError(f"The loan has {track.months} payments: repay before the last of them")
+
+
+def _balance(track: Track, schedule: Schedule, month: int, amount: float) -> float:
+    check_month(track, month)
     balance = float(schedule.balance[month - 1]) if month else track.amount
     if not 0 <= amount <= balance:
         raise PlanError("Repay between nothing and the balance that is left")

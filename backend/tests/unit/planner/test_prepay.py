@@ -465,11 +465,14 @@ def test_a_loan_that_starts_after_the_last_published_rate(start: date) -> None:
 
 def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
     """A repayment three years after the last rate: what is owed on it and the fee do not depend on
-    the rate assumed after it, and prices rise until then."""
+    the rate assumed after it, typed or drawn, and prices rise until then by the inflation given."""
     track = Track(LOAN, 240, RateKind.VARIABLE, 0.04, linked=True)
     start, month, macro = date(2021, 11, 27), 97, Snapshot()
-    paths = [constant_path(track, start, month, macro, rate=r) for r in (0.02, 0.08)]
-    paths += drawn_paths(track, start, month, macro, worlds=3)
+    rise = 0.05
+    paths = [
+        constant_path(track, start, month, macro, rate=r, inflation=rise) for r in (0.02, 0.08)
+    ]
+    paths += drawn_paths(track, start, month, macro, inflation=rise, worlds=3)
     owed = {float(amortize(track, *path).balance[month - 1]) for path in paths}
     fee = {
         early_fee(track, *path, month, PART, After.SHORTER, average=0.03).by().total
@@ -478,7 +481,15 @@ def test_the_assumed_future_does_not_reach_the_day_of_the_repayment() -> None:
     assert max(owed) == pytest.approx(min(owed), rel=1e-12)
     assert max(fee) == pytest.approx(min(fee), rel=1e-9)
     cpi = paths[0].cpi
-    assert cpi[month] / cpi[month - 12] == pytest.approx(1.02, rel=1e-3)
+    assert cpi[month] / cpi[month - 12] == pytest.approx(1 + rise, rel=1e-3)
+
+
+@pytest.mark.parametrize("month", [-1, 60, 61])
+def test_a_month_outside_the_loan_is_refused(month: int) -> None:
+    track = Track(LOAN, 60, RateKind.PRIME, 0.0)
+    for paths in (constant_path, drawn_paths):
+        with pytest.raises(PlanError, match="before the last"):
+            paths(track, START, month, MACRO)
 
 
 def test_a_loan_from_before_the_rates_is_refused() -> None:
