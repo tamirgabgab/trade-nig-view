@@ -215,7 +215,7 @@ export function MortgageRefinanced({
                 (w) => w.changes.map((i) => `Track ${String(i + 1)}`).join(', ') || '—',
               ],
               ['The bank’s fee', (w) => shekels(w.fee)],
-              [`Gained, in the value of ${formatDay(day)}`, (w) => signedShekels(w.gain)],
+              [`Gained, value of ${formatDay(day)}`, (w) => signedShekels(w.gain)],
               [
                 'The offers may rise by',
                 (w) =>
