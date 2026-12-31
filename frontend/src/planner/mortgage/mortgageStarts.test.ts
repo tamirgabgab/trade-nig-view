@@ -4,7 +4,7 @@ import { firstToRepay } from './mortgageWords.ts';
 
 const ten = HISTORY.sweeps[1]?.windows ?? [];
 
-describe('mortgageHistory', () => {
+describe('mortgageStarts', () => {
   it('cuts the starts in three by the rate on their day', () => {
     const groups = byRate(ten);
     expect(groups.map((g) => g.windows.length)).toEqual([9, 3, 3, 3]);
