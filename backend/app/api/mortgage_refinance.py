@@ -171,7 +171,7 @@ class RefinanceWaitOut(BaseModel):
     fee: float = Field(description="Of all the tracks, on that day")
     gain: float = Field(description="In the value of today")
     rise_pct: float | None = Field(
-        description="How many points today's offers may rise until then before waiting leaves less "
+        description="How many points every offer may rise until then before waiting leaves less "
         "than today's gain (below 0: has to fall); null: not at any rate"
     )
 
@@ -305,8 +305,8 @@ def _offer(
     )
 
     def after(later: int) -> Switch:
-        """The rates do not move: the fee, and an offer at the average, are by today's averages for
-        the time left then, and a rate that was set again until then was granted at today's."""
+        """The rates do not move: the fee is by today's averages for the time left then, and a
+        rate that was set again until then was granted at today's."""
         now, then = averages_of(alone, track, later, ask.day, discounted_months(track, later))
         if cost.averages.now is None or last_set(track, later) != last_set(track, month):
             then = now  # set again, today or until then
@@ -314,7 +314,8 @@ def _offer(
             switch,
             month=later,
             yearly=yearly(later, now),
-            offer=_track_offered(new, track.months - later, ask.day, macro),
+            # The one on the screen, also at the average: how far it may rise is counted from it.
+            offer=offer if new.months else replace(offer, months=track.months - later),
         )
         fee = early_fee(
             track,
@@ -385,12 +386,7 @@ def _waits(body: RefinanceRequest, offers: Sequence[_Offer], month: int) -> list
         whole = sum(o.out.left for o in left)
         then = [replace(o.after(later), costs=body.costs * o.out.left / whole) for o in left]
         worth = [(waited(o.switch, s), s) for o, s in zip(left, then, strict=True)]
-        # From the offers on the screen: on that day one at the average is by a shorter time.
-        shown = [
-            (d, replace(s, offer=replace(s.offer, rate=o.switch.offer.rate)))
-            for o, (d, s) in zip(left, worth, strict=True)
-        ]
-        rise = may_rise(shown, gain)
+        rise = may_rise(worth, gain)
         out.append(
             RefinanceWaitOut(
                 day=add_months(body.start, later),

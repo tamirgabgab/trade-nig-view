@@ -239,11 +239,10 @@ export function MortgageRefinanced({
           <p className={styles.note}>
             On the later days the law takes less of the discounting: 20% off three years after the
             grant, 30% after five, and none of it on the day a rate changes. Where nothing is
-            discounted now, the fee does not fall. The rates of today are taken to stay, and an
-            offer at the average is by the time left then. The last column is how much every offer
-            above may rise until then before waiting leaves less than refinancing now (below 0: how
-            much they have to fall); when the average rate rises too, the fee falls and it may rise
-            further.
+            discounted now, the fee does not fall. The rates of today are taken to stay. The last
+            column is how much every offer may rise until then before waiting leaves less than
+            refinancing now (below 0: how much they have to fall); when the average rate rises too,
+            the fee falls and it may rise further.
           </p>
         </>
       )}

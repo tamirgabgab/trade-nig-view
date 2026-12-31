@@ -195,7 +195,7 @@ def test_a_wait_after_the_rate_was_set_again_today(client: TestClient) -> None:
     ("track", "new"),
     [
         ({**FIXED, "months": 300, "rate_pct": 5.6}, {"rate_pct": 4.5}),
-        ({**FIXED, "months": 300, "rate_pct": 5.6}, {}),  # an offer at the average of that time
+        ({**FIXED, "months": 300, "rate_pct": 5.6}, {}),  # the average of today, also then
         ({**FIXED, "months": 300, "linked": True}, {"linked": True, "rate_pct": 3}),
         ({**RESET, "months": 300, "reset_years": 7}, {**LINKED, "rate_pct": 3}),
     ],
@@ -213,6 +213,7 @@ def test_a_wait_is_the_answer_of_its_own_day(
     }
     got = run(client, **of)
     [wait] = [w for w in got["waits"] if w["day"] == "2028-08-20"]
+    of["new"] = [{**new, "rate_pct": got["tracks"][0]["offer_pct"]}]
     then = run(client, day=wait["day"], **of)
     # Prices rise by the day until the day asked for, and by the month after it: agorot of a
     # linked track.
@@ -221,19 +222,6 @@ def test_a_wait_is_the_answer_of_its_own_day(
     prices = 1.02 ** (20 / 12) if track.get("linked") else 1.0
     worth = (1 + got["tracks"][0]["discount_pct"] / 100) ** (-20 / 12) / prices
     assert wait["gain"] == pytest.approx(worth * then["gain"], rel=1e-4)
-
-
-def test_the_offers_may_rise_from_the_ones_on_the_screen(client: TestClient) -> None:
-    """An offer at the average is by the time left on the later day; the same one typed stays."""
-    loan: dict[str, Any] = {
-        "start": "2023-08-20",
-        "tracks": [{**FIXED, "months": 300, "rate_pct": 5.6}],
-    }
-    average = run(client, new=[{}], **loan)
-    typed = run(client, new=[{"rate_pct": average["tracks"][0]["offer_pct"]}], **loan)
-    for a, t in zip(average["waits"], typed["waits"], strict=True):
-        assert a["gain"] > t["gain"] + 1_000
-        assert a["rise_pct"] == pytest.approx(t["rise_pct"])
 
 
 def test_the_costs_of_a_wait_are_all_of_them(client: TestClient) -> None:

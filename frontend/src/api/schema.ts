@@ -34586,7 +34586,7 @@ export interface components {
             gain: number;
             /**
              * Rise Pct
-             * @description How many points today's offers may rise until then before waiting leaves less than today's gain (below 0: has to fall); null: not at any rate
+             * @description How many points every offer may rise until then before waiting leaves less than today's gain (below 0: has to fall); null: not at any rate
              */
             rise_pct: number | null;
         };

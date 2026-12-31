@@ -647,9 +647,9 @@ A new loan is offered in place of yours. What is left of the lower rate after th
   reduction. The rest of a gain comes from an offer below the average, or from a loan that was above it when it was taken.
   **Where the gain comes from** shows the parts, and [Refinancing a mortgage](learn:refinancing) says why.
 - **Now, or later:** the next days on which the law takes less of the discounting: the reductions, and the day a rate changes.
-  The rates are taken to stay, so each day's fee, and an offer left at today's average, are by today's averages for the
-  time that is left then. **The offers may rise by** is how much worse the offers may get until then before waiting leaves
-  less; below 0, how much better they have to be.
+  The rates are taken to stay, so each day's fee is by today's average rates for the time that is left then, and the
+  offers stay the ones above. **The offers may rise by** is how much worse they may get until then before waiting leaves less;
+  below 0, how much better they have to be.
 - **The bank's fees** has the parts of [the bank's fee](#the-bank-s-fee) for each track. The law speaks of a loan and not of
   tracks; here each track is a loan of its own, so ₪60 is counted for each.
 - **Download CSV** has a row for each track.

@@ -15,14 +15,15 @@ screen states. Each was measured before and after, and the user approved each on
   today's averages for the time left today. The averages are published in steps of the time left, so a loan that passes a step
   while it waits got the wrong pair, and the wrong price of money with it.
 - Now each later day takes the averages of its own time left, still today's published ones, as the table says that the rates
-  stay. An offer left at today's average is by the time left then too; a typed one stays as typed. So a row is what
-  **Refinance** gives when it is run on that day. **The offers may rise by** is still counted from the offers on the screen.
+  stay. The offers stay the ones on the screen (ADR 0303), and **The offers may rise by** is counted from them. So a row is
+  what **Refinance** gives when it is run on that day with the same offers typed.
 - Measured, ₪1,000,000 fixed at 5.6% for 23 years, taken 34 months ago, waiting two months: the fee ₪22,864 in place of
-  ₪13,054, the gain ₪47,302 in place of ₪51,455, beside ₪49,173 now. So waiting is not better. On 1,152 rows of ordinary fixed
-  loans refinanced at the average, 74 changed which one is better, and 486 fees moved, by ₪3,846 at the median and ₪36,228 at
+  ₪13,054, the gain ₪42,065 in place of ₪51,455, beside ₪49,173 now. So waiting is not better. On 1,152 rows of ordinary fixed
+  loans refinanced at the average, 123 changed which one is better, and 486 fees moved, by ₪3,846 at the median and ₪36,228 at
   most. The example loan of the screen does not move, and no answer of today does.
-- The user was shown the gain as ₪42,065 and 123 rows, measured before the offer followed the time left. The code review found
-  that; the answer (do not wait) is the same.
+- **An offer at today's average is not priced again for the shorter time.** It was tried and taken back: the gain and the rise
+  then start from a rate that the screen does not show. Where the average for the shorter time is lower, waiting is worth more
+  than its row says.
 
 ### 2. An unlinked variable rate still changes in history (Every month in history)
 - The answer of the tab changes a variable rate at its next change by the Bank of Israel's move since it was set. The sweep held
