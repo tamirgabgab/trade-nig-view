@@ -12,7 +12,9 @@ some years later. Its rate is the average of the day it was set plus today's mar
 average, and the offer's is the average of the day of the refinancing plus today's margin of the
 offer. As much is owed on the day as today. The gain is ``app.planner.refinance``'s, of what is
 known on that day: the Bank of Israel rate stays and prices rise evenly after it, so a start does
-not have to have ended.
+not have to have ended. An unlinked variable rate still changes next, by the move of the Bank of
+Israel rate since it was set, so the start of the loan's own day is today's answer; a linked one is
+real and stays (ADR 0302, 0304).
 
 **An offer at the average.** The discounting takes all that a fixed loan would gain, unless its rate
 was above the average of its day for the time that is left: the reduction less ₪60 is gained, and
@@ -121,9 +123,11 @@ def _start(plan: Plan, taken: date, month: int, macro: Macro) -> Start | None:
         return None
     track = replace(plan.track, amount=1.0, rate=max(then.rate + plan.loan_margin, 0.0))
     offer = replace(offer, rate=now.rate + plan.offer_margin)
-    ahead = np.arange(max(left, offer.months) + 1.0)
+    ahead, boi = np.arange(max(left, offer.months) + 1.0), boi_rate(day, macro)
     path = Path(
-        np.full(month + len(ahead), boi_rate(day, macro)),
+        # Until the day, the one the rate was set by: its next change is by the move since. A
+        # linked rate is real, and has none (ADR 0302).
+        np.repeat([boi_rate(day if linked else was_set, macro), boi], [month, len(ahead)]),
         np.concatenate((np.ones(month), (1.0 + plan.inflation) ** (ahead / 12.0))),
     )
     track = replace(track, amount=plan.left / float(amortize(track, *path).balance[month - 1]))

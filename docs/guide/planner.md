@@ -563,7 +563,7 @@ repay first, and the sentence above the table names it.
 
 - The three last columns are the Bank of Israel's rate a point below the one assumed after the repayment, as assumed, and a
   point above. Prime moves with it, and a variable rate, linked or not, at its next change; a fixed one does not. A linked
-  rate really follows the yield of linked bonds, which usually moves less.
+  rate really follows the yield of linked bonds: over five years its average has moved by about 0.04 points for each point.
 - An average rate you typed for the fee is the picked track's alone.
 
 ### The bank's fee
@@ -647,8 +647,9 @@ A new loan is offered in place of yours. What is left of the lower rate after th
   reduction. The rest of a gain comes from an offer below the average, or from a loan that was above it when it was taken.
   **Where the gain comes from** shows the parts, and [Refinancing a mortgage](learn:refinancing) says why.
 - **Now, or later:** the next days on which the law takes less of the discounting: the reductions, and the day a rate changes.
-  The rates are taken to stay. **The offers may rise by** is how much worse the offers may get until then before waiting
-  leaves less; below 0, how much better they have to be.
+  The rates are taken to stay, so each day's fee is by today's average rates for the time that is left then. **The offers may
+  rise by** is how much worse the offers may get until then before waiting leaves less; below 0, how much better they have
+  to be.
 - **The bank's fees** has the parts of [the bank's fee](#the-bank-s-fee) for each track. The law speaks of a loan and not of
   tracks; here each track is a loan of its own, so ₪60 is counted for each.
 - **Download CSV** has a row for each track.
@@ -666,6 +667,8 @@ rates for (since 2013, CPI-linked ones since 2011), and refinances it some years
   rate fell and those since which it rose or stayed. **By the years until it** has them all in a table.
 - **Refinanced in history** picks the track. Prime, and a rate that changes every year, have nothing to sweep: their fee has
   no discounting.
+- A rate that is not linked changes next by what the Bank of Israel's did since it was set, as in the answer above. A linked
+  one stays as it is.
 - So few years hold only a few separate loans.
 
 ## Compare

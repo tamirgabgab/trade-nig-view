@@ -22,7 +22,7 @@ from app.planner.deposits import add_months, day_number
 from app.planner.fills import FillMode
 from app.planner.market import AssetData, Fees, FillSpec, Taxes
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
-from app.planner.prepay import After, Lots, left_after_tax, repay
+from app.planner.prepay import After, Lots, early_fee, left_after_tax, repay
 from app.planner.prepay_data import known_path
 from app.planner.prepay_history import Averages, Loan, Window, sweep
 from app.planner.scenario import Account
@@ -233,6 +233,23 @@ def test_the_rates_move_with_the_day_they_were_set() -> None:
     # A linked rate is real, and so are its averages.
     linked = [one(loan(TRACKS["linked"]), s).ways[After.LOWER].fee for s in SHIFTS]
     assert linked == pytest.approx([linked[0]] * 3, rel=1e-9)
+
+
+def test_a_rate_that_changed_starts_at_todays_when_the_rates_stay() -> None:
+    """Taken in December 2020 at 2.5% and changed five years later, by the Bank of Israel's rise.
+    Every start has today's rate on its day, so today's fee."""
+    track = Track(1.0, 132, RateKind.VARIABLE, 0.025)
+    start, month = date(2020, 12, 20), 72
+    path = known_path(track, start, month, MACRO)
+    assert path.anchor[60] - path.anchor[0] > 0.02
+    of = Loan(track, start, DAY, month, LEFT, PART, path.anchor, Averages(0.045, 0.05, since=60))
+    owed = replace(track, amount=LEFT / float(amortize(track, *path).balance[month - 1]))
+    today = early_fee(
+        owed, *path, month, PART, After.LOWER, average=0.045, average_at_grant=0.05
+    ).share.total
+    assert today > 60
+    fees = [one(of, k, follow=False).ways[After.LOWER].fee for k in (-216, -180, -144)]
+    assert fees == pytest.approx([today] * 3)
 
 
 def test_where_it_was_it_is_as_typed() -> None:

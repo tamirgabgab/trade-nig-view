@@ -152,6 +152,11 @@ def _window(
         since = loan.averages.since
         track = replace(track, rate=track.rate + float(loan.anchor[since] - loan.anchor[0]))
         path = path._replace(anchor=np.zeros(len(path.anchor)))
+    elif track.kind is RateKind.VARIABLE and not follow:
+        # Today's rate on the start's day, whatever its changes until then were.
+        since = loan.averages.since
+        was, then = (a[since] - a[0] for a in (loan.anchor, path.anchor))
+        track = replace(track, rate=track.rate + float(was - then))
     elif track.kind is not RateKind.PRIME:
         # May be below 0: a later change of it is counted from here, and no month's rate is.
         track = replace(track, rate=moved(track.rate, 0))

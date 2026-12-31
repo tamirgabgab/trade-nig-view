@@ -90,6 +90,14 @@ def test_the_starts_asked_for(client: TestClient) -> None:
     )
 
 
+def test_no_start_says_why_of_the_loan_itself(client: TestClient) -> None:
+    """A grace of longer than five years is no reason: the loan's own length is not five years."""
+    track = {**BODY["tracks"][0], "months": 288, "repayment": "grace", "grace_months": 280}
+    detail, _ = refused(client, tracks=[track])
+    assert detail.startswith("No start can run: ")
+    assert "grace" not in detail
+
+
 def test_a_job_gives_the_same_answer(client: TestClient) -> None:
     body = {**BODY, "step_months": 12}
     job = client.post("/api/planner/mortgage/history/job", json=body).json()

@@ -260,7 +260,7 @@ def test_one_payment_left_and_a_fee_that_is_most_of_the_money(client: TestClient
         (
             {"tracks": [FIXED, {**PRIME, "months": 48}]},
             "mortgage_tracks",
-            "Track 2 ends on 2026-12-20",
+            "Track 2 ends on 2026-12-20, by the repayment: remove it",
         ),
         (
             {"tracks": [{**FIXED, "repayment": "grace", "grace_months": 288}]},

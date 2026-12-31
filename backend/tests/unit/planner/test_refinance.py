@@ -16,7 +16,7 @@ from app.planner.mortgage import RateKind, Repayment, Track, annuity
 from app.planner.prepay import After, early_fee
 from app.planner.prepay_data import Path
 from app.planner.refinance import Switch, back, may_rise, pays_below, waited
-from app.planner.refinance_history import Plan, average_offer, nominal, sweep
+from app.planner.refinance_history import Plan, average_offer, boi_rate, nominal, sweep
 from tests.unit.planner.test_prepay import KINDS, effective, scalar_after
 from tests.unit.planner.test_prepay_history import MACRO
 
@@ -248,6 +248,22 @@ def test_a_start_moves_by_the_averages_of_its_fee() -> None:
     assert got.moved == pytest.approx(moved(48))
     assert got.moved < 0 < moved(276)
     assert got.fee > 60  # it has discounting
+
+
+def test_a_linked_average_hardly_moves_with_the_bank_of_israel_rate() -> None:
+    """The number the screens give (``LINKED_MOVE``): every five years since the averages start."""
+
+    def moved(taken: date) -> tuple[float, float]:
+        day = add_months(taken, 60)
+        now, then = (average_rate(on, 60, linked=True) for on in (day, taken))
+        assert now is not None
+        assert then is not None
+        return boi_rate(day, MACRO) - boi_rate(taken, MACRO), now.rate - then.rate
+
+    first = date(2011, 8, 15)
+    boi, average = np.array([moved(add_months(first, k)) for k in range(125)]).T
+    assert add_months(first, 124 + 60) == date(2026, 12, 15)
+    assert np.polyfit(boi, average, 1)[0] == pytest.approx(0.04, abs=0.005)
 
 
 def test_every_month_of_the_averages_is_a_start() -> None:

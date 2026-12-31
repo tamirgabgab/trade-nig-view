@@ -28,6 +28,7 @@ from app.api.mortgage import (
     MortgageFeeOut,
     MortgageRequest,
     asked,
+    averages_of,
     cost_of,
     fee_out,
     refusal,
@@ -63,6 +64,11 @@ router = APIRouter(tags=["planner"])
 AHEAD = 120 + 480
 #: The new rates of the curve, and how far it goes past the offer and the rate that pays.
 CURVE_POINTS, CURVE_PAST = 61, 0.01
+#: Measured on ``config/mortgage_rates`` over every five years since 2011 (ADR 0304).
+LINKED_MOVE = (
+    "over five years its average has moved by about 0.04 points for each point of the Bank of "
+    "Israel rate"
+)
 #: The sweep: a loan refinanced this many years after it was taken.
 MOST_YEARS = 10
 
@@ -85,6 +91,13 @@ SWEPT = (
     "The loan's rate is the average of the day it was set and the offer's the average of the day "
     "of the refinancing, each with today's margin above it",
 )
+
+#: What a variable rate does after the refinancing, by whether it is linked.
+CHANGES = {
+    False: "The rate changes next by the move of the Bank of Israel rate since it was set",
+    True: "The linked rate stays as it is, unlike in the answer above, where it moves with the "
+    "Bank of Israel rate: a linked rate follows the real yield of bonds",
+}
 
 
 class NewLoanIn(BaseModel):
@@ -273,44 +286,50 @@ def _offer(
 ) -> _Offer:
     loan, month = ask.loan, ask.loan.month
     track, path, left = loan.tracks[i], loan.path, loan.balance(i)
-    cost = cost_of(_of_track(body, i, new), ask, i, left, macro)
+    alone = _of_track(body, i, new)
+    cost = cost_of(alone, ask, i, left, macro)
     offer = _track_offered(new, track.months - month, ask.day, macro)
     fees = cost.fees[After.LOWER]  # all of the track: both ways are the same
-    if track.kind is RateKind.FIXED and cost.averages.now is not None:
-        yearly = cost.averages.now.pct / 100  # also when it is typed
-    else:
-        got = average_rate(ask.day, track.months - month, linked=track.linked)
+
+    def yearly(at: int, average: MortgageAverageOut | None) -> float:
+        """What the payments left after payment ``at`` are discounted by."""
+        if track.kind is RateKind.FIXED and average is not None:
+            return average.pct / 100  # also when it is typed
+        got = average_rate(ask.day, track.months - at, linked=track.linked)
         assert got is not None  # noqa: S101 - published since before today
-        yearly = got.rate
+        return got.rate
+
     switch = Switch(
-        track, offer, path, month, yearly, fees.share.total, costs, in_loan=body.fee_in_loan
+        track,
+        offer,
+        path,
+        month,
+        yearly(month, cost.averages.now),
+        fees.share.total,
+        costs,
+        in_loan=body.fee_in_loan,
     )
 
     def after(later: int) -> Switch:
-        """The rates do not move: the fee is by today's averages, and a rate that was set again
-        until then was granted at today's."""
+        """The rates do not move: the fee is by today's averages for the time left then, and a
+        rate that was set again until then was granted at today's."""
+        now, then = averages_of(alone, track, later, ask.day, discounted_months(track, later))
+        if cost.averages.now is None or last_set(track, later) != last_set(track, month):
+            then = now  # set again, today or until then
         until = replace(
             switch,
             month=later,
+            yearly=yearly(later, now),
             offer=offer if new.months else replace(offer, months=track.months - later),
         )
-        discounted = discounted_months(track, later)
-        now, then = cost.averages
-        average = now.pct / 100 if now is not None else 0.0
-        if now is None and discounted:  # the rate was set again today
-            got = average_rate(ask.day, discounted, linked=track.linked)
-            typed = new.average_pct
-            average = typed / 100 if typed is not None else 0.0 if got is None else got.rate
-        same = now is not None and last_set(track, later) == last_set(track, month)
-        granted = (None if then is None else then.pct / 100) if same else average
         fee = early_fee(
             track,
             *path,
             later,
             until.left,
             After.LOWER,
-            average=average,
-            average_at_grant=granted,
+            average=0.0 if now is None else now.pct / 100,
+            average_at_grant=None if then is None else then.pct / 100,
             notice=body.notice,
             index_change=index_change(add_months(body.start, later), macro),
         )
@@ -330,7 +349,7 @@ def _offer(
             offer_pct=100 * offer.rate,
             average_offer_pct=None if average is None else 100 * average.rate,
             average_offer_month=None if average is None else average.month,
-            discount_pct=100 * yearly,
+            discount_pct=100 * switch.yearly,
             average=cost.averages.now,
             granted=cost.averages.granted,
             fee=fee_out(fees, FeeWay.SHARE),
@@ -409,7 +428,7 @@ def _notes(body: RefinanceRequest, ask: Asked, offers: Sequence[_Offer]) -> list
                     f"{fmt(100 * now, 'percent')} from {add_months(body.start, change)}, when its "
                     "rate changes: by the move of the Bank of Israel rate since it was set"
                     + (
-                        ". A linked rate follows the real yield of bonds, which may move otherwise"
+                        f". A linked rate follows the real yield of bonds: {LINKED_MOVE}"
                         if track.linked
                         else ""
                     )
@@ -487,10 +506,15 @@ def history(body: RefinanceHistoryRequest, macro: Macro) -> RefinanceHistoryOut:
             "discounting: every start would gain what today's offer does",
             "new",
         )
-    notes: list[str] = [Assumption(a) for a in (*ASSUMPTIONS[:2], *SWEPT)]
+    said = (*ASSUMPTIONS[:2], *SWEPT)
+    if track.kind is RateKind.VARIABLE:
+        said = (*said, CHANGES[track.linked])
+    notes: list[str] = [Assumption(a) for a in said]
     was_set = add_months(body.start, last_set(track, month))
     then = average_offer(track, was_set, macro)
-    average = nominal(new.granted_pct / 100) if new.granted_pct is not None else then and then.rate
+    average = then and then.rate
+    if average is None and new.granted_pct is not None:  # typed for the fee: of the time left
+        average = nominal(new.granted_pct / 100)
     loan_margin = 0.0
     if average is None:
         notes.append(

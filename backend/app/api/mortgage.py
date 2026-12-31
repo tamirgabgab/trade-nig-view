@@ -284,7 +284,7 @@ def _loan(body: LoanIn, day: dt.date, today: dt.date, macro: Macro, ahead: int) 
     for i, t in enumerate(tracks, 1):
         if t.months <= month:
             ended = add_months(body.start, t.months)
-            raise PlanError(f"Track {i} ends on {ended}, before the repayment", "tracks")
+            raise PlanError(f"Track {i} ends on {ended}, by the repayment: remove it", "tracks")
     path = constant_path(
         replace(tracks[0], months=max(*(t.months for t in tracks), month + ahead)),
         body.start,

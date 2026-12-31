@@ -8,8 +8,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.mortgage_refinance import (
+    RefinanceHistoryRequest,
+    RefinanceRequest,
+    RefinanceStartOut,
+    answer,
+    history,
+)
 from app.planner.mortgage import annuity
 from tests.api.test_mortgage import FIXED, PRIME, RESET, TODAY
+from tests.unit.planner.test_prepay_history import MACRO
 
 LINKED: dict[str, Any] = {"kind": "variable", "linked": True}
 BASE: dict[str, Any] = {
@@ -183,6 +191,37 @@ def test_a_wait_after_the_rate_was_set_again_today(client: TestClient) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("track", "new"),
+    [
+        ({**FIXED, "months": 300, "rate_pct": 5.6}, {"rate_pct": 4.5}),
+        ({**FIXED, "months": 300, "linked": True}, {"linked": True, "rate_pct": 3}),
+        ({**RESET, "months": 300, "reset_years": 7}, {**LINKED, "rate_pct": 3}),
+    ],
+)
+def test_a_wait_is_the_answer_of_its_own_day(
+    client: TestClient, track: dict[str, Any], new: dict[str, Any]
+) -> None:
+    """The averages are of the time left then: 260 months today are "up to 25 years", and the 240
+    that are left on the five years' day "up to 20"."""
+    of: dict[str, Any] = {
+        "start": "2023-08-20",
+        "amounts": "borrowed",
+        "tracks": [track],
+        "new": [new],
+    }
+    got = run(client, **of)
+    [wait] = [w for w in got["waits"] if w["day"] == "2028-08-20"]
+    then = run(client, day=wait["day"], **of)
+    # Prices rise by the day until the day asked for, and by the month after it: agorot of a
+    # linked track.
+    assert wait["fee"] == pytest.approx(then["fee"], rel=1e-4)
+    # Today the gain is worth less, by the average rate for the time left today.
+    prices = 1.02 ** (20 / 12) if track.get("linked") else 1.0
+    worth = (1 + got["tracks"][0]["discount_pct"] / 100) ** (-20 / 12) / prices
+    assert wait["gain"] == pytest.approx(worth * then["gain"], rel=1e-4)
+
+
 def test_the_costs_of_a_wait_are_all_of_them(client: TestClient) -> None:
     """A track that ends before the later day leaves its part of them to the others."""
     short = {**FIXED, "amount": 100_000, "months": 58}
@@ -241,3 +280,43 @@ def test_a_loan_from_before_the_averages(client: TestClient) -> None:
     assert [w for w in got["warnings"] if "not published" in w]
     typed = run(client, "/history", **{**old, "new": [{"granted_pct": 5}]})
     assert typed["loan_margin_pct"] == pytest.approx(4.8 - 100 * 12 * (1.05 ** (1 / 12) - 1))
+
+
+#: Taken in December 2023, at a Bank of Israel rate of 4.75%: it has moved since.
+MOVED: dict[str, Any] = {"start": "2023-12-20", "day": str(TODAY)}
+
+
+def own_start(monkeypatch: pytest.MonkeyPatch, **of: Any) -> RefinanceStartOut:
+    """The sweep's start of the loan's own day, on the published Bank of Israel rate."""
+    monkeypatch.setattr("app.api.mortgage.israel_today", lambda: TODAY)
+    got = history(RefinanceHistoryRequest.model_validate({**MOVED, **of}), MACRO)
+    [sweep] = [s for s in got.sweeps if s.years == 3]
+    return next(s for s in sweep.starts if s.day == TODAY)
+
+
+@pytest.mark.parametrize(
+    ("kind", "new", "of"),
+    [
+        ({}, {}, {}),
+        ({"kind": "variable"}, {"kind": "variable"}, {}),
+        # A linked rate is real: the answer of a Bank of Israel rate that is back where it was.
+        (LINKED, {"linked": True}, {"rate_pct": 4.75}),
+    ],
+)
+def test_the_start_of_the_loans_own_day_is_todays_answer(
+    monkeypatch: pytest.MonkeyPatch, kind: dict[str, Any], new: dict[str, Any], of: dict[str, Any]
+) -> None:
+    loan: dict[str, Any] = {"tracks": [{**FIXED, "rate_pct": 5, **kind}], "new": [new]}
+    start = own_start(monkeypatch, **loan)
+    today = answer(RefinanceRequest.model_validate({**MOVED, **loan, **of}), MACRO)
+    [track] = today.tracks
+    assert (start.rate_pct, start.offer_pct) == pytest.approx((track.rate_pct, track.offer_pct))
+    assert (start.fee, start.gain) == pytest.approx((today.fee, today.gain))
+
+
+def test_an_average_typed_for_the_fee_leaves_the_loans_rate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It is of the time left, and the loan's margin is above the average of its whole term."""
+    loan: dict[str, Any] = {"tracks": [FIXED], "new": [{"granted_pct": 5.2}]}
+    assert own_start(monkeypatch, **loan).rate_pct == pytest.approx(FIXED["rate_pct"])

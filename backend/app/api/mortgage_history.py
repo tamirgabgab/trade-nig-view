@@ -215,7 +215,7 @@ def run_history(
         )  # fmt: skip
         sweeps.append(_sweep_out(months, body.step_months, found, skipped))
     if not any(s.windows for s in sweeps):
-        raise PlanError(f"No start can run: {sweeps[0].before}")
+        raise PlanError(f"No start can run: {next(s for s in sweeps if s.months == own).before}")
     return MortgageHistoryOut(
         own=own,
         sweeps=sweeps,

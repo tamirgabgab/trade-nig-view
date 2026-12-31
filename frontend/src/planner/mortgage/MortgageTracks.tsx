@@ -60,7 +60,7 @@ export function MortgageTracks({
         repayment: a point up or down moves prime, and a variable rate, linked or not, at its next
         change.{' '}
         {form.tracks.some((t) => t.type === 'variable_linked') &&
-          'A linked rate follows the real yield of bonds, which usually moves less, so its outer columns are an estimate. '}
+          'A linked rate follows the real yield of bonds: over five years its average has moved by about 0.04 points for each point of the Bank of Israel’s, so its outer columns are a rough estimate. '}
         An average rate typed above is the picked track’s alone.
       </p>
     </>
