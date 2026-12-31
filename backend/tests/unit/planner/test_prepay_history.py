@@ -19,7 +19,8 @@ from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
 from app.planner.data import Macro
 from app.planner.deposits import add_months, day_number
-from app.planner.market import AssetData, Fees, Taxes
+from app.planner.fills import FillMode
+from app.planner.market import AssetData, Fees, FillSpec, Taxes
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
 from app.planner.prepay import After, Lots, left_after_tax, repay
 from app.planner.prepay_data import known_path
@@ -166,6 +167,9 @@ TRACKS = {
     "prime": replace(FIXED, kind=RateKind.PRIME, rate=-0.005),
     "variable": replace(FIXED, kind=RateKind.VARIABLE, reset_months=60),
     "principal": replace(FIXED, repayment=Repayment.EQUAL_PRINCIPAL),
+    "real variable": replace(FIXED, kind=RateKind.VARIABLE, rate=0.032, linked=True),
+    # Taken in November 2018, 3 points below today's: at 0% until the change of November 2023.
+    "low": replace(FIXED, kind=RateKind.VARIABLE, months=AGE + 36, rate=0.025),
 }
 
 
@@ -175,8 +179,10 @@ def test_a_steady_market_is_mg2s_formula(kind: str, yearly: float) -> None:
     """On prices that grow the same every month the sweep is ``prepay``'s formula on the months'
     own rate and index, and at its bar the two ways end equal."""
     of = loan(TRACKS[kind])
-    shift = SHIFTS[1]
+    shift = -49 if kind == "low" else SHIFTS[1]
     path = known_path(of.track, add_months(START, shift), AGE, MACRO)
+    if of.track.linked:  # a real rate stays, also when a variable one changes
+        path = path._replace(anchor=np.zeros(len(path.anchor)))
     dates = [
         day_number(add_months(add_months(START, shift), k)) for k in range(of.track.months + 1)
     ]
@@ -233,6 +239,39 @@ def test_where_it_was_it_is_as_typed() -> None:
     of = replace(loan(), start=date(2001, 5, 20), day=date(2005, 5, 20))
     of = replace(of, anchor=known_path(of.track, of.start, AGE, MACRO).anchor)
     assert one(of, 0) == one(of, 0, follow=False)
+
+
+def test_a_linked_rate_that_changed_is_todays_to_the_end() -> None:
+    """Taken in December 2016 and changed in December 2021 and 2026: by the Bank of Israel's rise it
+    is higher today, and that is the rate of every start."""
+    track = replace(TRACKS["real variable"], months=120 + 60)
+    start, today = date(2016, 12, 20), date(2026, 12, 20)
+    anchor = known_path(track, start, 120, MACRO).anchor
+    rise = float(anchor[120] - anchor[0])
+    assert rise > 0.02
+    changed = Loan(track, start, today, 120, LEFT, PART, anchor, Averages(0.04, 0.04, since=120))
+    always = replace(
+        changed, track=replace(track, rate=0.032 + rise), averages=Averages(0.04, 0.04)
+    )
+    for shift in (-15 * 12, -10 * 12):
+        assert one(changed, shift) == one(always, shift)
+
+
+def test_random_fills_are_of_the_start_alone() -> None:
+    """The same prices for both ways, whatever other starts ran."""
+    fill = FillSpec(FillMode.PIECEWISE_RANDOM, rng=np.random.default_rng(7))
+    days = np.arange(day_number(date(1994, 1, 1)), day_number(date(2027, 1, 1)), dtype=np.int64)
+    close = np.array([price(int(d)) for d in days])
+    ones = np.ones(len(days))
+    asset = AssetData("M", 1.0, days, close, 1.03 * close, 0.97 * close, close, ones, ones)
+    into = Account([asset], fill=fill)
+    found, _ = sweep(loan(), SHIFTS, into, TAX, MACRO)
+    for window in found:
+        assert window == one(loan(), window.shift, account=into)
+        assert window.ways[After.SHORTER].earned == pytest.approx(
+            window.ways[After.LOWER].earned, rel=1e-9
+        )
+    assert found[0] != one(loan(), SHIFTS[0])
 
 
 def test_no_rate_goes_below_zero() -> None:

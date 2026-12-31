@@ -563,8 +563,7 @@ investing needs against it, for the way picked in **Investing against**. The hig
 repay first, and the sentence above the table names it.
 
 - The three last columns are the Bank of Israel's rate a point below the one assumed after the repayment, as assumed, and a
-  point above. Prime moves with it; a variable rate that is not linked moves at its next change; a fixed or a linked one
-  does not.
+  point above. Prime moves with it, and a variable rate, linked or not, at its next change; a fixed one does not.
 - An average rate you typed for the fee is the picked track's alone.
 
 ### Every start in history
@@ -583,8 +582,9 @@ background, with its progress and a **Cancel**.
   run does: from the Bank of Israel's data of 1994 (a loan taken four years before its repayment starts in 1998) or the
   mix's first prices, to the last loan that has ended.
 - **The rates move with the Bank of Israel's:** a rate that is not linked was as far above the Bank of Israel's then as it is
-  now, and so were the average rates of the fee; a linked rate stays. It is an estimate: a long fixed rate moves less than
-  that. Unticked, all the rates stay as they are today, but for prime.
+  now, and so were the average rates of the fee; a linked rate stays as it is today to the end. It is an estimate: a long
+  fixed rate moves less than that. Unticked, every loan starts at today's rates; prime, and a variable rate that is not
+  linked when it changes, still follow the Bank of Israel's.
 - **Loans of** picks the length: your own, and 5, 10, 15 and 20 years. All the loans of a histogram have one length, and only
   their start moves. **Every length** has them all in a table, and says why a length has no start.
 - **Against** picks the way of repaying, and **Measured in** what is counted: shekels of the start's day (what investing

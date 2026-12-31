@@ -159,16 +159,15 @@ export function MortgageHistory({ form }: { form: MortgageForm }) {
       {running ? (
         <PlannerProgress label={TITLE} progress={job.progress} onCancel={job.cancel} />
       ) : (
-        got === null && (
-          <Button
-            disabled={into === 'mix' && assets.length === 0}
-            onClick={() => {
-              start(now, (watch) => sweepMortgage(request, into === 'mix' ? mix : null, watch));
-            }}
-          >
-            Run every start
-          </Button>
-        )
+        // Also after an answer: the portfolio may have changed since.
+        <Button
+          disabled={into === 'mix' && assets.length === 0}
+          onClick={() => {
+            start(now, (watch) => sweepMortgage(request, into === 'mix' ? mix : null, watch));
+          }}
+        >
+          Run every start
+        </Button>
       )}
       {problem !== null && <PlannerError problem={problem} />}
       {got !== null && <Answer got={got} />}

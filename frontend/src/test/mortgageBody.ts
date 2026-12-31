@@ -57,7 +57,7 @@ export const MORTGAGE: MortgageResult = {
   tracks: [
     track(100_000, [5.57, 5.57, 5.57]),
     track(100_000, [4.1, 5.3, 6.5]),
-    track(100_000, [5.9, 5.9, 5.9]),
+    track(100_000, [5.3, 5.9, 6.5]),
   ],
   warnings: [],
   assumptions: ['The tax at the end is one rate'],

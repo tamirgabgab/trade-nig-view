@@ -98,10 +98,11 @@ export const FIELDS = [
   'shorter_fee',
   'shorter_investing_ahead',
   'shorter_return_needed_pct',
+  'shorter_return_earned_pct',
   'lower_fee',
   'lower_investing_ahead',
   'lower_return_needed_pct',
-  'return_earned_pct',
+  'lower_return_earned_pct',
 ] as const;
 export const historyFile = ({ sweeps }: MortgageHistory) =>
   sweeps.flatMap(({ months, windows }) =>
@@ -114,10 +115,11 @@ export const historyFile = ({ sweeps }: MortgageHistory) =>
         shorter_fee: shorter?.fee ?? null,
         shorter_investing_ahead: shorter?.ahead ?? null,
         shorter_return_needed_pct: shorter?.bar_pct ?? null,
+        shorter_return_earned_pct: shorter?.earned_pct ?? null,
         lower_fee: lower?.fee ?? null,
         lower_investing_ahead: lower?.ahead ?? null,
         lower_return_needed_pct: lower?.bar_pct ?? null,
-        return_earned_pct: shorter?.earned_pct ?? null,
+        lower_return_earned_pct: lower?.earned_pct ?? null,
       };
     }),
   );

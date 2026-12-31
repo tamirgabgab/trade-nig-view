@@ -58,11 +58,11 @@ ASSUMPTIONS = (
 FOLLOW = (
     "A rate that is not linked to prices moves with the Bank of Israel rate of the day it was set, "
     "a point for a point, and so do the average rates of the fee; prime follows by itself, and a "
-    "linked rate stays"
+    "linked rate stays as it is today to the end"
 )
 STAY = (
-    "The rates of the loan and of the fee are today's at every start; prime follows the Bank of "
-    "Israel rate"
+    "Every loan starts at today's rates, and its fee has today's averages; prime, and a variable "
+    "rate that is not linked when it changes, follow the Bank of Israel rate"
 )
 TYPED = "An average rate typed for the fee is used for every length"
 BOUGHT = "The mix is bought by its weights and not brought back to them"

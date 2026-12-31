@@ -57,8 +57,8 @@ export function MortgageTracks({
       <p className={styles.note}>
         The yearly return investing needs against {AGAINST[after]}, when the same money goes to one
         track alone (all of a track with less left). The rates are the Bank of Israel’s after the
-        repayment: a point up or down moves prime, and a variable rate that is not linked at its
-        next change. An average rate typed above is the picked track’s alone.
+        repayment: a point up or down moves prime, and a variable rate, linked or not, at its next
+        change. An average rate typed above is the picked track’s alone.
       </p>
     </>
   );

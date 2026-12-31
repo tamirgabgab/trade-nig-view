@@ -11,14 +11,16 @@ taken, :math:`c` the day the rate was last set (a variable one's; else :math:`g`
 day of the repayment, and a prime for the same days in the moved loan:
 
 * a rate that is not linked, fixed or variable, moves by :math:`a(g') - a(g)`; prime follows
-  :math:`a` by itself (``app.planner.mortgage``); a linked rate is real, and stays;
+  :math:`a` by itself (``app.planner.mortgage``); a linked rate is real, and stays as it is today
+  to the end, a variable one's too: a fall of ten points of :math:`a` is not one of a real rate;
 * the average rates of the fee, not of linked loans: the one of the repayment by
   :math:`a(d') - a(d)`, the one of the grant by :math:`a(c') - a(c)`.
 
 Each moves with the day it was set on, so a loan taken before a fall of the rates pays the fee of
-one, and one taken before a rise next to none. None goes below 0. A point of the Bank of Israel
-rate is a point of a mortgage's here, which is too much for a long fixed rate: an estimate. With
-``follow`` off, all stay as they are today.
+one, and one taken before a rise next to none. None is below 0 in any month. A point of the Bank of
+Israel rate is a point of a mortgage's here, which is too much for a long fixed rate: an estimate.
+With ``follow`` off, the loan and the averages start at today's; an unlinked variable rate still
+changes with :math:`a` after its start, by its contract.
 
 **The money.** Investing puts :math:`P + c` (that start's fee) into the account; repaying puts in
 the payments saved, each on its day, the last one on the day everything is sold. The account is the
@@ -35,6 +37,7 @@ the other way round), by much: what is left is ``ahead``.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import NamedTuple
@@ -130,14 +133,21 @@ def _window(
 ) -> tuple[date, float, dict[After, _Run]]:
     month, start = loan.month, add_months(loan.start, shift)
     path = known_path(loan.track, start, month, macro, whole=True)
+    boi = float(path.anchor[month])
 
     def moved(rate: float, at: int) -> float:
         """``rate``, set on the day of payment ``at``."""
         by = path.anchor[at] - loan.anchor[at] if follow and not loan.track.linked else 0.0
-        return max(rate + float(by), 0.0)
+        return rate + float(by)
 
     track = replace(loan.track, amount=loan.left)
-    if track.kind is not RateKind.PRIME:
+    if track.kind is RateKind.VARIABLE and track.linked:
+        # A real rate: today's to the end, no Bank of Israel point of another time in it.
+        since = loan.averages.since
+        track = replace(track, rate=track.rate + float(loan.anchor[since] - loan.anchor[0]))
+        path = path._replace(anchor=np.zeros(len(path.anchor)))
+    elif track.kind is not RateKind.PRIME:
+        # May be below 0: a later change of it is counted from here, and no month's rate is.
         track = replace(track, rate=moved(track.rate, 0))
     table = amortize(track, *path)
     if month:  # as much is owed on the day as today
@@ -161,8 +171,10 @@ def _window(
                 month,
                 amount,
                 after,
-                average=0.0 if now is None else moved(now, month),
-                average_at_grant=None if granted is None else moved(granted, loan.averages.since),
+                average=0.0 if now is None else max(moved(now, month), 0.0),
+                average_at_grant=None
+                if granted is None
+                else max(moved(granted, loan.averages.since), 0.0),
                 notice=loan.notice,
                 index_change=change,
                 on_day=loan.on_day,
@@ -171,11 +183,14 @@ def _window(
             .total
         )
         need = amount + fee
-        kept = invested(account, [Deposit(days[0], need)], days[-1], cpi, tax)
+        # Random fills are the same for both ways, whatever other starts ran.
+        fill = replace(account.fill, rng=deepcopy(account.fill.rng))
+        into = replace(account, fill=fill)
+        kept = invested(into, [Deposit(days[0], need)], days[-1], cpi, tax)
         later = [
             Deposit(day, float(s)) for day, s in zip(days[1:-1], saved[:-1], strict=True) if s > 0
         ]
-        put_in = invested(account, later, days[-1], cpi, tax).net_value if later else 0.0
+        put_in = invested(into, later, days[-1], cpi, tax).net_value if later else 0.0
         runs[after] = _Run(
             fee,
             need,
@@ -184,7 +199,7 @@ def _window(
             (kept.net_value - put_in - float(saved[-1])) * float(index[0] / index[-1]),
             (kept.proceeds / need) ** (12.0 / len(saved)) - 1.0,
         )
-    return days[0], float(path.anchor[month]), runs
+    return days[0], boi, runs
 
 
 def sweep(

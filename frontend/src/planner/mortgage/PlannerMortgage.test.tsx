@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type {
@@ -302,5 +302,11 @@ describe('PlannerMortgage', () => {
     expect(await screen.findByRole('table', { name: 'The portfolio of the sweep' })).toBeVisible();
     expect(sent[1]).not.toHaveProperty('market');
     expect(sent[1]).not.toHaveProperty('account_id');
+    // The portfolio may have changed since: the same can be run again.
+    await user.click(press('Run every start'));
+    await waitFor(() => {
+      expect(sent).toHaveLength(3);
+    });
+    expect(sent[2]).toEqual(sent[1]);
   });
 });

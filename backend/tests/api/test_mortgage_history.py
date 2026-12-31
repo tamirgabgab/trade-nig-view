@@ -105,6 +105,6 @@ def test_what_it_says_it_assumes(client: TestClient) -> None:
         return " ".join(sweep(client, step_months=12, **changes)["assumptions"])
 
     assert "moves with the Bank of Israel rate of the day it was set" in said()
-    assert "today's at every start" in said(follow_rates=False)
+    assert "starts at today's rates" in said(follow_rates=False)
     assert "used for every length" not in said()
     assert "used for every length" in said(average_pct=4)
