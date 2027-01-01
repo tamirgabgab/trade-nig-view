@@ -1293,7 +1293,7 @@ Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there
 - [x] MG4 — Refinancing: what the fee leaves of a lower rate, track by track, from which rate it pays, now or later, and every month in history (ADR 0303)
 - [x] MG5 — The close: two learn pages with an example and three exercises to solve by hand, a review whose four corrections move numbers of later days and of history, the guide, one demo (ADR 0304, `docs/MG_REVIEW.md`)
 
-### Phase TX — The tax page of the whole year (planned 2026-12-30)
+### Phase TX — The tax page of the whole year (planned 2026-12-30; done and approved 2027-01-01)
 Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build it in spare time. Four rounds on the engines that exist; no amount of another page moves.
 - [x] TX1 — The last safe day of each holding by its exchange and its holidays, the trade's day beside the settlement's
 - [x] TX2 — The year so far, who takes its tax, what could still lower it, and what 31 December ends (ADR 0310, with TX1)
