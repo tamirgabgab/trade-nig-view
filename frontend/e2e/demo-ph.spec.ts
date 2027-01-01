@@ -69,17 +69,43 @@ async function visit(page: Page, url: string) {
   await page.goto(url);
 }
 
+/** What the door refuses from now on and a page of the phone needs: nothing. */
+function refusals(page: Page, door: string): string[] {
+  const refused: string[] = [];
+  page.on('response', (r) => {
+    const asking = `${r.request().method()} ${new URL(r.url()).pathname}`;
+    if (r.url().startsWith(door) && r.status() >= 400 && !NOT_MISSED.includes(asking))
+      refused.push(asking);
+  });
+  return refused;
+}
+
+/** Every tick box and list shown and enabled, changed and put back: what is live only reads. */
+async function touchAll(page: Page) {
+  const fields = page.locator('input[type="checkbox"], select').filter({ visible: true });
+  for (let i = 0; i < (await fields.count()); i++) {
+    const field = fields.nth(i);
+    if (!(await field.isEnabled())) continue;
+    if ((await field.getAttribute('type')) === 'checkbox') {
+      await field.click();
+      await field.click();
+      continue;
+    }
+    const was = await field.inputValue();
+    for (const value of await field
+      .locator('option')
+      .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value)))
+      if (value !== was) await field.selectOption(value);
+    await field.selectOption(was);
+  }
+  await page.waitForTimeout(300); // the last one's answer
+}
+
 test('a phone paired once reads ChartLab and changes nothing (PH1)', async ({ page, baseURL }) => {
   const door = doorOf(baseURL);
   await freshStart(page);
   await clearLedger(page);
   await seedLedger(page);
-  /** What the phone asked for and was refused. */
-  let refused: string[] = [];
-  page.on('response', (r) => {
-    if (r.url().startsWith(door) && r.status() >= 400)
-      refused.push(`${r.request().method()} ${new URL(r.url()).pathname}`);
-  });
 
   let code = '';
   await demoStep(
@@ -139,14 +165,14 @@ test('a phone paired once reads ChartLab and changes nothing (PH1)', async ({ pa
     'Every page that is for the phone opens on it, and asks for nothing that is refused',
     async () => {
       await page.setViewportSize(PHONE);
+      const refused = refusals(page, door);
       for (const [hash, name] of PAGES) {
-        refused = [];
         await visit(page, `${door}/#/${hash}`);
         const shown = page.getByRole('region', { name, exact: true });
         await expect(shown.or(page.getByRole('main', { name, exact: true })).first()).toBeVisible();
         await page.waitForLoadState('networkidle');
         await expect(page.getByText('Not on the phone: open ChartLab')).toHaveCount(0);
-        expect(refused.filter((r) => !NOT_MISSED.includes(r))).toEqual([]);
+        expect(refused).toEqual([]);
       }
     },
   );
@@ -232,6 +258,7 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
   await clearLedger(page);
   await seedLedger(page);
   await pairPhone(page, door);
+  const refused = refusals(page, door);
   const more = bar(page).getByRole('button', { name: 'More' });
   const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
   const shown = () => page.getByText(/^₪[\d,.]+$/).filter({ visible: true });
@@ -354,6 +381,12 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
         await page.waitForLoadState('networkidle');
         await expect(edits).toHaveCount(0);
       }
+      for (const tab of [...TABS, ...OTHERS]) {
+        await visit(page, `${door}/#/portfolio/${tab}`);
+        await page.waitForLoadState('networkidle');
+        await touchAll(page);
+      }
+      expect(refused).toEqual([]);
     },
   );
 
@@ -374,9 +407,8 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
       }
       // The others are as on the computer, but one wider than the screen would shrink the whole app.
       await page.setViewportSize({ width: 360, height: 800 });
-      const others = ['decisions', 'allocation', 'risk', 'stress', 'goals'];
       const views = ['status', 'symbol/AAPL', 'day'];
-      for (const at of [...others.map((tab) => `portfolio/${tab}`), ...views]) {
+      for (const at of [...OTHERS.map((tab) => `portfolio/${tab}`), ...views]) {
         await visit(page, `${door}/#/${at}`);
         await page.waitForLoadState('networkidle');
         const wide = (await misfits(page)).filter((m) => !m.startsWith('small'));
@@ -437,6 +469,7 @@ test('the phone’s chart, alerts, calendar and markets for a finger (PH3)', asy
   });
   expect(drew.ok()).toBe(true);
   await pairPhone(page, door);
+  const refused = refusals(page, door);
   const legend = page.getByLabel('Price legend');
   const at = page.getByRole('button', { name: /^Symbol search/ });
   const layout = async () => (await page.request.get('/api/layouts')).text();
@@ -616,6 +649,7 @@ test('the phone’s chart, alerts, calendar and markets for a finger (PH3)', asy
         }
         await expectAccessible(page, `${view} on the phone`);
       }
+      expect(refused).toEqual([]);
     },
   );
   await page.setViewportSize(COMPUTER);
@@ -625,6 +659,7 @@ test('the phone’s chart, alerts, calendar and markets for a finger (PH3)', asy
 
 /** The four tabs made for the phone. */
 const TABS = ['holdings', 'performance', 'net-worth', 'income-tax'];
+const OTHERS = ['decisions', 'allocation', 'risk', 'stress', 'goals'];
 
 /** Refused on the phone and not missed there: the strategies' board, the backfill's line, the
  *  backups' warning and the imported files' list are the computer's. */

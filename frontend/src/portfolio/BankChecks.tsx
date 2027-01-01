@@ -1,6 +1,7 @@
 import { useMarks, useSaveMark } from '../api/marks.ts';
 import { Button } from '../components/Button.tsx';
 import { useNow } from '../components/useNow.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BANK_CHECKS, bankCheckId } from './bankList.ts';
 import { Failed } from './Failed.tsx';
@@ -25,7 +26,7 @@ export function BankChecks({ year }: { year: number }) {
               <input
                 type="checkbox"
                 checked={marks.data?.has(id) ?? false}
-                disabled={marks.data === undefined}
+                disabled={marks.data === undefined || onPhone()}
                 onChange={(event) => {
                   save(id, { result: event.target.checked ? 'passed' : null });
                 }}
@@ -34,6 +35,7 @@ export function BankChecks({ year }: { year: number }) {
             </label>
             {check === 'day' && (
               <Button
+                data-edits=""
                 onClick={() => {
                   useUiStore.getState().openSettingsSection('tax');
                 }}

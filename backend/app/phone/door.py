@@ -121,6 +121,7 @@ _GET = (
     # The Planner's apartment in the net worth
     "/planner/scenarios",
     "/planner/scenarios/{name}",
+    "/planner/tax-presets",
 )
 #: ``POST``s that compute an answer from their body and keep nothing.
 _COMPUTED = (

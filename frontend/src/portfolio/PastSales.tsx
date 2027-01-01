@@ -10,6 +10,7 @@ import { formatDay } from '../components/calendar.ts';
 import { amountsIn, format, formatFraction, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
@@ -105,6 +106,7 @@ function AsWritten({ sale }: { sale: Sale }) {
       aria-label={`For the reason you wrote: ${sale.symbol}, ${formatDay(sale.day)}`}
       title={amountsIn(sale.sell_when)}
       value={now == null ? '' : String(now)}
+      disabled={onPhone()}
       onChange={(e) => {
         const v = e.target.value;
         const { account_id, day, symbol } = sale;

@@ -265,3 +265,15 @@ test('what broke each rule, in words', () => {
     'SPY fell 12.00% in the month before (at most 10.00%)',
   ]);
 });
+
+test('on the phone the rules and the reasons are read, not set (PH3)', async () => {
+  localStorage.setItem('chartlab.phone', '1');
+  show(DATA);
+  const table = await screen.findByRole('table', { name: 'My rules' });
+  for (const box of within(table).getAllByRole('checkbox')) expect(box).toBeDisabled();
+  expect(cells(within(table).getByRole('row', { name: /Largest share/ }))[0]).toBe('20.00%');
+  expect(screen.getByText('Sure of it')).toBeVisible();
+  expect(screen.queryByRole('spinbutton')).toBeNull();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  localStorage.clear();
+});

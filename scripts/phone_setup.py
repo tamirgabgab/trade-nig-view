@@ -35,7 +35,7 @@ from app.config import get_settings
 from app.phone.door import PORT
 
 TARGET = f"http://127.0.0.1:{PORT}"
-OPEN_AGAIN = 2
+OPEN_AGAIN = 10  # not uv's own 2, nor argparse's: the wrappers take any other code as a failure
 
 Tailscale = Callable[..., str]
 
