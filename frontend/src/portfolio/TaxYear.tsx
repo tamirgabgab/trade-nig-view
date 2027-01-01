@@ -14,6 +14,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { LATE } from './bankList.ts';
 import { Failed } from './Failed.tsx';
 import { money } from './ledgerView.ts';
+import { NowOrWait } from './NowOrWait.tsx';
 import styles from './Portfolio.module.css';
 import {
   bankOf,
@@ -29,6 +30,7 @@ import {
   unusedFact,
 } from './taxYearFacts.ts';
 import { useTaxKey } from './useTaxKey.ts';
+import { useWaits } from './useWaits.ts';
 import { useYearEnd } from './useYearEnd.ts';
 import { Warnings } from './Warnings.tsx';
 
@@ -60,8 +62,8 @@ function GoTo({ section, children }: { section: string; children: ReactNode }) {
 
 /**
  * One tax year on a page (TX2, ADR 0310): what was realized and what it owes, who takes it, and for
- * this year what could still lower it, what 31 December ends and the last day to sell by exchange
- * (TX1). An estimate to read: it recommends no sale and writes nothing. `said`: the warnings the
+ * this year what could still lower it, what 31 December ends, a sale now beside one later (TX3) and
+ * the last day to sell by exchange (TX1). An estimate to read: it recommends no sale and writes nothing. `said`: the warnings the
  * tab already shows.
  */
 export function TaxYear({ said = [] }: { said?: string[] }) {
@@ -69,6 +71,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
   const today = useNow(60_000).toDateString(); // the last days are counted from it
   const query = useLedgerTaxYear(year, [...useTaxKey(), today]);
   const data = query.data;
+  const waits = useWaits();
   // A year that fails leaves the others to choose from.
   const [years, setYears] = useState<number[]>([]);
   if (data !== undefined && data.years !== years) setYears(data.years);
@@ -103,7 +106,8 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
       )}
       {query.error !== null ? (
         <Failed error={query.error} />
-      ) : data === undefined ? (
+      ) : data === undefined || (open && waits.isPending) ? (
+        // Both at once: a table that came later would push what is under it.
         <div className={styles.yearRoom}>
           <Skeleton label="Reading the tax year…" />
         </div>
@@ -120,6 +124,11 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
                 <Lowers page={data} />
                 <Ends page={data} />
               </div>
+              <NowOrWait
+                query={waits}
+                advance={data.own.accounts.length > 0}
+                said={[...said, ...data.warnings]}
+              />
               <LastDays page={data} />
             </>
           ) : (

@@ -18005,6 +18005,48 @@
         }
       }
     },
+    "/api/ledger/wait": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Now Or Wait",
+        "description": "Each holding sold today, beside the same sale on the next days that change its tax. Nothing\nis written.",
+        "operationId": "now_or_wait_api_ledger_wait_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerWaitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerWait"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/year-end": {
       "post": {
         "tags": [
@@ -60940,6 +60982,408 @@
         ],
         "title": "LedgerVest"
       },
+      "LedgerWait": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerWaitLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Those a day changes by `least` or more, the most first"
+          },
+          "least": {
+            "type": "number",
+            "title": "Least",
+            "description": "Settings > Tax's smallest saving listed"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days",
+            "description": "The longest wait shown (Settings > Tax)"
+          },
+          "rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Pct",
+            "description": "The yearly rate of an advance put off: typed, or the Bank of Israel's last; null: neither"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "title": "Inflation Pct"
+          },
+          "next_income": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Income",
+            "description": "Next year's income, when another than this year's was typed and counts"
+          },
+          "bank_year": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "trade",
+              "settlement"
+            ],
+            "title": "Bank Year"
+          },
+          "bought_back": {
+            "type": "string",
+            "enum": [
+              "count",
+              "mark",
+              "exclude"
+            ],
+            "title": "Bought Back"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "lines",
+          "least",
+          "max_days",
+          "rate_pct",
+          "inflation_pct",
+          "next_income",
+          "bank_year",
+          "bought_back",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerWait"
+      },
+      "LedgerWaitDay": {
+        "properties": {
+          "turn": {
+            "type": "string",
+            "enum": [
+              "year",
+              "half",
+              "bought_back"
+            ],
+            "title": "Turn"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The first day of the change"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "From today"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last day to sell before it, the year's by the bank's answer; null: ask it"
+          },
+          "later": {
+            "$ref": "#/components/schemas/LedgerWaitSide"
+          },
+          "worth": {
+            "type": "number",
+            "title": "Worth",
+            "description": "What stays more than of a sale today, an unused loss worth nothing. Of `bought_back`, if today's loss at risk is refused"
+          },
+          "worth_used": {
+            "type": "number",
+            "title": "Worth Used",
+            "description": "The same, with later gains to use every loss"
+          },
+          "even": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Even",
+            "description": "The price, in the holding's currency, that makes `worth` 0; 0: any price leaves waiting ahead; null: none does"
+          },
+          "even_used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Even Used",
+            "description": "The price that makes `worth_used` 0"
+          },
+          "past": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerWaitPast"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How often its closes moved to `even` or beyond in as many days; null: no move, or not enough of a past"
+          },
+          "put_off": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Put Off",
+            "description": "The interest of the advance until its later day, not in `worth`; null: the tax is withheld with the sale, or no rate is known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turn",
+          "day",
+          "days",
+          "last",
+          "later",
+          "worth",
+          "worth_used",
+          "even",
+          "even_used",
+          "past",
+          "put_off"
+        ],
+        "title": "LedgerWaitDay",
+        "description": "A later day, against a sale today; shekels."
+      },
+      "LedgerWaitIn": {
+        "properties": {
+          "holding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerHoldingKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "This one alone, with its days that change little too"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "Of `holding`; null: all of it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerWaitIn"
+      },
+      "LedgerWaitLine": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "held": {
+            "type": "number",
+            "title": "Held"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "now": {
+            "$ref": "#/components/schemas/LedgerWaitSide"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of today's loss, what was bought again near today"
+          },
+          "now_refused": {
+            "type": "number",
+            "title": "Now Refused",
+            "description": "What stays today if that loss is refused"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "By the bank's answer, or while it is not known, a sale today may be in the next year's report"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerWaitDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "currency",
+          "held",
+          "units",
+          "price",
+          "now",
+          "at_risk",
+          "now_refused",
+          "late",
+          "days"
+        ],
+        "title": "LedgerWaitLine"
+      },
+      "LedgerWaitPast": {
+        "properties": {
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Of the periods, a fraction"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "One from each daily close: they overlap"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share",
+          "periods",
+          "since"
+        ],
+        "title": "LedgerWaitPast"
+      },
+      "LedgerWaitSide": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "The tax year it is in"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "What it adds to its year's tax; below 0: saved"
+          },
+          "stays": {
+            "type": "number",
+            "title": "Stays",
+            "description": "`gross` less the fee and the tax, a saving in it"
+          },
+          "unused": {
+            "type": "number",
+            "title": "Unused",
+            "description": "What it adds to the loss its year does not use"
+          },
+          "advance_due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advance Due",
+            "description": "When its half-year's advance is due; null: the tax is withheld with the sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "gross",
+          "fee",
+          "tax",
+          "stays",
+          "unused",
+          "advance_due"
+        ],
+        "title": "LedgerWaitSide",
+        "description": "The sale on one day, at today's price and dollar; shekels."
+      },
       "LedgerWay": {
         "properties": {
           "start": {
@@ -74848,6 +75292,46 @@
             "minimum": 0.0,
             "title": "Min Saving Ils",
             "default": 100.0
+          },
+          "max_wait_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Max Wait Days",
+            "default": 365
+          },
+          "next_income_ils": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Income Ils"
+          },
+          "wait_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Rate Pct"
+          },
+          "wait_inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -20.0,
+            "title": "Wait Inflation Pct",
+            "default": 0.0
           },
           "advance_losses": {
             "type": "string",

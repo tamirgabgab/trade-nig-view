@@ -218,9 +218,9 @@ def test_no_claude_tool_reads_the_notification_centre_or_today() -> None:
 
 
 def test_no_claude_tool_reads_the_tax_page() -> None:
-    """TX2's page of a tax year is the ledger's: no portfolio tool reads it either, with XY16's
-    switch on. The year-end list's tool is as it was."""
-    named = re.compile(r"tax-year|tax_year")
+    """TX2's page of a tax year and TX3's sale put off are the ledger's: no portfolio tool reads
+    them either, with XY16's switch on. The year-end list's tool is as it was."""
+    named = re.compile(r"tax-year|tax_year|ledger/wait|ledger_wait")
     assert not [t.endpoint for t in catalog.PORTFOLIO.values() if named.search(t.endpoint)]
     sources = [
         *(REPO_ROOT / "backend" / "app" / "assistant").glob("*.py"),
@@ -228,7 +228,8 @@ def test_no_claude_tool_reads_the_tax_page() -> None:
         *(REPO_ROOT / ".claude" / "skills").rglob("*.py"),
         *(REPO_ROOT / ".claude" / "skills").rglob("*.md"),
     ]
-    assert [f.name for f in sources if "ledger/tax-year" in f.read_text(encoding="utf-8")] == []
+    read = re.compile(r"ledger/(tax-year|wait)")
+    assert [f.name for f in sources if read.search(f.read_text(encoding="utf-8"))] == []
     assert len(sources) > 10
 
 

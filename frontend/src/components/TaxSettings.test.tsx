@@ -78,6 +78,32 @@ describe('Settings › Tax (RM0)', () => {
     }
   });
 
+  it('keeps what Now, or wait takes for a later sale, and an emptied field is not 0 (TX3)', () => {
+    const portfolio = () => useSettingsStore.getState().portfolio;
+    const type = (label: string, typed: string) => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: typed } });
+      fireEvent.blur(screen.getByLabelText(label));
+    };
+    type('Longest wait shown, in days', '90');
+    type('Income next year', '0');
+    type('Yearly rate for an advance put off', '4.5');
+    type('Yearly inflation until a later sale', '2.5');
+    expect(portfolio()).toMatchObject({
+      max_wait_days: 90,
+      next_income_ils: 0,
+      wait_rate_pct: 4.5,
+      wait_inflation_pct: 2.5,
+    });
+    type('Income next year', '');
+    type('Yearly rate for an advance put off', '');
+    type('Yearly inflation until a later sale', ''); // this one cannot be empty
+    expect(portfolio()).toMatchObject({
+      next_income_ils: null,
+      wait_rate_pct: null,
+      wait_inflation_pct: 2.5,
+    });
+  });
+
   it('keeps what the bank counts a late sale by (TX1)', () => {
     const choice = screen.getByLabelText<HTMLSelectElement>('Your bank counts a sale by');
     expect(choice.value).toBe('unknown');

@@ -9,6 +9,7 @@ Personal, as the ledger: no Claude tool reads these.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal, NamedTuple
@@ -181,6 +182,23 @@ def _unused_loss(ground: Ground, accounts: set[int], half: adv.Half) -> float:
     return total
 
 
+def half_results(
+    ground: Ground, withholds: Mapping[int, bool], year: int, sold: Iterable[tuple[date, float]]
+) -> list[adv.Results]:
+    """The two half-years of ``year``, with what the accounts with no tax withheld ``sold`` in it:
+    each sale's day and taxable shekels."""
+    sold = list(sold)
+    others = {a for r in ground.rows if not r.exempt and withholds[a := r.piece.account_id]}
+    return [
+        adv.Results(
+            sum(max(v, 0.0) for day, v in sold if adv.half_of(day) == h),
+            sum(max(-v, 0.0) for day, v in sold if adv.half_of(day) == h),
+            _unused_loss(ground, others, h),
+        )
+        for h in (adv.Half(year, 1), adv.Half(year, 2))
+    ]
+
+
 class _Line(NamedTuple):
     """A piece sold with no tax withheld."""
 
@@ -351,15 +369,8 @@ def tax_papers(
     )
     halves = [adv.Half(chosen, 1), adv.Half(chosen, 2)]
     sellers = {r.piece.account_id for r in rows}
-    others = {a for a in sellers if withholds[a]}
-    results = [
-        adv.Results(
-            sum(max(x.value or 0.0, 0.0) for x in lines if x.half == h),
-            sum(max(-(x.value or 0.0), 0.0) for x in lines if x.half == h),
-            _unused_loss(ground, others, h),
-        )
-        for h in halves
-    ]
+    sold = [(x.row.piece.day, x.value or 0.0) for x in lines]
+    results = half_results(ground, withholds, chosen, sold)
     base = ground.base
     of_year = next((y for y in base.years(chosen) if y.year == chosen), None)
     carried = 0.0 if of_year is None else of_year.carried_in

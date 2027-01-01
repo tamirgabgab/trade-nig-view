@@ -11,6 +11,7 @@ import { useHeldSubmit } from './useHeldSubmit.ts';
  * inside it. The typed text is kept while editing and committed on Enter or when the field is
  * left, if it is a number within the bounds; else the text stays, the field is marked and says
  * why under it until it is fixed (Escape brings the stored value back), and its form is not sent.
+ * With `onClear` it may be empty (TX3): `value` is then null, and `placeholder` says what is used.
  */
 export function NumberField({
   label,
@@ -23,6 +24,8 @@ export function NumberField({
   step,
   kind,
   inline = false,
+  placeholder,
+  onClear,
   onCommit,
 }: {
   /** The accessible name; also the visible label unless `text` is given. */
@@ -31,7 +34,7 @@ export function NumberField({
   text?: string;
   /** Shown inside the field (₪, $, %, bps): see NumberInput. */
   unit?: string | undefined;
-  value: number;
+  value: number | null;
   /** What it holds (its width, UX1): see NumberInput. */
   kind?: NumberKind | undefined;
   /** Inclusive lower bound. */
@@ -42,6 +45,8 @@ export function NumberField({
   step: number;
   /** In a one-line toolbar: the label beside the field, not above it. */
   inline?: boolean;
+  placeholder?: string | undefined;
+  onClear?: () => void;
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -56,8 +61,11 @@ export function NumberField({
   const input = useRef<HTMLInputElement>(null);
   useHeldSubmit(input);
   const bounds = { min, max, above };
-  const check = (typed: string) =>
-    typed.trim() === '' ? rangeProblem(Number.NaN, bounds) : rangeProblem(Number(typed), bounds);
+  const empty = (typed: string) => typed.trim() === '';
+  const check = (typed: string) => {
+    if (empty(typed)) return onClear === undefined ? rangeProblem(Number.NaN, bounds) : null;
+    return rangeProblem(Number(typed), bounds);
+  };
 
   /** Takes what is typed, if it fits; false when it is refused. */
   const commit = (): boolean => {
@@ -65,7 +73,8 @@ export function NumberField({
     const why = check(draft);
     setProblem(why);
     if (why !== null) return false;
-    onCommit(Number(draft));
+    if (empty(draft)) onClear?.();
+    else onCommit(Number(draft));
     setDraft(null);
     return true;
   };
@@ -80,7 +89,8 @@ export function NumberField({
         min={min ?? above}
         max={max}
         step={step}
-        value={draft ?? value}
+        placeholder={placeholder}
+        value={draft ?? value ?? ''}
         problem={problem}
         onChange={(event) => {
           setDraft(event.target.value);

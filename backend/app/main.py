@@ -156,6 +156,7 @@ from app.api import ledger_sales as ledger_sales_api
 from app.api import ledger_stress as ledger_stress_api
 from app.api import ledger_tax_year as ledger_tax_year_api
 from app.api import ledger_var as ledger_var_api
+from app.api import ledger_wait as ledger_wait_api
 from app.api import ledger_worth as ledger_worth_api
 from app.api import ledger_year_end as ledger_year_end_api
 from app.api import (
@@ -1180,6 +1181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_stress_api.router,
         ledger_var_api.router,
         ledger_tax_year_api.router,
+        ledger_wait_api.router,
         ledger_year_end_api.router,
         ledger_worth_api.router,
         alerts.router,

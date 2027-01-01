@@ -83,6 +83,16 @@ beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
   stubApi({
     '/api/ledger/year-end': () => Promise.resolve(jsonResponse(list)),
+    '/api/ledger/wait': {
+      body: {
+        lines: [],
+        least: 100,
+        max_days: 365,
+        rate_pct: 3.25,
+        next_income: null,
+        warnings: [],
+      },
+    },
     '/api/ledger/tax-year': (url) => {
       const page = pages[url.searchParams.get('year') ?? ''];
       return Promise.resolve(
