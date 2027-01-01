@@ -33,9 +33,9 @@ def main() -> None:
         now = numbers(Path(folder))
     rows = moved(now)
     print("\n".join(rows) or "No pinned number moved.")
-    if rows and write:
+    if write:
         record(now)
-        print("Recorded. The table goes in the round's ADR.")
+        print("Recorded, with any field added since. A table above goes in the round's ADR.")
     elif rows:
         print("Nothing written: --write records the new numbers.")
 

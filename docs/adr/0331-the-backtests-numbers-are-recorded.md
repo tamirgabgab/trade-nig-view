@@ -23,7 +23,8 @@ opposite signal, a stop and the last bar. Nothing held a Day run, a coin, any ot
 | `coin_swing` | BTC-USD 1h | trailing stop, a short's borrow, interest on idle cash |
 | `position_orders` | AAPL 1D from 2024 | a stop order, a size by the volatility forecast under a VaR cap, interest, borrow |
 
-- **What is recorded is the numbers** (trades, equity, decisions and the metrics), not the whole response. A field that a round adds moves nothing here.
+- **What is recorded is the numbers** (trades, equity, decisions and the metrics), not the whole response. A field that a round adds moves nothing here, and is
+  recorded the next time the command writes.
 - **The coin's 5m bars are a file of their own**, `tests/fixtures/engine/bars/BTC-USD.csv`: eight UTC days of a seeded random walk. The e2e data has no such
   bars, and adding them there would change what its screens and boards find.
 - **The golden model runs too**, on the very arguments each run gave the engine. So a number is not recorded on the word of one code.
