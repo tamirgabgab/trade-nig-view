@@ -736,6 +736,9 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
   changes when the history grows or older bars arrive (the review's Open 3) — done 2027-01-01 (ADR 0330)
 - [x] AG10 — the backtest's numbers recorded for Day, a coin, every exit, priced orders and costs; a round moves them
   only on purpose, with a table of before and after (the review's Open 5) — done 2027-01-01 (ADR 0331)
+- [x] AG11 — an account says when an indicator it reads, or the engine, was changed under it: a journal row with the
+  version before and after and a mark on its card, while it goes on; every indicator's numbers recorded with its
+  version, so none moves without one (the review's Open 4) — done 2027-01-01 (ADR 0332)
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every

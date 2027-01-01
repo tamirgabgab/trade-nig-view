@@ -395,8 +395,8 @@ time what it made or lost. There is at most one live account a profile, and any 
   backend runs (ChartLab open, or the hidden one of [Running the live accounts](#running-the-live-accounts)), it does
   this by itself every 30 seconds.
 - **The four profile cards** (**Day**, **Swing**, **Position**, **Long-term**): "No account", or the live account's
-  shekels and its profit since the start (or "Flat until its first session"; "Paused" or "Stopped" when so). Click
-  one to show that profile below.
+  shekels and its profit since the start (or "Flat until its first session"; "Paused" or "Stopped" when so), and
+  **Formula changed** when so (below). Click one to show that profile below.
 - **The Portfolio card:** "No portfolio", or how many portfolios run. Click it to show them below: with more than one,
   **Portfolios** lists them to choose one; **Start a portfolio** opens [Starting a portfolio](#starting-a-portfolio).
 - **Start an account:** "No … account yet" and this button, when the profile has none: it opens
@@ -423,6 +423,12 @@ time what it made or lost. There is at most one live account a profile, and any 
 
   **Download CSV** on **Closed trades** saves every trade (the open ones too, marked) and on **Journal** every row
   the agent wrote, as a [CSV file](learn:guide-chart#csv-files).
+- **Formula changed:** an update of ChartLab changed the formula of an indicator the account reads, or the backtest
+  engine. The account goes on. Under its name a line says what changed (its version before → after) and when: its curve
+  and trades are computed with the new version from its start, and its journal keeps what was decided before, so the two
+  can differ. Where they do, the line counts the journal's rows that the new version does not decide, and those it
+  decides that the journal did not have. The mark stays. For a record of one formula only,
+  start a new account (**Reset**; a trend portfolio: **Retire**, then start it again).
 - **Earlier <profile> accounts** (the Portfolio card's: **Earlier portfolios**): the profile's retired accounts
   (or portfolios), each with its
   model (a portfolio's name), its first session and its profit. Click one to show it (its positions are sold, its
@@ -621,7 +627,8 @@ model's own past expects ([Track record](#track-record)). Decided in advance, it
 - **Journal:** every event in the order it was written, newest first: `start` (the hash of the model as it was
   frozen), `order` (a decision at a bar's close: open, close, reverse, cancel, expire), `fill`, `run` (a run's
   cursor), `pause` (by you, or by the stop rule), `resume`, `retire`, `rule` (the stop rule added to a running
-  account), `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill; or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, its
+  account), `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill; or a daily loss **stop**), `kill` (the kill switch) and `version` (an indicator the
+  account reads, or the backtest engine, changed since the run before: its id, its version before → after). Each row names the bar it is about, the symbol, its
   strategy (the **Setup** column: the trade's setup tag, read only), the action, the units, the price and when it
   was **written**.
 - **late:** a decision written after the open it was meant for (by more than two minutes): no backend ran when its
@@ -629,7 +636,8 @@ model's own past expects ([Track record](#track-record)). Decided in advance, it
   the price it would have had. The journal keeps it as
   written.
 - Nothing in the journal is changed or deleted while the account exists. The model is frozen at the start: a model
-  saved again later does not change a running account.
+  saved again later does not change a running account. An update of ChartLab that changes an indicator's formula does,
+  and says so (**Formula changed**, above).
 - **Notifications:** each run that places orders or fills makes a note ("Position account: 2 orders"), and so does a
   change of a profile's five recommendations (a symbol in or out, an action changed), and so do a daily loss stop ("…:
   daily loss stop") and the kill switch ("…: kill switch"). The app shows the newest as a message, and as a browser
