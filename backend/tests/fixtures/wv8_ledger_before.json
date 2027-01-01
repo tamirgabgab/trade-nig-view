@@ -368,7 +368,7 @@
    "Pension"
   ],
   "not_modelled": [
-   "The surtax (3% above the yearly threshold, 2% more on capital income above it): type your yearly income in Settings > Tax to count it",
+   "The surtax (3% above the yearly threshold, 2% more on capital income above it): type your income in Settings > Tax to count it",
    "The foreign tax an earlier year left, credited in a later one (section 205A)",
    "A substantial shareholder's 30%",
    "The annual return a carried loss needs",
