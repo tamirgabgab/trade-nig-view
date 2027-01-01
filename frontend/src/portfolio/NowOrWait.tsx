@@ -5,6 +5,7 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { amountMark, format, formatFraction, plural } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
+import { Skeleton } from '../components/Skeleton.tsx';
 import { WaitFields } from '../components/WaitFields.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -24,11 +25,17 @@ const signed = (v: number) => gainMoney(v, 'ILS');
 const some = (v: number | null) => v !== null && Math.abs(v) >= 0.005;
 
 /** What is not the same from that day on. */
-function changes({ turn, later }: Day): string {
-  if (turn === 'year') return `in ${String(later.year)}’s tax`;
+function changes({ turn, later }: Day, { now }: LedgerWaitLine): string {
   if (turn === 'bought_back') return 'its loss is no longer near a buy';
-  return `its advance is due only on ${formatDay(later.advance_due ?? '')}`;
+  const other = some((later.advance ?? 0) - (now.advance ?? 0));
+  const advance = other
+    ? `its advance is ${advanceText(later)}, not ${advanceText(now)}`
+    : `its advance is due only on ${formatDay(later.advance_due ?? '')}`;
+  if (turn === 'half') return advance;
+  return `in ${String(later.year)}’s tax${other ? `, and ${advance}` : ''}`;
 }
+
+const advanceText = (s: Side) => `${ils(s.advance ?? 0)} on ${formatDay(s.advance_due ?? '')}`;
 
 /** What waiting is worth: one amount, or two when later gains would use the loss. */
 function worthText({ worth, worth_used, put_off }: Day): string {
@@ -69,72 +76,74 @@ export function NowOrWait({ query, said }: { query: ReturnType<typeof useWaits>;
       </div>
       {query.error !== null ? (
         <Failed error={query.error} />
+      ) : data === undefined ? (
+        <div className={styles.waitRoom}>
+          <Skeleton label="Comparing with the later days…" />
+        </div>
       ) : (
-        data !== undefined && (
-          <>
-            <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
-            {data.lines.length === 0 ? (
-              <p className={styles.note}>
-                No day within {plural(data.max_days, 'day')} changes what a sale of a whole holding
-                leaves by {ils(data.least)} or more, at today&apos;s price.
-              </p>
-            ) : (
-              <>
-                <div className={styles.preview}>
-                  <table className={planner.table} aria-label="Now, or wait">
-                    <thead>
-                      <tr>
-                        <th scope="col">All of</th>
-                        <th scope="col">Sold from</th>
-                        <th scope="col" className={styles.num}>
-                          Waiting is worth
-                        </th>
-                        <th scope="col" className={styles.num}>
-                          Price that leaves the same
-                        </th>
-                        <th scope="col" className={styles.num}>
-                          Moved that far in the past
-                        </th>
-                        <td />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.lines.flatMap((x) =>
-                        x.days.map((d) => (
-                          <tr key={`${holdingId(x)} ${d.turn}`}>
-                            <th scope="row">{name(x)}</th>
-                            <td>
-                              <span className={planner.wraps}>
-                                {formatDay(d.day)}, in {plural(d.days, 'day')}: {changes(d)}
-                              </span>
-                            </td>
-                            <td className={styles.num}>{worthText(d)}</td>
-                            <td className={styles.num}>{priceText(d.even, x)}</td>
-                            <td className={styles.num}>{pastText(d)}</td>
-                            <td>
-                              <Button
-                                size="sm"
-                                aria-label={`Both sides of ${name(x)}, ${formatDay(d.day)}`}
-                                aria-expanded={shown === holdingId(x)}
-                                onClick={() => {
-                                  setShown(shown === holdingId(x) ? null : holdingId(x));
-                                }}
-                              >
-                                Both sides
-                              </Button>
-                            </td>
-                          </tr>
-                        )),
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <Read data={data} />
-                {open !== undefined && <Sides key={shown} line={open} name={name(open)} />}
-              </>
-            )}
-          </>
-        )
+        <>
+          <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
+          {data.lines.length === 0 ? (
+            <p className={styles.note}>
+              No day within {plural(data.max_days, 'day')} changes what a sale of a whole holding
+              leaves by {ils(data.least)} or more, at today&apos;s price.
+            </p>
+          ) : (
+            <>
+              <div className={styles.preview}>
+                <table className={planner.table} aria-label="Now, or wait">
+                  <thead>
+                    <tr>
+                      <th scope="col">All of</th>
+                      <th scope="col">Sold from</th>
+                      <th scope="col" className={styles.num}>
+                        Waiting is worth
+                      </th>
+                      <th scope="col" className={styles.num}>
+                        Price that leaves the same
+                      </th>
+                      <th scope="col" className={styles.num}>
+                        Moved that far in the past
+                      </th>
+                      <td />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.lines.flatMap((x) =>
+                      x.days.map((d) => (
+                        <tr key={`${holdingId(x)} ${d.turn}`}>
+                          <th scope="row">{name(x)}</th>
+                          <td>
+                            <span className={planner.wraps}>
+                              {formatDay(d.day)}, in {plural(d.days, 'day')}: {changes(d, x)}
+                            </span>
+                          </td>
+                          <td className={styles.num}>{worthText(d)}</td>
+                          <td className={styles.num}>{priceText(d.even, x)}</td>
+                          <td className={styles.num}>{pastText(d)}</td>
+                          <td>
+                            <Button
+                              size="sm"
+                              aria-label={`Both sides of ${name(x)}, ${formatDay(d.day)}`}
+                              aria-expanded={shown === holdingId(x)}
+                              onClick={() => {
+                                setShown(shown === holdingId(x) ? null : holdingId(x));
+                              }}
+                            >
+                              Both sides
+                            </Button>
+                          </td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <Read data={data} />
+              {open !== undefined && <Sides key={shown} line={open} name={name(open)} />}
+            </>
+          )}
+        </>
       )}
     </div>
   );
@@ -158,7 +167,7 @@ function Read({ data }: { data: LedgerWait }) {
         {days.some((d) => some(d.worth - d.worth_used)) &&
           'Two amounts: with no later gain to use the loss, and with enough of them. The price is for the first. '}
         {days.some((d) => some(d.put_off)) &&
-          `The interest is of an advance paid half a year later, at ${format(rate, 'percent')} a year. `}
+          `The interest is of the advance a sale today has too, paid later, at ${format(rate, 'percent')} a year. `}
         {days.some((d) => d.past !== null) &&
           'The past: from each of its daily closes here, how often the price had moved that far, or farther, as many days on. The periods overlap, and what was is not the chance of what comes. '}
         What the money would earn meanwhile is not counted.
@@ -198,7 +207,7 @@ function Sides({ line, name }: { line: LedgerWaitLine; name: string }) {
     rows.push(['Loss its year does not use', (s) => ils(Math.max(s.unused, 0))]);
   }
   if (now.advance_due !== null) {
-    rows.push(['Its half-year’s advance is due', (s) => formatDay(s.advance_due ?? '')]);
+    rows.push(['It adds to the half-year’s advance', advanceText]);
   }
   rows.push(
     ['Last day to sell before it', (_, d) => lastText(d)],

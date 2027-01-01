@@ -61149,7 +61149,7 @@
               }
             ],
             "title": "Put Off",
-            "description": "The interest of the advance until its later day, not in `worth`; null: the tax is withheld with the sale, or no rate is known"
+            "description": "The interest, until the later day, of the advance both sales have; not in `worth`. null: the tax is withheld with the sale, or no rate is known"
           }
         },
         "type": "object",
@@ -61329,6 +61329,18 @@
             "title": "Unused",
             "description": "What it adds to the loss its year does not use"
           },
+          "advance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advance",
+            "description": "What it adds to its half-year's advance (below 0: takes off), by the law as the tax papers count it; null: the tax is withheld with the sale"
+          },
           "advance_due": {
             "anyOf": [
               {
@@ -61339,8 +61351,7 @@
                 "type": "null"
               }
             ],
-            "title": "Advance Due",
-            "description": "When its half-year's advance is due; null: the tax is withheld with the sale"
+            "title": "Advance Due"
           }
         },
         "type": "object",
@@ -61351,6 +61362,7 @@
           "tax",
           "stays",
           "unused",
+          "advance",
           "advance_due"
         ],
         "title": "LedgerWaitSide",

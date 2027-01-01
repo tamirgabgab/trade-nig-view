@@ -33,7 +33,9 @@ general case is found by bisection, and the closed form is its test.
 the share of :math:`c_{t+n} / c_t` at or past :math:`p^\ast / p`. The periods overlap, and what was
 is not the chance of what comes.
 
-**An advance put off** :math:`n` days is worth its interest, :math:`A\,((1+i)^{n/365} - 1)`.
+**An advance put off** :math:`n` days is worth its interest, :math:`A\,((1+i)^{n/365} - 1)`, where
+:math:`A` is the part of it that both sales have. What one of them alone has is paid early and
+returned by the yearly report, on a day nothing here knows, so its interest is not counted.
 """
 
 from __future__ import annotations
@@ -112,5 +114,8 @@ def past(
     return Past(hits / periods, periods, int(days[0]))
 
 
-def put_off(advance: float, yearly: float, days: int) -> float:
-    return advance * ((1.0 + yearly) ** (days / _YEAR) - 1.0)
+def put_off(now: float, later: float, yearly: float, days: int) -> float:
+    """What ``days`` later is worth to an advance of ``now``, or ``later`` (below 0: taken off it);
+    below 0: what a relief that comes later costs."""
+    both = max(min(now, later), 0.0) + min(max(now, later), 0.0)
+    return both * ((1.0 + yearly) ** (days / _YEAR) - 1.0)

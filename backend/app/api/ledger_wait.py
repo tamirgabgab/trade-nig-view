@@ -24,9 +24,9 @@ from app.errors import DataUnavailableError
 from app.ledger import advance as adv
 from app.ledger import book, wait
 from app.ledger.book import Currency
-from app.ledger.bought_back import AGORA
-from app.ledger.sale import Seller
-from app.ledger.tax import Income, Taxed
+from app.ledger.bought_back import AGORA, Row
+from app.ledger.sale import Sale, Seller
+from app.ledger.tax import Income, Sold, Taxed
 from app.models.settings import PortfolioSettings
 from app.planner.refinance_history import boi_rate
 
@@ -61,9 +61,11 @@ class LedgerWaitSide(BaseModel):
     tax: float = Field(description="What it adds to its year's tax; below 0: saved")
     stays: float = Field(description="`gross` less the fee and the tax, a saving in it")
     unused: float = Field(description="What it adds to the loss its year does not use")
-    advance_due: date | None = Field(
-        description="When its half-year's advance is due; null: the tax is withheld with the sale"
+    advance: float | None = Field(
+        description="What it adds to its half-year's advance (below 0: takes off), by the law as "
+        "the tax papers count it; null: the tax is withheld with the sale"
     )
+    advance_due: date | None
 
 
 class LedgerWaitPast(BaseModel):
@@ -97,8 +99,8 @@ class LedgerWaitDay(BaseModel):
         "move, or not enough of a past"
     )
     put_off: float | None = Field(
-        description="The interest of the advance until its later day, not in `worth`; null: the "
-        "tax is withheld with the sale, or no rate is known"
+        description="The interest, until the later day, of the advance both sales have; not in "
+        "`worth`. null: the tax is withheld with the sale, or no rate is known"
     )
 
 
@@ -138,10 +140,11 @@ class LedgerWait(BaseModel):
 
 
 class _Waits:
-    """Today's desk, and what Settings > Tax says of a later day."""
+    """Today's desk, and what Settings > Tax says of a later day. ``law``: the same desk by the
+    law, which an advance is always counted by."""
 
-    def __init__(self, desk: Desk, own: PortfolioSettings, rate: float | None) -> None:
-        self.desk, self.own, self.rate = desk, own, rate
+    def __init__(self, desk: Desk, law: Desk, own: PortfolioSettings, rate: float | None) -> None:
+        self.desk, self.law, self.own, self.rate = desk, law, own, rate
         self.withholds = desk.withholds()
         base, year = desk.base, desk.day.year
         self.next_base = base
@@ -154,13 +157,16 @@ class _Waits:
     def base(self, year: int) -> Taxed:
         return self.desk.base if year == self.desk.day.year else self.next_base
 
+    def sale(self, seller: Seller, units: float, price: float, day: date) -> Sale:
+        """On ``day``, at today's index and the inflation typed since."""
+        ahead = (1 + self.own.wait_inflation_pct / 100) ** ((day - self.desk.day).days / 365)
+        return replace(seller, indexes=replace(seller.indexes, ahead=ahead)).sell(units, price)
+
     def side(
         self, seller: Seller, units: float, price: float, day: date, *, refused: bool = False
     ) -> wait.Side:
-        """All of it on ``day``, at today's index and the inflation typed since; ``refused``: with
-        no loss at risk counted."""
-        ahead = (1 + self.own.wait_inflation_pct / 100) ** ((day - self.desk.day).days / 365)
-        sale = replace(seller, indexes=replace(seller.indexes, ahead=ahead)).sell(units, price)
+        """The sale on ``day``; ``refused``: with no loss at risk counted."""
+        sale = self.sale(seller, units, price, day)
         counted = self.desk.counted([(seller, sale)], day)
         got = self.base(day.year).added(day.year, counted.without if refused else counted.sold)
         return wait.Side(sale.gross_ils, sale.fee_ils, got.tax, got.left)
@@ -168,29 +174,36 @@ class _Waits:
     def at_risk(self, seller: Seller, units: float, price: float, day: date) -> float:
         return self.desk.counted([(seller, seller.sell(units, price))], day).at_risk
 
-    def advance(self, seller: Seller, units: float, price: float) -> float:
-        """What a sale today adds to its half-year's advance."""
-        desk, half = self.desk, adv.half_of(self.desk.day)
-        recorded = zip(
-            (r for r in desk.ground.rows if not r.exempt), desk.ground.recorded.sold, strict=True
-        )
-        sold = [
-            (day, value)
-            for r, (day, value, _) in recorded
-            if day.year == half.year and value is not None
-            if not self.withholds[r.piece.account_id]
-        ]
-        more = desk.counted([(seller, seller.sell(units, price))], desk.day).sold
-        net = [
+    def advance(
+        self, key: tuple[int, str], units: float, price: float, day: date, *, refused: bool = False
+    ) -> float:
+        """What the sale on ``day`` adds to its half-year's advance, or takes off it."""
+        law, half = self.law, adv.half_of(day)
+        seller = law.sellers[key]
+        counted = law.counted([(seller, self.sale(seller, units, price, day))], day)
+        rows = [r for r in law.ground.rows if not r.exempt]
+
+        def own(rows: list[Row], sold: list[Sold]) -> list[tuple[date, float]]:
+            """Those of the accounts with no tax withheld."""
+            return [
+                (on, value)
+                for r, (on, value, _) in zip(rows, sold, strict=True)
+                if value is not None and not self.withholds[r.piece.account_id]
+            ]
+
+        before = own(rows, law.ground.recorded.sold)
+        more = own(counted.of, counted.without if refused else counted.sold)
+        carried = law.base.year(half.year).carried_in
+        nets = [
             adv.advances(
-                half_results(desk.ground, self.withholds, half.year, rows),
-                desk.base.year(half.year).carried_in,
+                half_results(law.ground, self.withholds, half.year, sold),
+                carried,
                 self.own.advance_losses,
-                desk.base.rules,
+                law.base.rules,
             )[half.half - 1].net
-            for rows in (sold, [*sold, *((day, v) for day, v, _ in more if v is not None)])
+            for sold in (before, [*before, *more])
         ]
-        return max(net[1] - net[0], 0.0) * desk.base.gains_rate
+        return (nets[1] - nets[0]) * law.base.gains_rate
 
     def turns(
         self, key: tuple[int, str], units: float, price: float
@@ -219,10 +232,12 @@ class _Waits:
         now = self.side(seller, units, price, today)
         refused = self.side(seller, units, price, today, refused=True)
         pays = not self.withholds[key[0]]
-        advance = self.advance(seller, units, price) if pays else 0.0
         due = adv.half_of(today).due
 
-        def shown(side: wait.Side, day: date) -> LedgerWaitSide:
+        def advance(day: date, *, refused: bool = False) -> float | None:
+            return self.advance(key, units, price, day, refused=refused) if pays else None
+
+        def shown(side: wait.Side, day: date, advance: float | None) -> LedgerWaitSide:
             return LedgerWaitSide(
                 year=day.year,
                 gross=side.gross,
@@ -230,6 +245,7 @@ class _Waits:
                 tax=side.tax,
                 stays=side.stays(),
                 unused=side.unused,
+                advance=advance,
                 advance_due=adv.half_of(day).due if pays else None,
             )
 
@@ -241,10 +257,11 @@ class _Waits:
             first = refused if risky else now
             later = self.side(seller, units, price, day, refused=risky)
             worth, used = (later.stays(x) - first.stays(x) for x in (0.0, self.used))
-            put_off = None
-            if pays and self.rate is not None:
-                put_off = wait.put_off(advance, self.rate, (adv.half_of(day).due - due).days)
-            if max(abs(worth), abs(used), put_off or 0.0) < max(least, AGORA):
+            a, b = advance(today, refused=risky), advance(day, refused=risky)
+            put_off, moved = None, abs((b or 0.0) - (a or 0.0))
+            if a is not None and b is not None and self.rate is not None:
+                put_off = wait.put_off(a, b, self.rate, (adv.half_of(day).due - due).days)
+            if max(abs(worth), abs(used), abs(put_off or 0.0), moved) < max(least, AGORA):
                 continue
 
             def stays(q: float, x: float, on: date = day, risky: bool = risky) -> float:
@@ -264,7 +281,7 @@ class _Waits:
                     day=day,
                     days=(day - today).days,
                     last=last,
-                    later=shown(later, day),
+                    later=shown(later, day, b),
                     worth=worth,
                     worth_used=used,
                     even=even,
@@ -280,7 +297,7 @@ class _Waits:
             held=seller.held.units,
             units=units,
             price=price,
-            now=shown(now, today),
+            now=shown(now, today, advance(today)),
             at_risk=self.at_risk(seller, units, price, today),
             now_refused=refused.stays(),
             late=today > desk.last_day(key),
@@ -325,7 +342,12 @@ def now_or_wait(
             rate = boi_rate(desk.day, macro) * 100
         except DataUnavailableError as exc:
             warnings.append(f"No Bank of Israel rate ({exc.detail}): type one for an advance")
-    waits = _Waits(desk, own, None if rate is None else rate / 100)
+    law = desk
+    if advances and own.tax_base != "law":
+        by_law = own.model_copy(update={"tax_base": "law"})
+        by_law = settings.model_copy(update={"portfolio": by_law})
+        law = Desk(store, universe, service, macro, by_law)
+    waits = _Waits(desk, law, own, None if rate is None else rate / 100)
     keys, least = list(desk.sellers), own.min_saving_ils
     if body.holding is not None:
         key = (body.holding.account_id, body.holding.symbol.strip().upper())
@@ -358,7 +380,7 @@ def now_or_wait(
             lines,
             key=lambda x: (
                 -max(
-                    (max(abs(d.worth), abs(d.worth_used), d.put_off or 0.0) for d in x.days),
+                    (max(abs(d.worth), abs(d.worth_used), abs(d.put_off or 0.0)) for d in x.days),
                     default=0.0,
                 )
             ),

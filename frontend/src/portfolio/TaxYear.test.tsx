@@ -73,26 +73,28 @@ const LIST = {
   together: { count: 2, saving: 500, saving_without: 500, dividends: 75 },
 } as unknown as LedgerYearEnd;
 
+const NO_WAIT = {
+  lines: [],
+  least: 100,
+  max_days: 365,
+  rate_pct: 3.25,
+  next_income: null,
+  warnings: [],
+};
+let waits: Promise<Response> | undefined;
+
 let pages: Record<string, unknown> = {};
 let list = LIST;
 
 beforeEach(() => {
   pages = { '': PAGE };
   list = LIST;
+  waits = undefined;
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
   stubApi({
     '/api/ledger/year-end': () => Promise.resolve(jsonResponse(list)),
-    '/api/ledger/wait': {
-      body: {
-        lines: [],
-        least: 100,
-        max_days: 365,
-        rate_pct: 3.25,
-        next_income: null,
-        warnings: [],
-      },
-    },
+    '/api/ledger/wait': () => waits ?? Promise.resolve(jsonResponse(NO_WAIT)),
     '/api/ledger/tax-year': (url) => {
       const page = pages[url.searchParams.get('year') ?? ''];
       return Promise.resolve(
@@ -123,6 +125,14 @@ test('who takes the year’s tax: the bank’s line to compare, yours to pay, an
   expect(row(takes, /^Broker:/)).toHaveTextContent('₪300.00₪200.00₪100.00');
   expect(row(takes, /^Between/)).toHaveTextContent('−₪1,175.00');
   expect(screen.getByText(/No bank does that/)).toHaveTextContent('not set in Fees & tax: Bank.');
+});
+
+test('the year does not wait for the later days to be compared', async () => {
+  waits = new Promise<Response>(() => undefined);
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByRole('table', { name: 'What was realized' })).toBeVisible();
+  expect(screen.getByText('Comparing with the later days…')).toBeInTheDocument();
+  expect(screen.getByRole('table', { name: /^The last day to sell/ })).toBeVisible();
 });
 
 test('what could still lower it is the year-end list’s, between nothing and all of it', async () => {

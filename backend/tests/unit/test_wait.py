@@ -115,5 +115,10 @@ def test_an_advance_put_off_from_july_to_january() -> None:
     """10,000 over the 184 days from 31 July to 31 January, at 3.25% a year."""
     days = (date(2028, 1, 31) - date(2027, 7, 31)).days
     assert days == 184
-    assert put_off(10_000, 0.0325, days) == pytest.approx(162.54, abs=0.01)
-    assert put_off(10_000, 0.0, days) == 0.0
+    assert put_off(10_000, 10_000, 0.0325, days) == pytest.approx(162.54, abs=0.01)
+    assert put_off(10_000, 10_000, 0.0, days) == 0.0
+    # Only the part both have: one that a loss covers on one side is not put off.
+    assert put_off(10_000, 14_000, 0.0325, days) == put_off(10_000, 10_000, 0.0325, days)
+    assert put_off(0, 10_000, 0.0325, days) == put_off(-5_000, 10_000, 0.0325, days) == 0.0
+    # What a loss takes off an advance, half a year later.
+    assert put_off(-10_000, -12_000, 0.0325, days) == pytest.approx(-162.54, abs=0.01)

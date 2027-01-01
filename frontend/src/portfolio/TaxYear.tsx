@@ -106,8 +106,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
       )}
       {query.error !== null ? (
         <Failed error={query.error} />
-      ) : data === undefined || (open && waits.isPending) ? (
-        // Both at once: a table that came later would push what is under it.
+      ) : data === undefined ? (
         <div className={styles.yearRoom}>
           <Skeleton label="Reading the tax year…" />
         </div>

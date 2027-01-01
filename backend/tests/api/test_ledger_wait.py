@@ -120,14 +120,16 @@ def test_today_and_january_are_simulate_sales(rich_client: TestClient) -> None:
     assert seen > 2 * len(lines)  # both columns, not the first alone
 
 
+@pytest.mark.parametrize("base", ["law", "nominal"])
 def test_an_advance_put_off_past_july(
-    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch, base: str
 ) -> None:
     """A broker that withholds nothing, in March: the advance a sale today adds is what the tax
-    papers say once it is made, and past 1 July it is due on 31 January."""
+    papers say once it is made, by the law whatever the base; past 1 July it is due on 31
+    January."""
     _on(monkeypatch, "2026-03-10")
     monkeypatch.setattr("app.api.ledger_papers.israel_today", lambda: date(2026, 3, 10))
-    tax_settings(rich_client, wait_rate_pct=4)  # by the law, as the papers always are
+    tax_settings(rich_client, wait_rate_pct=4, tax_base=base)
     broker = account(rich_client, "Broker")
     put(rich_client, f"accounts/{broker}/terms", {"tax_withheld": False})
     _gain(rich_client, broker, -3_000)
@@ -145,8 +147,64 @@ def test_an_advance_put_off_past_july(
     add(rich_client, broker, "2026-03-10", "sell", symbol="UP", units=100, amount=100_000)
     first = ok(rich_client, "tax-papers", year=2026)["halves"][0]["advance"]
     assert 0 < first < 0.25 * (40_000 - 3_000)  # the cost raised by the index
+    assert line["now"]["advance"] == half["later"]["advance"] == pytest.approx(first)
     assert half["put_off"] == pytest.approx(first * (1.04 ** (184 / 365) - 1))
     assert year["put_off"] == pytest.approx(first * 0.04)
+
+
+@pytest.mark.parametrize(
+    ("made", "price", "how", "now", "later"),
+    [
+        # The first half's loss covers a gain of that half alone: past 1 July it is paid on.
+        (-50_000, 1_100, "strict", 0, 12_500),
+        (-50_000, 1_100, "guidance", 0, 0),
+        # A loss takes 5,000 off the advance of its half's gains, and nothing off a half of none.
+        (30_000, 400, "guidance", -5_000, 0),
+    ],
+)
+def test_the_advance_of_the_two_sides(
+    rich_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    made: float,
+    price: float,
+    how: str,
+    now: float,
+    later: float,
+) -> None:
+    """In the same tax year a sale past 1 July leaves as much, and may add another advance."""
+    _on(monkeypatch, "2026-03-10")
+    tax_settings(rich_client, advance_losses=how, wait_rate_pct=4)
+    broker = account(rich_client, "Broker")
+    put(rich_client, f"accounts/{broker}/terms", {"tax_withheld": False})
+    add(rich_client, broker, "2026-03-01", "buy", symbol="HELD", units=100, amount=60_000)
+    put(rich_client, "prices/HELD", {"day": "2026-03-10", "price": price})
+    add(rich_client, broker, "2026-03-01", "buy", symbol="WON", units=100, amount=100_000)
+    add(rich_client, broker, "2026-03-02", "sell", symbol="WON", units=100, amount=100_000 + made)
+    days = {d["turn"]: d for x in _wait(rich_client)["lines"] for d in x["days"]}
+    if now == later:
+        assert "half" not in days
+        return
+    (line,) = _wait(rich_client)["lines"]
+    half = days["half"]
+    assert line["now"]["advance"] == pytest.approx(now, abs=1)
+    assert half["later"]["advance"] == pytest.approx(later, abs=1)
+    assert (half["worth"], half["put_off"]) == (pytest.approx(0, abs=0.005), 0)
+
+
+def test_a_banks_loss_is_in_no_advance(rich_client: TestClient) -> None:
+    """Under "Not counted", selling the units that replaced a loss lets it count again. The loss is
+    of an account with tax withheld, so the broker's advance is on its own gain alone."""
+    tax_settings(rich_client, bought_back="exclude", tax_base="nominal", wait_rate_pct=4)
+    bank, broker = account(rich_client, "Bank"), account(rich_client, "Broker")
+    put(rich_client, f"accounts/{broker}/terms", {"tax_withheld": False})
+    add(rich_client, bank, "2025-02-03", "buy", symbol="DOWN", units=100, amount=80_000)
+    add(rich_client, broker, "2026-11-21", "buy", symbol="DOWN", units=100, amount=30_000)
+    add(rich_client, bank, "2026-11-24", "sell", symbol="DOWN", units=100, amount=60_000)
+    put(rich_client, "prices/DOWN", {"day": "2026-11-24", "price": 600})
+    key = {"account_id": broker, "symbol": "DOWN"}
+    (line,) = _wait(rich_client, holding=key)["lines"]
+    assert line["now"]["tax"] == pytest.approx(0.25 * (30_000 - 20_000))  # the year has both
+    assert line["now"]["advance"] == pytest.approx(0.25 * 30_000)
 
 
 def test_the_bank_of_israels_rate_or_none(

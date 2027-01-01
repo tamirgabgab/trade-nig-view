@@ -63,8 +63,10 @@ export function NumberField({
   const bounds = { min, max, above };
   const empty = (typed: string) => typed.trim() === '';
   const check = (typed: string) => {
-    if (empty(typed)) return onClear === undefined ? rangeProblem(Number.NaN, bounds) : null;
-    return rangeProblem(Number(typed), bounds);
+    if (!empty(typed)) return rangeProblem(Number(typed), bounds);
+    // Half a number ("-", "1e") reads as empty too, and is no wish to clear it.
+    const cleared = onClear !== undefined && input.current?.validity.badInput !== true;
+    return cleared ? null : rangeProblem(Number.NaN, bounds);
   };
 
   /** Takes what is typed, if it fits; false when it is refused. */

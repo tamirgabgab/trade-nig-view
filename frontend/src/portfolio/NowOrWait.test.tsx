@@ -7,7 +7,7 @@ import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { NowOrWait } from './NowOrWait.tsx';
 import { useWaits } from './useWaits.ts';
 
-const SIDE = { year: 2026, gross: 60_000, fee: 0, unused: 0, advance_due: null };
+const SIDE = { year: 2026, gross: 60_000, fee: 0, unused: 0, advance: null, advance_due: null };
 /** The engine's own answers by hand (tests/api/test_ledger_wait.py). */
 const LOSS: LedgerWaitLine = {
   account_id: 1,
@@ -42,14 +42,14 @@ const ADVANCE: LedgerWaitLine = {
   symbol: 'AAPL',
   currency: 'USD',
   price: 1000,
-  now: { ...SIDE, tax: 11_200, stays: 88_800, advance_due: '2026-07-31' },
+  now: { ...SIDE, tax: 11_200, stays: 88_800, advance: 10_000, advance_due: '2026-07-31' },
   days: [
     {
       turn: 'half',
       day: '2026-07-01',
       days: 90,
       last: '2026-06-30',
-      later: { ...SIDE, tax: 10_000, stays: 90_000, advance_due: '2027-01-31' },
+      later: { ...SIDE, tax: 10_000, stays: 90_000, advance: 10_000, advance_due: '2027-01-31' },
       worth: 1200,
       worth_used: 1200,
       even: 984,
@@ -131,6 +131,31 @@ it('says what waiting is worth and how far the price may move', async () => {
   expect(screen.getByText(/at 3\.25% a year/)).toBeInTheDocument();
 });
 
+it('says an advance that is not the same on both sides, in the year and past it', async () => {
+  const [half] = ADVANCE.days;
+  if (half === undefined) throw new Error('no day');
+  const later = { ...half.later, advance: 12_500 };
+  waits = {
+    ...WAITS,
+    lines: [
+      {
+        ...ADVANCE,
+        now: { ...ADVANCE.now, advance: 0 },
+        days: [
+          { ...half, later },
+          { ...half, turn: 'year', later: { ...later, year: 2027, advance_due: '2027-07-31' } },
+        ],
+      },
+    ],
+  };
+  renderWithQuery(<Page />);
+  const said = 'its advance is ₪12,500.00 on 31/01/2027, not ₪0.00 on 31/07/2026';
+  expect(await screen.findByText(new RegExp(`in 90 days: ${said}$`))).toBeInTheDocument();
+  expect(
+    screen.getByText(/in 2027’s tax, and its advance is ₪12,500\.00 on 31\/07\/2027, not/),
+  ).toBeInTheDocument();
+});
+
 it('opens both sides of a holding, and asks for the units typed', async () => {
   const user = userEvent.setup();
   renderWithQuery(<Page />);
@@ -195,6 +220,15 @@ it('keeps the two typed fields, and an emptied rate is the Bank of Israel’s ag
   expect(rate).toHaveAttribute('placeholder', '3.25');
   await user.type(rate, '4.5{Enter}');
   expect(useSettingsStore.getState().portfolio.wait_rate_pct).toBe(4.5);
+  // Half a number ("1e") reads as empty, and is no wish to clear the field.
+  const half = vi.spyOn(rate as HTMLInputElement, 'validity', 'get');
+  half.mockReturnValue({ badInput: true } as ValidityState);
+  await user.clear(rate);
+  await user.tab();
+  expect(useSettingsStore.getState().portfolio.wait_rate_pct).toBe(4.5);
+  expect(rate).toBeInvalid();
+  half.mockRestore();
+  await user.type(rate, '3');
   await user.clear(rate);
   await user.tab();
   expect(useSettingsStore.getState().portfolio.wait_rate_pct).toBeNull();

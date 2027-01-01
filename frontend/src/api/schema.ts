@@ -26515,7 +26515,7 @@ export interface components {
             past: components["schemas"]["LedgerWaitPast"] | null;
             /**
              * Put Off
-             * @description The interest of the advance until its later day, not in `worth`; null: the tax is withheld with the sale, or no rate is known
+             * @description The interest, until the later day, of the advance both sales have; not in `worth`. null: the tax is withheld with the sale, or no rate is known
              */
             put_off: number | null;
         };
@@ -26613,9 +26613,11 @@ export interface components {
              */
             unused: number;
             /**
-             * Advance Due
-             * @description When its half-year's advance is due; null: the tax is withheld with the sale
+             * Advance
+             * @description What it adds to its half-year's advance (below 0: takes off), by the law as the tax papers count it; null: the tax is withheld with the sale
              */
+            advance: number | null;
+            /** Advance Due */
             advance_due: string | null;
         };
         /**
