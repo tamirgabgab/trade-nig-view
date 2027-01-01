@@ -1,5 +1,6 @@
 import type { InboxLink } from '../api/inbox.ts';
 import { SIDEBAR_TABS, VIEW_ORDER, useUiStore } from '../store/uiStore.ts';
+import { openSide } from './openSide.ts';
 import { chartHere, showOnChart } from './showOnChart.ts';
 
 /** Go where a message happened: its symbol's chart (and a side panel tab), a view (and its tab), a
@@ -22,9 +23,6 @@ export function goToLink(link: InboxLink): void {
   }
   if (view) ui.setView(view);
   const tab = SIDEBAR_TABS.find((t) => t === link.tab);
-  if (tab) {
-    ui.setView('chart');
-    ui.openSidebar(tab);
-  }
+  if (tab) openSide(tab);
   if (link.settings) ui.openSettingsSection(link.settings);
 }

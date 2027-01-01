@@ -1,5 +1,5 @@
 import { ChartLine, List } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { TRADINGVIEW_URL } from '../components/attribution.ts';
@@ -18,6 +18,14 @@ export function PhoneChartBar({ className }: { className: string | undefined }) 
   const selectRange = useChartStore((s) => s.selectRange);
   const instances = useIndicatorStore((s) => s.instances);
   const [choosing, setChoosing] = useState(false);
+  // A finger on the price axis stretches it; another symbol, interval or range fits it again, as
+  // no button here would.
+  const shownBars = useChartStore(
+    (s) => `${s.symbol} ${s.interval} ${String(s.rangeRequest?.seq)}`,
+  );
+  useEffect(() => {
+    useChartStore.getState().setAutoScale(true);
+  }, [shownBars]);
   const shown = (uid: string) => instances.some((i) => i.uid === uid);
   return (
     <>

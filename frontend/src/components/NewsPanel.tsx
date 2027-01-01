@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { isSecondInterval } from '../api/bars.ts';
 import { useMarkSeen, useNewsStudy, type NewsBar } from '../api/news.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { Badge } from './Badge.tsx';
 import { formatDay } from './calendar.ts';
 import { EarningsDateForm } from './EarningsDateForm.tsx';
 import { Fold } from './Fold.tsx';
@@ -14,11 +12,11 @@ import { EventTime } from './EventTime.tsx';
 import { formatBarTime } from './formatClock.ts';
 import panel from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
-import { f2 } from './formatStats.ts';
+import { Headlines } from './Headlines.tsx';
 import { LearnLink } from './LearnLink.tsx';
 import styles from './NewsPanel.module.css';
 import { NewsStudyTable } from './NewsStudyTable.tsx';
-import { isMoving, isNew, moveText } from './newsView.ts';
+import { isNew } from './newsView.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { symbolName } from './symbolName.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -54,7 +52,6 @@ export function NewsPanel() {
   const pick = useNewsStore((s) => s.pick);
   const setPick = useNewsStore((s) => s.setPick);
   const picked = pick?.symbol === symbol && pick.interval === interval ? pick.time : null;
-  const seconds = isSecondInterval(interval);
   const { news, origin, info } = useSymbolNews(picked);
   // The study is on daily bars: at an intraday cursor its day has not closed yet.
   const day =
@@ -94,8 +91,6 @@ export function NewsPanel() {
           .filter((h) => h.tags.includes('earnings') && h.time > nowS - knobs.days_back * DAY_S)
           .slice(0, knobs.earnings_shown)
       : [];
-  const label = (bar: NewsBar) =>
-    bar.time === null ? 'After the last close' : formatBarTime(bar.time, zone);
 
   return (
     <div className={panel.panel}>
@@ -163,68 +158,7 @@ export function NewsPanel() {
             </button>
           )}
         </div>
-        {seconds ? (
-          <p className={panel.empty}>Headlines are counted on bars of 1m or longer.</p>
-        ) : news.isError ? (
-          <p className={panel.empty} role="alert">
-            No headlines: {news.error.message}
-          </p>
-        ) : data === undefined ? (
-          <Skeleton label="Reading the headlines…" />
-        ) : data.bars.length === 0 ? (
-          <p className={panel.empty}>
-            {data.since === null && !data.offered
-              ? `No news for ${symbolName(data.symbol)}: headlines come from Alpaca, for US stocks and ETFs.`
-              : picked === null
-                ? 'No headlines downloaded yet: the backfill brings them back to 2015.'
-                : 'No headline on this bar.'}
-          </p>
-        ) : (
-          data.bars.map((bar) => (
-            <section key={String(bar.time)} className={styles.bar} aria-label={label(bar)}>
-              <h4 className={styles.when}>
-                <span>{label(bar)}</span>
-                <span className={styles.count}>
-                  {bar.count === null
-                    ? `${format(bar.headlines.length, 'count')}+`
-                    : format(bar.count, 'count')}
-                  {bar.ratio !== null && ` · ×${f2(bar.ratio)} usual`}
-                </span>
-                {bar.unusual && <span className={styles.unusual}>Unusual</span>}
-              </h4>
-              <ul className={styles.list}>
-                {bar.headlines.map((h) => (
-                  <li key={h.id}>
-                    {fresh(h.time) && <Badge>New</Badge>}{' '}
-                    {h.url === '' ? (
-                      h.headline
-                    ) : (
-                      <a href={h.url} target="_blank" rel="noopener noreferrer">
-                        {h.headline}
-                      </a>
-                    )}
-                    <span className={styles.meta}>
-                      {h.source} · <EventTime time={h.time} />
-                      {h.day !== null && moveText(data.moves[h.day]) !== null && (
-                        <> · {moveText(data.moves[h.day])}</>
-                      )}
-                    </span>
-                    <span className={styles.tags}>
-                      {h.day !== null && isMoving(data.moves[h.day], knobs.moving_pct) && (
-                        <Badge tone="warning">MOVING</Badge>
-                      )}
-                      {h.tags
-                        .filter((t) => knobs.tags.includes(t))
-                        .map((t) => (
-                          <Badge key={t}>{t}</Badge>
-                        ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
+        <Headlines news={news} picked={picked} fresh={fresh} />
       </section>
       <p className={`${panel.note} ${panel.section}`}>
         {data !== undefined && data.since !== null && `Headlines since ${formatDay(data.since)}. `}

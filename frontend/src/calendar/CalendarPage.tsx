@@ -101,7 +101,12 @@ export function CalendarPage({ className }: { className: string | undefined }) {
   const setSettings = useSettingsStore((s) => s.set);
   const [mode, setMode] = useState<Mode>(phone ? 'agenda' : 'month');
   // An event marker's click on the chart (LP2): its month.
-  useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), { onTake: setMonth });
+  useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), {
+    onTake: (of) => {
+      setMonth(of);
+      setMode('month'); // the phone's agenda may start after that event
+    },
+  });
   const [kinds, setKinds] = useState<ReadonlySet<EventKind>>(new Set(EVENT_KINDS));
   const [list, setList] = useState(ALL);
   const watchlists = useWatchlists().data ?? [];
@@ -316,7 +321,9 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         ) : (
           <ol className={styles.agenda} aria-label={`${monthName(month)} agenda`}>
             {inMonth.length === 0 && query.data !== undefined && (
-              <li className={planner.note}>No events this month with these filters.</li>
+              <li className={planner.note}>
+                No {from === '' ? '' : 'more '}events this month with these filters.
+              </li>
             )}
             {[...new Set(inMonth.map((e) => e.date))].map((day) => (
               <li

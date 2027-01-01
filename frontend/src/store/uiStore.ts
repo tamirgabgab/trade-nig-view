@@ -160,6 +160,8 @@ const RECENT_COMMANDS = 5;
 
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+/** The side panel floats over the chart; on the phone's app always, a tablet's too (PH3). */
+const isNarrow = () => matches(NARROW_QUERY) || onPhone();
 /** The docked panel splits from 1100 px wide (UT3). */
 const canSplit = () => !matches(NO_SPLIT_QUERY);
 
@@ -168,7 +170,7 @@ export function showsTab(
   s: Pick<UiState, 'watchlist' | 'sidebarTab' | 'sidebarBelow'>,
   tab: SidebarTab,
 ): boolean {
-  const narrow = matches(NARROW_QUERY);
+  const narrow = isNarrow();
   if (!(narrow ? s.watchlist.floating : s.watchlist.docked)) return false;
   return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
 }
@@ -453,11 +455,7 @@ export const useUiStore = create<UiState>()(
         });
       },
       openSidebar: (tab) => {
-        if (tab === 'alerts' && onPhone()) {
-          get().setView('alerts'); // a page of its own there
-          return;
-        }
-        const narrow = matches(NARROW_QUERY) || onPhone(); // over the chart, on a tablet too
+        const narrow = isNarrow();
         set(({ watchlist: w, sidebarBelow }) => {
           // Already shown under the open tab.
           if (!narrow && w.docked && canSplit() && tab === sidebarBelow) return {};

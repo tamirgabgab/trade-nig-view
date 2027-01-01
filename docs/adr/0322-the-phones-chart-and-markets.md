@@ -29,13 +29,17 @@ screen; in Markets the movers, the sectors, the news, then breadth and macro.
 
 ### 3. No side panel
 - The rail is gone. A watchlist and a symbol's news open as a sheet from the bottom, which Back closes; the watchlists are read there and changed on
-  the computer. Another tab that a link asks for says that it is on the computer.
+  the computer. The news is its headlines alone: what came before unusual news, the next earnings' date and "seen" ask for what the phone may not.
+  Another tab that a link asks for says that it is on the computer.
+- A finger on the price axis stretches it, and the row under the chart has no "fit" button, so another symbol, interval or range fits it again.
 - The chart library's attribution stays on the chart's page (ADR 0101): at the end of the row of ranges.
 
 ### 4. Alerts, Calendar and Markets
 - **Alerts** is a page of the phone alone (`#/alerts`; the computer has its panel): what rang, the newest first, then the state of each alert and
-  watcher. A line says what the computer's log says, from one component.
-- **Calendar** opens on the agenda from today, its filters folded; Month is a tap away and has the days before.
+  watcher. A line says what the computer's log says, from one component. A link to the alerts goes there at once, so Back returns to where the
+  link was; a message about a symbol opens its chart.
+- **Calendar** opens on the agenda from today, its filters folded; Month is a tap away and has the days before. An event
+  tapped on the chart opens Month, as it may be behind.
 - **Markets** has a list of sectors in place of the map: each by its index, the best first, and its stocks by a tap. On the day a stock that is
   behind its market's session has no value, by the map's own rule.
 

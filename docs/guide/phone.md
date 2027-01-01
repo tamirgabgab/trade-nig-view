@@ -92,6 +92,7 @@ the last symbol, interval and indicators you had there.
 - **The ranges** (1D to All) scroll sideways. The interval is a list at the top.
 - **With your fingers:** one moves the chart, two zoom. **Press and hold** to read a bar: its open, high, low and close
   are at the top, and a tap ends it.
+- **Stretched by a finger on the prices?** Tap a range, and the prices fit the screen again.
 - **Turn the phone sideways** and the chart has the whole screen; turn it back for the rest.
 - **Your drawings** are shown and cannot be moved there. Live prices run only while the chart is on the screen, for the
   battery.

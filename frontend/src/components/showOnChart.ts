@@ -1,6 +1,7 @@
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { post, useMainWindow, type ChartPlace } from '../store/windowLink.ts';
 import { windowRole } from '../store/windowRole.ts';
@@ -26,7 +27,8 @@ export function chartHere(
   }
   const ui = useUiStore.getState();
   ui.setView('chart');
-  if (tab !== undefined) ui.openSidebar(tab);
+  // The phone's alerts are a page of their own (PH3): there the chart is what was asked for.
+  if (tab !== undefined && !(tab === 'alerts' && onPhone())) ui.openSidebar(tab);
 }
 
 /** A symbol clicked on a page: on the chart. In a page's own window (DH7), on the main window's

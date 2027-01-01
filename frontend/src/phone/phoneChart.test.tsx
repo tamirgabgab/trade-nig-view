@@ -1,13 +1,16 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { goToLink } from '../components/goToLink.ts';
+import { openSide } from '../components/openSide.ts';
 import { parseRoute } from '../routes.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWorkspaceStore } from '../store/workspaceStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
-import { QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { NEWS_BODY } from '../test/newsBody.ts';
+import { jsonResponse, QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { PhoneAlerts } from './PhoneAlerts.tsx';
 import { PhoneChartBar } from './PhoneChartBar.tsx';
 import { PhonePanel } from './PhonePanel.tsx';
@@ -102,6 +105,45 @@ describe('the phone’s chart (PH3)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('fits the price axis again on another symbol or range, after a finger stretched it', async () => {
+    renderWithQuery(<PhoneChartBar className={undefined} />);
+    const fits = () => useChartStore.getState().autoScale;
+    const stretch = () => {
+      act(() => {
+        useChartStore.getState().setAutoScale(false);
+      });
+      expect(fits()).toBe(false);
+    };
+    stretch();
+    act(() => {
+      useChartStore.getState().setSymbol('NVDA');
+    });
+    expect(fits()).toBe(true);
+    stretch();
+    await userEvent.click(screen.getByRole('button', { name: '1 year' }));
+    expect(fits()).toBe(true);
+  });
+
+  it('shows a symbol’s headlines to read, asking for nothing the phone may not', async () => {
+    const asked: string[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/news': (url) => {
+        asked.push(url.pathname);
+        return jsonResponse(NEWS_BODY);
+      },
+    });
+    act(() => {
+      useUiStore.getState().openSidebar('news');
+    });
+    renderWithQuery(<PhonePanel />);
+    const sheet = screen.getByRole('dialog', { name: 'News' });
+    expect(await within(sheet).findByText('After hours')).toBeVisible();
+    expect(new Set(asked)).toEqual(new Set(['/api/news']));
+    expect(within(sheet).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: /Save|seen/ })).not.toBeInTheDocument();
+  });
+
   it('says that a tab of the computer is not there', () => {
     act(() => {
       useUiStore.getState().openSidebar('strategy');
@@ -112,12 +154,23 @@ describe('the phone’s chart (PH3)', () => {
 });
 
 describe('the phone’s alerts (PH3)', () => {
-  it('are a page of the phone alone', () => {
-    useUiStore.getState().openSidebar('alerts');
-    expect(useUiStore.getState().view).toBe('alerts');
+  it('are a page of the phone alone, gone to at once: Back is where the link was', () => {
+    const went: string[] = [];
+    useUiStore.setState({ view: 'today' });
+    const stop = useUiStore.subscribe((s) => went.push(s.view));
+    openSide('alerts');
+    stop();
+    expect(went).toEqual(['alerts']);
     expect(parseRoute('#/alerts')?.view).toBe('alerts');
     localStorage.removeItem('chartlab.phone');
     expect(parseRoute('#/alerts')).toBeNull();
+  });
+
+  it('leave the chart to a message about a symbol (a follow-up, an alert that rang)', () => {
+    goToLink({ symbol: 'NVDA', tab: 'alerts' });
+    expect(useUiStore.getState().view).toBe('chart');
+    expect(useChartStore.getState().symbol).toBe('NVDA');
+    expect(useUiStore.getState().watchlist.floating).toBe(false);
   });
 
   it('say what rang, the newest first, then the state of each; a tap charts it', async () => {
