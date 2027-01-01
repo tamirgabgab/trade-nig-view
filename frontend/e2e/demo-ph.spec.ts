@@ -377,7 +377,9 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
       for (const other of ['Decisions', 'Allocation', 'Risk', 'Stress', 'Goals']) {
         await page.getByRole('button', { name: 'More of the portfolio' }).click();
         await page.getByRole('button', { name: other, exact: true }).click();
-        await expect(page.getByRole('heading', { name: other, level: 2 })).toBeVisible();
+        await expect(
+          page.getByRole('heading', { name: other, exact: true, level: 2 }),
+        ).toBeVisible();
         await page.waitForLoadState('networkidle');
         await expect(edits).toHaveCount(0);
       }
