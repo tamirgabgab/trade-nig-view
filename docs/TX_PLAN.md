@@ -1,6 +1,6 @@
 # Phase TX — The tax page of the whole year (plan)
 
-- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). TX3: its questions were [answered](#the-answers-for-tx3) on 2027-01-01. TX4 is planned.
+- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). **TX3 done** (2027-01-01, [ADR 0311](adr/0311-now-or-wait.md); [its answers](#the-answers-for-tx3)). TX4 is planned.
 - Asked for by the user on 2026-12-30: not only a list at the year's end, but at any moment what a loss would take off this year's tax, what it costs to put a sale off, what
   is lost on 31 December, and the last safe day of each kind of security; each with its whole sum, and with "what if I do nothing". The user will build it in spare time, so this plan stands alone.
 - **An estimate, not tax advice.** The page says so at its top, as Income & tax does. It recommends no sale, names no replacement and writes nothing.
@@ -142,6 +142,11 @@ Asked and answered on 2027-01-01.
 **What the questions corrected above:**
 - *What stays* of Simulate sale leaves a loss's saving out, so the two sides of a loss looked the same. Here both sides have it in.
 - Waiting may lose. The price then has to **rise** by so much, and the closed form has the later year's rate on the margin in it: none at all for a loss that nothing uses.
+
+**What the building corrected:**
+- The CPI's publication is not a day of the table: an index nobody knows cannot be computed. The inflation until the later day is typed.
+- Past 1 July the advance itself may differ and not only its date, when a loss of the first half covers the gain there. Both are then said, and no interest is counted.
+- The day a loss is no longer near a buy is held against today's sale with that loss refused, as the year's tax is the same when it is counted.
 
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:

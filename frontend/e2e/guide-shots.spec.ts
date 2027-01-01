@@ -828,9 +828,17 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await list.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     const taxYearPage = region.getByRole('region', { name: 'The tax year', exact: true });
     await taxYearPage.getByText(/at a loss, sold today/).waitFor();
-    await page.setViewportSize({ width: 1280, height: 1100 }); // the whole section in one picture
+    await taxYearPage.getByRole('table', { name: 'Now, or wait' }).waitFor();
+    await page.setViewportSize({ width: 1280, height: 1500 }); // the whole section in one picture
     await page.mouse.move(0, 0);
     await taxYearPage.screenshot(shot('portfolio-tax-year'));
+    await taxYearPage
+      .getByRole('button', { name: /^Both sides of MSFT/ })
+      .first()
+      .click();
+    const sides = taxYearPage.getByRole('region', { name: /^Both sides of MSFT/ });
+    await sides.getByRole('table').waitFor();
+    await sides.screenshot(shot('portfolio-now-or-wait'));
     await list.screenshot(shot('portfolio-year-end'));
     // RM3: the sales of an account abroad, last year.
     await clearLedger(page);

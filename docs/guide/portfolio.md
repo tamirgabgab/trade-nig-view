@@ -801,6 +801,7 @@ recommends no sale and writes nothing.
   - **A gain that would add no tax,** while a loss waits. It can be less than the losses not used: a gain first takes back a
     loss that returned tax on dividends. One from abroad can have more room than one in Israel.
   - **How much income is left until the surtax,** once a yearly income is typed in [Settings › Tax](learn:guide-settings#tax).
+- **Now, or wait:** a sale today beside one on a later day, [below](#now-or-wait).
 - **The last day to sell:** for New York, Tel Aviv, London and crypto, by each exchange's own holidays, with the day such a sale
   settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, or a security in
   shekels whose exchange ChartLab does not know, ask your bank. At first it is the last day whose sale also settles inside the
@@ -810,6 +811,29 @@ recommends no sale and writes nothing.
   trade whatever the answer is.
 
 An earlier year is a summary: nothing can lower it, and it has no last day.
+
+### Now, or wait
+
+In **The tax year**: what a sale of a whole holding leaves today, beside the same sale on the next day that changes its tax. Both are at
+today's price and dollar. It recommends neither.
+
+- **The days:** 1 January, which is the next tax year; 1 July, for an account with no tax withheld, whose advance is then due half a year
+  later; and the first day on which a loss is no longer near a buy. Only a holding that one of them changes by the **Smallest
+  saving listed** or more is in the table, and only within the longest wait of [Settings › Tax](learn:guide-settings#tax).
+- **Waiting is worth:** what stays after the fee and the tax on that day, less what stays today. Below 0, waiting costs it.
+  Two amounts are of a loss: with no later gain to use it, and with enough of them. The interest of an advance that is paid later is
+  said apart.
+- **Price that leaves the same:** at this price on that day you are left with as much as by selling today. Above it waiting left more, below it less.
+- **Moved that far in the past:** from each of the holding's daily closes in ChartLab, how often its price had moved that far, or farther, as many
+  days on. The periods overlap, and it is the past, not a chance. A dash: too short a past, or prices you typed.
+- **Both sides** opens the holding's sums, side by side: proceeds, fee, tax, the loss its year does not use, the half-year's advance and the last day to
+  sell before the change. Type fewer **Units** there to ask about a part; the oldest lots go first.
+- **Yearly rate for an advance put off** (shown when an account has no tax withheld): empty, it is the Bank of Israel's last rate. **Yearly inflation until a later sale**
+  raises the cost of a holding in shekels by then; at 0 the index stays today's.
+
+![Both sides of a holding](img/portfolio-now-or-wait.png)
+
+What the money would earn meanwhile is not counted, and doing nothing at all pays no fee and no tax.
 
 ### Income over time
 

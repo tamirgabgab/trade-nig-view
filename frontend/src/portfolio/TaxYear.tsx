@@ -76,6 +76,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
   const [years, setYears] = useState<number[]>([]);
   if (data !== undefined && data.years !== years) setYears(data.years);
   const open = data !== undefined && data.as_of.startsWith(String(data.year));
+  const listed = useYearEnd([], open).data?.warnings ?? []; // what Lowers says too
   return (
     <section className={styles.section} aria-label="The tax year" aria-busy={query.isFetching}>
       <h2 className={styles.heading}>
@@ -123,7 +124,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
                 <Lowers page={data} />
                 <Ends page={data} />
               </div>
-              <NowOrWait query={waits} said={[...said, ...data.warnings]} />
+              <NowOrWait query={waits} said={[...said, ...data.warnings, ...listed]} />
               <LastDays page={data} />
             </>
           ) : (

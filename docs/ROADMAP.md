@@ -1297,5 +1297,5 @@ Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there
 Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build it in spare time. Four rounds on the engines that exist; no amount moves.
 - [x] TX1 — The last safe day of each holding by its exchange and its holidays, the trade's day beside the settlement's
 - [x] TX2 — The year so far, who takes its tax, what could still lower it, and what 31 December ends (ADR 0310, with TX1)
-- [ ] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may fall meanwhile
+- [x] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may move meanwhile (ADR 0311)
 - [ ] TX4 — The close: a review, a learn page, the guide, one demo

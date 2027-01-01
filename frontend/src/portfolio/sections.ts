@@ -34,7 +34,11 @@ export const PORTFOLIO_SECTIONS: readonly (readonly [PageTab<'portfolio'>, strin
   ['stress', 'Stand-ins', 'young holding proxy'],
   ['stress', 'A shock', 'month spy drop'],
   ['stress', 'Losing an amount', 'reverse stress would lose this much'],
-  ['income', 'The tax year', 'tax this year owed withheld last day to sell surtax room no tax'],
+  [
+    'income',
+    'The tax year',
+    'tax this year owed withheld last day to sell surtax room no tax now or wait january',
+  ],
   ['income', 'Income over time', 'dividends interest by month chart'],
   ['income', 'Dividends received', 'income yield'],
   ['income', 'Dividends expected', 'income yield next 12 months'],

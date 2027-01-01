@@ -701,7 +701,12 @@ next run. Everything here is an estimate, not tax advice.
   counts a sale in the year of its trade.
 - **Year-end list:** **Smallest saving listed** (₪100 at first): the
   [year-end list](learn:guide-portfolio#the-year-end-list) shows a holding that saves at least this and more than its
-  fee.
+  fee, and **Now, or wait** one that waiting changes by this.
+- **Now, or wait:** what [its table](learn:guide-portfolio#now-or-wait) takes for the later sale. No other amount reads these.
+  - **Longest wait shown, in days** (365 at first).
+  - **Income next year:** for the surtax of a sale in January. Empty: as this year's. It counts only when a yearly income is typed above.
+  - **Yearly rate for an advance put off:** empty, the Bank of Israel's last rate.
+  - **Yearly inflation until a later sale** (0 at first): raises the cost of a holding in shekels until then.
 - **Half-year report:** for sales with no Israeli tax withheld ([the tax
   papers](learn:guide-portfolio#papers-for-the-tax-return)). **Losses the half-year advance counts**:
   - **By the guidance** (at first): the losses not used yet, of these accounts and of earlier years. A loss at a bank that

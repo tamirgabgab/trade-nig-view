@@ -135,6 +135,15 @@ test('the year does not wait for the later days to be compared', async () => {
   expect(screen.getByRole('table', { name: /^The last day to sell/ })).toBeVisible();
 });
 
+test('a holding with no price is named once, not by each table', async () => {
+  const warnings = ['No price, not in the list: NOBARS (Bank)'];
+  list = { ...LIST, warnings };
+  waits = Promise.resolve(jsonResponse({ ...NO_WAIT, warnings: [...warnings, 'No rate'] }));
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByText('No rate')).toBeInTheDocument();
+  expect(await screen.findAllByText(/No price, not in the list/)).toHaveLength(1);
+});
+
 test('what could still lower it is the year-end list’s, between nothing and all of it', async () => {
   renderWithQuery(<TaxYear />);
   const items = await screen.findAllByText(/2 holdings at a loss|Doing nothing|Of it,/);
