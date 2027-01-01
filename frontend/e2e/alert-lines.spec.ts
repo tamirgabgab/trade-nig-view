@@ -52,6 +52,8 @@ test.beforeEach(async ({ page }) => {
   for (const a of await alerts(page)) await page.request.delete(`/api/alerts/${a.id}`);
   await freshStart(page);
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  // The navigator comes a moment after the bars and makes the chart shorter: the lines move then.
+  await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
 });
 
 test.afterEach(async ({ page }) => {
@@ -115,12 +117,16 @@ test('the line’s own menu edits, pauses and deletes its alert', async ({ page 
   await (await menuItem(page, 150, 'Pause alert at')).click();
   const paused = page.getByRole('status').filter({ hasText: 'Paused alert' });
   await expect(paused).toBeVisible();
-  await expect(await menuItem(page, 150, 'Create alert at')).toBeVisible(); // no line there
+  // The page reads the alerts again after the server has changed them: the line goes, and after
+  // Undo it comes back, then.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(await menuItem(page, 150, 'Create alert at')).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await paused.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(async () => (await alerts(page))[0]?.active).toBe(true);
 
-  // The page reads the alerts again after the server has changed them: the line comes back then.
   await expect(async () => {
     await page.keyboard.press('Escape');
     await (await menuItem(page, 150, 'Delete alert at')).click({ timeout: 500 });
