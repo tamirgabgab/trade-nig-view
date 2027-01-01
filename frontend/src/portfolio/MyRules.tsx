@@ -13,6 +13,7 @@ import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -39,7 +40,7 @@ function RuleRow({ rule }: { rule: Rule }) {
           <input
             type="checkbox"
             checked={value !== null}
-            disabled={save.isPending}
+            disabled={save.isPending || onPhone()}
             onChange={(e) => {
               save.mutate({ rule: rule.rule, value: e.target.checked ? rule.first : null });
             }}
@@ -51,6 +52,12 @@ function RuleRow({ rule }: { rule: Rule }) {
       <td>
         {text.unit === undefined ? null : value === null ? (
           <span className={styles.note}>Off ({limit})</span>
+        ) : onPhone() ? (
+          text.unit === '%' ? (
+            format(value, 'percent')
+          ) : (
+            `${count(value)} ${text.unit}`
+          )
         ) : (
           <NumberField
             label={`Limit: ${text.label}`}
@@ -210,9 +217,7 @@ function Breaches({
                     <div key={x.rule}>{brokeText(x)}</div>
                   ))}
                 </td>
-                <td>
-                  <Reason breach={b} name={name} />
-                </td>
+                <td>{onPhone() ? b.reason || '—' : <Reason breach={b} name={name} />}</td>
               </tr>
             );
           })}

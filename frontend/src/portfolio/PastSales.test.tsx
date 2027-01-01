@@ -231,3 +231,12 @@ test('an answer that was not saved says so (RM9)', async () => {
   });
   expect(screen.getByRole('combobox')).toHaveDisplayValue('Not answered');
 });
+
+test('on the phone the answer is read, not given (PH3)', async () => {
+  localStorage.setItem('chartlab.phone', '1');
+  show({ ...DATA, sales: DATA.sales.map((s) => ({ ...s, sell_when: 'Dear', as_written: true })) });
+  const answer = await screen.findByRole('combobox', { name: /^For the reason you wrote: AAA/ });
+  expect(answer).toBeDisabled();
+  expect(answer).toHaveDisplayValue('Yes');
+  localStorage.clear();
+});

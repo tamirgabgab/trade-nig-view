@@ -4,4 +4,4 @@
 # paired phone. Open ChartLab again afterwards, then Settings > Phone, Show a code.
 . "$(dirname "$0")/_common.sh"
 require uv 'Run ./scripts/setup.sh first.'
-cd "$BACKEND_DIR" && uv run python ../scripts/phone_setup.py "$@" || [ $? -eq 2 ]
+cd "$BACKEND_DIR" && uv run python ../scripts/phone_setup.py "$@" || [ $? -eq 10 ]

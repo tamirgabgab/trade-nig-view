@@ -221,6 +221,19 @@ describe('the bank checks (DC1)', () => {
     });
   });
 
+  test('on the phone the ticks are read, not set (PH3)', async () => {
+    localStorage.setItem('chartlab.phone', '1');
+    vi.setSystemTime(new Date('2026-12-05T12:00:00'));
+    sent = [{ id: 'bank 2026 fee', result: 'passed', note: '' }]; // ticked on the computer
+    renderWithQuery(<YearEndList />);
+    const fee = await screen.findByRole('checkbox', { name: /^The fee Simulate sale shows/ });
+    await waitFor(() => {
+      expect(fee).toBeChecked();
+    });
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled();
+    localStorage.clear();
+  });
+
   test('not in another month', async () => {
     vi.setSystemTime(new Date('2027-01-02T12:00:00'));
     renderWithQuery(<YearEndList />);

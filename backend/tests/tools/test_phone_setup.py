@@ -206,12 +206,17 @@ def test_without_tailscale_it_says_where_to_get_it(
     script.get_settings.cache_clear()
 
 
-def test_the_wrappers_and_no_way_to_the_internet() -> None:
+def test_the_wrappers_and_no_way_to_the_internet(script: ModuleType) -> None:
     ps1 = (SCRIPTS / "phone-setup.ps1").read_bytes()
     assert ps1.isascii()
     assert b"\n" not in ps1.replace(b"\r\n", b"")  # CRLF only
     assert "uv run python ..\\scripts\\phone_setup.py" in ps1.decode()
     sh = (SCRIPTS / "phone-setup.sh").read_text("utf-8")
     assert "uv run python ../scripts/phone_setup.py" in sh
+    # Any code but "open it again" and 0 is a failure, uv's own 2 included.
+    code = script.OPEN_AGAIN
+    assert code not in {0, 1, 2}
+    assert f"$code -notin 0, {code})" in ps1.decode()
+    assert f"[ $? -eq {code} ]" in sh
     # Nothing here ever runs funnel: the word is only in what it refuses.
     assert '"funnel"' not in (SCRIPTS / "phone_setup.py").read_text("utf-8")

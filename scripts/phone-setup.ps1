@@ -30,7 +30,7 @@ try {
 } finally {
     Pop-Location
 }
-if ($code -eq 1) { exit 1 }
+if ($code -notin 0, 10) { exit 1 }
 
 $task = Get-ScheduledTask -TaskName 'ChartLab agents' -ErrorAction SilentlyContinue
 if (-not $Remove -and -not $task) {
@@ -41,7 +41,7 @@ if (-not $Remove -and -not $task) {
         & "$PSScriptRoot\install-agents.ps1"
     }
 }
-if ($code -eq 2 -and (Get-PidFile $BackgroundPid)) {
+if ($code -eq 10 -and (Get-PidFile $BackgroundPid)) {
     # It opened without the phone's port; its task starts it again within a minute.
     Stop-BackgroundBackend
     Write-Host 'The hidden ChartLab starts again within a minute.'

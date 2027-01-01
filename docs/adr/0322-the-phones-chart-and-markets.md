@@ -17,7 +17,8 @@ screen; in Markets the movers, the sectors, the news, then breadth and macro.
   symbol, the interval and the indicators are the phone's last ones, in its own browser. The chart itself is the same component and the same engine.
 - Six indicators: EMA 20, EMA 50, SMA 200, Bollinger Bands, RSI and MACD. They are computed by the server as on the computer (one implementation). RSI
   and MACD share the one pane under the price: a second would leave the bars a third of a phone's height.
-- The layouts, the screener's columns and the corporate actions left the door's list, as no page of the phone asks for them: 69 `GET`s and five `POST`s.
+- The layouts, the screener's columns and the corporate actions left the door's list, as no page of the phone asks for them. The tax
+  brackets joined it: without them the phone's net worth left the Planner's apartment out. 70 `GET`s and five `POST`s.
 
 ### 2. A finger on the chart
 - One finger moves the chart, two zoom, a long press shows the crosshair and that bar's numbers, and a tap ends it: the chart library's own gestures.
