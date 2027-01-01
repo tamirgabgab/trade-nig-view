@@ -1301,7 +1301,7 @@ Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build i
 - [x] TX4 — The close: a learn page with an example worked by hand, a review that corrected what a loss carried on saves (the surtax in it) and the sentences it contradicted, the guide, one demo (ADR 0312, `docs/TX_REVIEW.md`)
 - [x] TX5 — After the close, by the user's decision: an income of its own for each year, so a year that is over keeps its surtax (ADR 0313)
 
-### Phase PH — ChartLab on the phone (from 2027-01-01)
+### Phase PH — ChartLab on the phone (planned 2027-01-01; done and approved 2027-01-01)
 Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app on Android, from outside the home too, to look and not to change. Four rounds; no number moves.
 - [x] PH1 — The door: a listener of its own, pairing, a closed list of what may be read, the private network's setup (ADR 0320)
 - [x] PH2 — The phone's frame, Today and Portfolio, and the installation (ADR 0321)
