@@ -26664,6 +26664,11 @@ export interface components {
             years: number[];
             /** @description The year as `/income` has it */
             of: components["schemas"]["LedgerTaxYear"];
+            /**
+             * Due
+             * @description The year's tax: of its gains, with `owed` and the surtax, less the dividend tax returned. It is `banks`', `own`'s and `between` together
+             */
+            due: number;
             /** Banks */
             banks: components["schemas"]["LedgerTaxBank"][];
             own: components["schemas"]["LedgerTaxOwn"];

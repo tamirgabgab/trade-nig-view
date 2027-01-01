@@ -83,6 +83,7 @@ def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
         assert got["of"] == row
         parts = sum(b["tax"] for b in got["banks"]) + got["own"]["tax"] + got["between"]
         paid = row["tax_paid"] + row["advance_paid"]
+        assert parts == pytest.approx(got["due"], abs=1e-6)
         assert parts - paid == pytest.approx(row["left_to_pay"], abs=1e-6)
         assert got["unused_own"] + got["unused_carried"] == pytest.approx(row["carried_out"])
         over = year < 2026

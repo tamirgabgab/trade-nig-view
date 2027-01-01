@@ -78,6 +78,13 @@ describe('Settings › Tax (RM0)', () => {
     }
   });
 
+  it('keeps what the bank counts a late sale by (TX1)', () => {
+    const choice = screen.getByLabelText<HTMLSelectElement>('Your bank counts a sale by');
+    expect(choice.value).toBe('unknown');
+    fireEvent.change(choice, { target: { value: 'settlement' } });
+    expect(useSettingsStore.getState().portfolio.bank_year).toBe('settlement');
+  });
+
   it("sets the half-year report's losses and its reminder (RM3)", () => {
     const portfolio = () => useSettingsStore.getState().portfolio;
     fireEvent.change(screen.getByLabelText('Losses the half-year advance counts'), {

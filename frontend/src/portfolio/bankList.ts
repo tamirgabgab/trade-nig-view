@@ -1,4 +1,5 @@
 import { useMarks } from '../api/marks.ts';
+import type { BankYear } from '../store/portfolioSettings.ts';
 
 /** What to ask the bank before the year's last sales (demo step 1979; DC1, ADR 0276): the page
  *  estimates each of them, and only the bank's own screen or its answer settles it. */
@@ -10,6 +11,13 @@ export const BANK_CHECKS = [
     'The bank said by which day it reports a sale on 31 December: the trade or the settlement',
   ],
 ] as const;
+
+/** A sale after the last day of Settings › Tax's answer (TX1): "a sale … <this>". */
+export const LATE: Record<BankYear, string> = {
+  unknown: 'may settle only in January: ask your bank which year it reports it in',
+  trade: 'is traded only in January',
+  settlement: 'settles only in January, the year your bank reports it in',
+};
 
 export const bankCheckId = (year: number, check: string): string => `bank ${String(year)} ${check}`;
 

@@ -20,6 +20,7 @@ import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
+import { LATE } from './bankList.ts';
 import { holdingId, money, nearSale, sellable, sign, unitPrice, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import { Failed } from './Failed.tsx';
@@ -167,6 +168,7 @@ type Line = readonly [string, (t: LedgerSaleTax) => string];
 
 /** What stays, today beside January; the tax not known (a lot with no shekel cost), neither is it. */
 function WhatStays({ sale }: { sale: LedgerSale }) {
+  const bank = useSettingsStore((s) => s.portfolio.bank_year);
   const { now, january } = sale;
   if (now === null || january === null) {
     return (
@@ -252,8 +254,7 @@ function WhatStays({ sale }: { sale: LedgerSale }) {
             `Buying ${sale.symbol} again ${near} ${
               counted ? 'puts its loss at risk' : 'leaves its loss out'
             } too. `}
-          {sale.late &&
-            'A sale today may settle only in January: ask your bank which year it reports it in.'}
+          {sale.late && `A sale today ${LATE[bank]}.`}
         </p>
       )}
     </>

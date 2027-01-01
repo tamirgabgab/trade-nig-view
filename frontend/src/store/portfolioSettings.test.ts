@@ -55,6 +55,12 @@ test('the half-year report: an unknown loss mode and a part of a day fall back (
   );
 });
 
+test('what the bank counts a late sale by: not known, unless it is one of the two (TX1)', () => {
+  expect(PORTFOLIO_DEFAULTS.bank_year).toBe('unknown');
+  expect(sanitizePortfolio({ bank_year: 'settlement' }).bank_year).toBe('settlement');
+  expect(sanitizePortfolio({ bank_year: 'both' }).bank_year).toBe('unknown');
+});
+
 test('Holdings keeps its known columns, in the table’s order, and a sort by one of them (QW4)', () => {
   const kept = (holdings: unknown) => sanitizePortfolio({ holdings }).holdings;
   expect(kept(undefined)).toEqual(PORTFOLIO_DEFAULTS.holdings);

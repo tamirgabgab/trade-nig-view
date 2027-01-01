@@ -570,6 +570,20 @@ export const useLedgerYearEnd = (left_out: LedgerHoldingKey[], settings: unknown
     retry: false, // its refusal is the answer
   });
 
+/* TX2 (ADR 0310): one tax year on a page (null: this one). Computed and returned. */
+export type LedgerYearPage = Schemas['LedgerYearPage'];
+
+export const useLedgerTaxYear = (year: number | null, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'tax-year', year, settings],
+    queryFn: withSettings(
+      `/tax-year${year === null ? '' : `?year=${String(year)}`}`,
+      (b) => checked(b, 'banks', 'tax year') as LedgerYearPage,
+    ),
+    placeholderData: keepPreviousData,
+    retry: false, // its refusal is the answer
+  });
+
 /* RM3 (ADR 0225): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
 export type LedgerTaxPapers = Schemas['LedgerTaxPapers'];
 export type LedgerAbroadLine = Schemas['LedgerAbroadLine'];

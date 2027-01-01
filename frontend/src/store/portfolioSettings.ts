@@ -26,6 +26,7 @@ export interface HoldingsView {
 export type TaxBase = PortfolioSettings['tax_base'];
 export type BoughtBack = NonNullable<PortfolioSettings['bought_back']>;
 export type AdvanceLosses = PortfolioSettings['advance_losses'];
+export type BankYear = PortfolioSettings['bank_year'];
 export type ReportPart = PortfolioSettings['report_parts'][number];
 export type GuardRule = PortfolioSettings['guard_rules'][number];
 type Numeric = Exclude<
@@ -33,6 +34,7 @@ type Numeric = Exclude<
   | 'tax_base'
   | 'bought_back'
   | 'advance_losses'
+  | 'bank_year'
   | 'guard_rules'
   | 'guard_telegram'
   | 'holdings'
@@ -92,6 +94,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   bought_back_days: 7,
   min_saving_ils: 100,
   advance_losses: 'guidance',
+  bank_year: 'unknown',
   advance_remind_days: 30,
   var_level_pct: 95,
   warn_holding_pct: 20,
@@ -167,6 +170,13 @@ export const ADVANCE_LOSSES: readonly (readonly [AdvanceLosses, string])[] = [
   ['strict', 'Strict: the same half-year’s only'],
 ];
 
+/** What the bank counts a sale of the year's last days by (TX1): dates and warnings only. */
+export const BANK_YEARS: readonly (readonly [BankYear, string])[] = [
+  ['unknown', 'Not known'],
+  ['trade', 'The day of the trade'],
+  ['settlement', 'The day it settles'],
+];
+
 /** The numbers with no fraction. */
 export const WHOLE = new Set<Numeric>([
   'bought_back_days',
@@ -218,6 +228,8 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
     advance_losses:
       ADVANCE_LOSSES.find(([id]) => id === r['advance_losses'])?.[0] ??
       PORTFOLIO_DEFAULTS.advance_losses,
+    bank_year:
+      BANK_YEARS.find(([id]) => id === r['bank_year'])?.[0] ?? PORTFOLIO_DEFAULTS.bank_year,
     guard_rules: Array.isArray(rules)
       ? GUARD_RULE_IDS.filter((id) => rules.includes(id))
       : PORTFOLIO_DEFAULTS.guard_rules,

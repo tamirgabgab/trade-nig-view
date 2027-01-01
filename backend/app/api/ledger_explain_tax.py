@@ -75,24 +75,10 @@ class TaxExplainer:
         ``year_tax`` of the whole year, or of an account whose bank closes it alone; ``year_own``
         of the accounts with no tax withheld."""
         desk, recorded = self.desk, self.desk.ground.recorded
-        y, withholds = desk.base.year(year), desk.withholds()
-        accounts = [row.piece.account_id for row in recorded.of]
-        if account_id is not None:
-            if number != "year_tax" or not withholds.get(account_id):
-                return None, None
-            bank = only(desk.base, accounts, year, lambda a: a == account_id)
-            rows = self.mine(recorded, lambda a: a == account_id)
-            label = f"The tax of {year} in {desk.today.names[account_id]} alone"
-            return self.year(label, year, [rows], bank), bank.year(year).due
+        y = desk.base.year(year)
+        if account_id is not None or number == "year_own":
+            return self.part_of_year(number, y, account_id)
         match number:
-            case "year_own":
-                own = own_side(desk.base, accounts, withholds, y)
-                rows = self.mine(recorded, lambda a: a in withholds and not withholds[a])
-                label = f"The tax of {year} in the accounts with none withheld"
-                if not y.surtax:
-                    return self.year(label, year, [rows], own), own.year(year).due
-                theirs = self.year("Without the surtax", year, [rows], own)
-                return total(label, [theirs, self.surtax(y)]), own.year(year).due + y.surtax
             case "year_gains" | "year_losses":
                 gains, losses = self.pieces(year, [recorded])
                 rows, shown = (gains, y.gains) if number == "year_gains" else (losses, -y.losses)
@@ -113,6 +99,27 @@ class TaxExplainer:
                 return (total("Dividends, before tax", paid) if paid else None), y.dividends
             case _:
                 return self.year(f"The tax of {year}", year, [recorded]), y.due
+
+    def part_of_year(
+        self, number: str, y: tax.TaxYear, account_id: int | None
+    ) -> tuple[Fact | None, float | None]:
+        desk, recorded, year = self.desk, self.desk.ground.recorded, y.year
+        withholds = desk.withholds()
+        accounts = [row.piece.account_id for row in recorded.of]
+        if account_id is None:
+            own = own_side(desk.base, accounts, withholds, y)
+            rows = self.mine(recorded, lambda a: a in withholds and not withholds[a])
+            label = f"The tax of {year} in the accounts with none withheld"
+            if not y.surtax:
+                return self.year(label, year, [rows], own), own.year(year).due
+            theirs = self.year("Without the surtax", year, [rows], own)
+            return total(label, [theirs, self.surtax(y)]), own.year(year).due + y.surtax
+        if number != "year_tax" or not withholds.get(account_id):
+            return None, None
+        bank = only(desk.base, accounts, year, lambda a: a == account_id)
+        rows = self.mine(recorded, lambda a: a == account_id)
+        label = f"The tax of {year} in {desk.today.names[account_id]} alone"
+        return self.year(label, year, [rows], bank), bank.year(year).due
 
     # Fees
 

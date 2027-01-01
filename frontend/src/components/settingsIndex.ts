@@ -536,6 +536,7 @@ export const INDEX: readonly Entry[] = [
   ],
   ['A loss whose symbol was bought again near the sale', 'tax', 'portfolio.bought_back'],
   ['Near: days before or after the sale', 'tax', 'portfolio.bought_back_days'],
+  ['Your bank counts a sale by', 'tax', 'portfolio.bank_year'],
   ['Smallest saving listed (Year-end list)', 'tax', 'portfolio.min_saving_ils'],
   ['Losses the half-year advance counts', 'tax', 'portfolio.advance_losses'],
   [

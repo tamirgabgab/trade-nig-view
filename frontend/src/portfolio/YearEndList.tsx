@@ -12,8 +12,11 @@ import { datesIn, formatDay } from '../components/calendar.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
+import type { BankYear } from '../store/portfolioSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BankChecks } from './BankChecks.tsx';
+import { LATE } from './bankList.ts';
 import { holdingId, money, nearSale, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -72,27 +75,29 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
   );
 }
 
-/** How long is left, and the last day that is safe by the settlement too. */
+const IN_TIME: Record<BankYear, string> = {
+  unknown: 'also settles inside the year',
+  trade: 'is traded inside the year, by which your bank counts it',
+  settlement: 'settles inside the year, by which your bank counts it',
+};
+
+/** How long is left, and the last day that is in the year by the bank's answer (TX1). */
 function Days({ data }: { data: LedgerYearEnd }) {
   const safe = formatDay(data.safe_day);
   const { slow } = data;
+  const bank = useSettingsStore((s) => s.portfolio.bank_year);
   return (
     <p className={data.late || slow?.late === true ? styles.warning : styles.note}>
       {data.days_left === 0
         ? 'Today is 31 December.'
         : `${plural(data.days_left, 'day')} to 31 December.`}{' '}
       A sale counts here in the year of its trade.{' '}
-      {data.late
-        ? `After ${safe} it may settle only in January: ask your bank which year it reports it in.`
-        : `Until ${safe} it also settles inside the year.`}{' '}
-      That takes one business day, as in New York and Tel Aviv
+      {data.late ? `After ${safe} it ${LATE[bank]}` : `Until ${safe} it ${IN_TIME[bank]}`}
       {slow !== null &&
-        `, and two in Europe: ${slow.symbols.join(', ')} ${
-          slow.late
-            ? `may settle only in January after ${formatDay(slow.safe_day)}`
-            : `until ${formatDay(slow.safe_day)}`
-        }`}
-      . No official text was found on which of the two days decides.
+        `; ${slow.symbols.join(', ')} ${slow.late ? 'after' : 'only until'} ${formatDay(slow.safe_day)}`}
+      .{' '}
+      {bank === 'unknown' &&
+        'No official text was found on whether the trade or the settlement decides. '}
     </p>
   );
 }

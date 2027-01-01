@@ -9,9 +9,10 @@ import type { components, paths } from './schema.ts';
 type Wire = components['schemas']['Fact'];
 export type ExplainNumber = paths['/api/ledger/explain']['get']['parameters']['query']['number'];
 
-/** A number of the real portfolio: the page's, an account's, or a holding's. */
+/** A number of the real portfolio: the page's, an account's, or a holding's; a tax year's. */
 export interface Address {
   number: ExplainNumber;
+  year?: number;
   account_id?: number | null;
   symbol?: string;
 }

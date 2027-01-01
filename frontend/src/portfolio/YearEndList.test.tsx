@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerHoldingKey, LedgerYearEnd } from '../api/ledger.ts';
@@ -39,6 +39,7 @@ const LIST: LedgerYearEnd = {
     loss: 27_000,
     fees: 16,
     saving: 5000,
+    dividends: 0,
     used: 20_000,
     left: 7000,
     saving_without: 5000,
@@ -232,11 +233,32 @@ test('a fund of London has its own last day: its sale takes two business days (u
   const { unmount } = renderWithQuery(<YearEndList />);
   const days = await screen.findByText(/^9 days to 31 December/);
   expect(days).toHaveTextContent('Until 30/12/2026 it also settles inside the year');
-  expect(days).toHaveTextContent('and two in Europe: CSPX.L until 29/12/2026. No official text');
+  expect(days).toHaveTextContent('; CSPX.L only until 29/12/2026. No official text');
   unmount();
   list = { ...LIST, slow: { symbols: ['CSPX.L'], safe_day: '2026-12-29', late: true } };
   renderWithQuery(<YearEndList />);
   expect(await screen.findByText(/^9 days to 31 December/)).toHaveTextContent(
-    'CSPX.L may settle only in January after 29/12/2026',
+    'CSPX.L after 29/12/2026',
   );
+});
+
+test('the last day follows what the bank counts by (TX1)', async () => {
+  const bank = (bank_year: 'trade' | 'settlement') => {
+    const { portfolio } = useSettingsStore.getState();
+    useSettingsStore.setState({ portfolio: { ...portfolio, bank_year } });
+  };
+  bank('settlement');
+  list = { ...LIST, late: true };
+  renderWithQuery(<YearEndList />);
+  const days = await screen.findByText(/^9 days to 31 December/);
+  expect(days).toHaveTextContent(
+    'After 30/12/2026 it settles only in January, the year your bank reports it in.',
+  );
+  expect(days).not.toHaveTextContent('No official text');
+  act(() => {
+    bank('trade');
+  });
+  await waitFor(() => {
+    expect(screen.getByText(/^9 days/)).toHaveTextContent('it is traded only in January.');
+  });
 });

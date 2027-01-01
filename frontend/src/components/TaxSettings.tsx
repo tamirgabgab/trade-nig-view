@@ -1,6 +1,7 @@
 import { PLANNER_RANGES } from '../store/plannerSettings.ts';
 import {
   ADVANCE_LOSSES,
+  BANK_YEARS,
   BOUGHT_BACK,
   PORTFOLIO_RANGES,
   TAX_BASES,
@@ -58,7 +59,7 @@ const HINTS: Record<LossMode, string> = {
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
  * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
  * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
- * and the year-end list's smallest saving (RM2), and the half-year advance's losses and its reminder (RM3).
+ * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), and the half-year advance's losses and its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -246,6 +247,25 @@ export function TaxSettings() {
           Lenient set it too: not counted, counted and marked, counted. No official text names a
           number of days: the assessing officer looks at why the sale was made, so the days are your
           own caution and not a rule that makes a loss safe.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>A sale of the year’s last days</legend>
+        <SettingChoice
+          id="settings-bank-year"
+          label="Your bank counts a sale by"
+          value={portfolio.bank_year}
+          all={BANK_YEARS.map(([id]) => id)}
+          names={Object.fromEntries(BANK_YEARS)}
+          long
+          onChange={(bank_year) => {
+            set({ portfolio: { ...portfolio, bank_year } });
+          }}
+        />
+        <p className={styles.hint}>
+          A sale on the last trading day settles in January, and no official text was found on which
+          of the two days puts it in its year: ask your bank. The answer changes the last day shown
+          and its warnings, never an amount: ChartLab counts a sale in the year of its trade.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

@@ -1,5 +1,7 @@
 import { useMarks, useSaveMark } from '../api/marks.ts';
+import { Button } from '../components/Button.tsx';
 import { useNow } from '../components/useNow.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { BANK_CHECKS, bankCheckId } from './bankList.ts';
 import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
@@ -18,17 +20,28 @@ export function BankChecks({ year }: { year: number }) {
       {BANK_CHECKS.map(([check, text]) => {
         const id = bankCheckId(year, check);
         return (
-          <label key={check}>
-            <input
-              type="checkbox"
-              checked={marks.data?.has(id) ?? false}
-              disabled={marks.data === undefined}
-              onChange={(event) => {
-                save(id, { result: event.target.checked ? 'passed' : null });
-              }}
-            />
-            {text}
-          </label>
+          <div key={check}>
+            <label>
+              <input
+                type="checkbox"
+                checked={marks.data?.has(id) ?? false}
+                disabled={marks.data === undefined}
+                onChange={(event) => {
+                  save(id, { result: event.target.checked ? 'passed' : null });
+                }}
+              />
+              {text}
+            </label>
+            {check === 'day' && (
+              <Button
+                onClick={() => {
+                  useUiStore.getState().openSettingsSection('tax');
+                }}
+              >
+                Set its answer
+              </Button>
+            )}
+          </div>
         );
       })}
     </fieldset>

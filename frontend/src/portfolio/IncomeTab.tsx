@@ -24,6 +24,7 @@ import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
 import styles from './Portfolio.module.css';
 import { TaxPapers } from './TaxPapers.tsx';
+import { TaxYear } from './TaxYear.tsx';
 import { useTaxKey } from './useTaxKey.ts';
 import { YearEndList } from './YearEndList.tsx';
 
@@ -105,7 +106,7 @@ function Received({
  * The real portfolio's income and tax by year (XY15, ADR 0194): the dividends received by year
  * and month, the ones the calendar expects on today's units, and the capital-gains tax by year,
  * estimated as the Planner sets losses off (a summary to read, not a filing), with the loss
- * carried from before the ledger. RM3: the papers of the sales with no tax withheld. RM8: what it
+ * carried from before the ledger. TX2: one tax year on a page, first. RM3: the papers of the sales with no tax withheld. RM8: what it
  * all costs a year, and the funds' own fees.
  */
 export function IncomeTab() {
@@ -118,6 +119,7 @@ export function IncomeTab() {
       <Warnings of={data?.warnings} />
       {data !== undefined && (
         <>
+          <TaxYear said={data.warnings} />
           <IncomeChart income={data} />
           <section className={styles.section} aria-label="Dividends received">
             <h2 className={styles.heading}>Dividends received</h2>

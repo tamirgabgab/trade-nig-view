@@ -9,6 +9,7 @@ export function useTaxKey() {
     interest_ils_tax_pct,
     bought_back,
     bought_back_days,
+    bank_year,
   } = useSettingsStore((s) => s.portfolio);
   const { gains_tax_pct, dividend_tax_pct, losses } = useSettingsStore((s) => s.planner);
   return [
@@ -18,6 +19,7 @@ export function useTaxKey() {
     interest_ils_tax_pct,
     bought_back,
     bought_back_days,
+    bank_year,
     gains_tax_pct,
     dividend_tax_pct,
     losses,

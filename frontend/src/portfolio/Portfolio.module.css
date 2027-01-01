@@ -298,9 +298,10 @@
 }
 
 .bankChecks label {
-  display: flex;
+  display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
+  margin-inline-end: var(--space-2);
 }
 
 /* DH4 and DH5: what something is made of over time, across the page. */

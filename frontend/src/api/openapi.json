@@ -61413,6 +61413,11 @@
             "$ref": "#/components/schemas/LedgerTaxYear",
             "description": "The year as `/income` has it"
           },
+          "due": {
+            "type": "number",
+            "title": "Due",
+            "description": "The year's tax: of its gains, with `owed` and the surtax, less the dividend tax returned. It is `banks`', `own`'s and `between` together"
+          },
           "banks": {
             "items": {
               "$ref": "#/components/schemas/LedgerTaxBank"
@@ -61520,6 +61525,7 @@
           "year",
           "years",
           "of",
+          "due",
           "banks",
           "own",
           "between",

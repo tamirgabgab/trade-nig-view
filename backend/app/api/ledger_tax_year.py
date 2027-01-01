@@ -95,6 +95,10 @@ class LedgerYearPage(BaseModel):
     year: int
     years: list[int] = Field(description="The ones to choose from, newest first")
     of: LedgerTaxYear = Field(description="The year as `/income` has it")
+    due: float = Field(
+        description="The year's tax: of its gains, with `owed` and the surtax, less the dividend "
+        "tax returned. It is `banks`', `own`'s and `between` together"
+    )
     banks: list[LedgerTaxBank]
     own: LedgerTaxOwn
     between: float = Field(
@@ -205,6 +209,7 @@ def tax_year_page(
         year=year,
         years=sorted({now, *(k for k in closed if k <= now)}, reverse=True),
         of=of,
+        due=y.due,
         banks=[
             LedgerTaxBank(
                 account_id=a, name=names[a], assumed=a in assumed, tax=tax, recorded=recorded[a]
