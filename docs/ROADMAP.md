@@ -1304,5 +1304,5 @@ Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build i
 Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app on Android, from outside the home too, to look and not to change. Four rounds; no number moves.
 - [x] PH1 — The door: a listener of its own, pairing, a closed list of what may be read, the private network's setup (ADR 0320)
 - [x] PH2 — The phone's frame, Today and Portfolio, and the installation (ADR 0321)
-- [ ] PH3 — Chart, Alerts, Calendar and Markets for a finger
+- [x] PH3 — Chart, Alerts, Calendar and Markets for a finger (ADR 0322)
 - [ ] PH4 — The last look when the computer is off, and the close: a security review, the guide, one demo

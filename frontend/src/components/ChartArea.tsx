@@ -64,6 +64,7 @@ import { useFindStore } from '../store/findStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { clearPending, pendingRange, useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import { registerStretcher, registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
@@ -513,7 +514,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // A small chart of a grid has a one-line legend and no symbol watermark (UX11); one chart alone
   // keeps its full legend whatever its size (the user's decision).
   const [areaRef, smallBox] = useSmallChart();
-  const small = several && smallBox;
+  const phone = onPhone();
+  const small = phone || (several && smallBox);
   const [linesOpen, setLinesOpen] = useState(false);
   // In a replay every chart says the past it shows, by its last bar, whatever the watermark
   // setting and size (ER5).
@@ -531,7 +533,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       downColor,
       hollowUp: terminal,
       lastPriceLine,
-      volume: showVolume,
+      volume: showVolume || phone,
       quietVolume,
       fontSize: chartText ?? Math.round(12 * textScale),
       watermark,
@@ -558,6 +560,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       terminal,
       lastPriceLine,
       showVolume,
+      phone,
       quietVolume,
       textScale,
       chartText,
@@ -1518,7 +1521,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             : null
         }
       >
-        {small && folded !== '' && (
+        {small && !phone && folded !== '' && (
           <button
             type="button"
             className={`${styles.hintLink} ${styles.fold}`}
@@ -1535,7 +1538,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             {folded}
           </button>
         )}
-        {(!small || linesOpen) && (
+        {(!small || phone || linesOpen) && (
           <>
             <CompareLegend
               compare={compared}
@@ -1678,6 +1681,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         onAutoScaleChange={onAutoScaleChange}
         onEngine={onEngine}
         onContextMenu={(at) => {
+          if (phone) return; // a long press there is the crosshair
           const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
           const alert = at.price === null ? null : alertAt(at.y);
           setMenuAt({ ...at, bar: bars[i] ?? null, index: i, alert });

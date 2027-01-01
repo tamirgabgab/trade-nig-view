@@ -21,24 +21,16 @@
   grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto var(--size-bottombar);
 }
 
-/* The phone (PH2): its own row above every view and its bar under it; no drawing tools. */
+/* The phone (PH2, PH3): its own row above every view and its bar under it; the chart has all the
+   width, and a row of its own under it. */
 .phone {
-  grid-template-areas:
-    'top top'
-    'chart right'
-    'bottom bottom'
-    'nav nav';
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 48px minmax(0, 1fr) var(--size-bottombar) auto;
+  grid-template-areas: 'top' 'chart' 'bottom' 'nav';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 
 .phone .planner {
   grid-area: 2 / 1 / 4 / -1;
-}
-
-/* The chart's ranges scroll: one pixel past the screen and Android shrinks the whole app. */
-.phone .bottom {
-  overflow: auto hidden;
 }
 
 .results {

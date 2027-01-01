@@ -29,7 +29,7 @@ export function WallButton({
       onClick={open}
     />
   ) : (
-    <Button size="sm" title={TITLE} disabled={disabled} onClick={open}>
+    <Button data-edits="" size="sm" title={TITLE} disabled={disabled} onClick={open}>
       Wall
     </Button>
   );

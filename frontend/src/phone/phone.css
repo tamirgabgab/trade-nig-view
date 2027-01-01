@@ -19,9 +19,8 @@
   min-width: 0;
 }
 
-/* A target is 48px high. One inside a sentence is as high as its line; the chart (PH3) and a map,
-   whose tiles have heights of their own, keep theirs. */
-:root[data-phone] :is(button, summary):not(p *, main *, footer *, [style*='height'] *) {
+/* A target is 48px high; one inside a sentence is as high as its line. */
+:root[data-phone] :is(button, summary):not(p *) {
   min-height: 48px;
 }
 
@@ -32,4 +31,15 @@
 /* The portfolio's row of sections is higher here: a section gone to stops under it. */
 :root[data-phone] section h2 {
   scroll-margin-top: 76px;
+}
+
+/* The chart's legend (PH3): the bar under the finger in two lines at most, and what is drawn over
+   the price one after the other. */
+:root[data-phone] main [aria-label='Price legend'] > div {
+  white-space: normal;
+}
+
+:root[data-phone] main [aria-label='Indicators on the chart'] {
+  flex-flow: row wrap;
+  column-gap: var(--space-3);
 }

@@ -9,10 +9,12 @@ import { EventTime } from '../components/EventTime.tsx';
 import { localDate } from '../components/formatClock.ts';
 import { amountsIn, format } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
+import { openSide } from '../components/openSide.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import day from '../day/Day.module.css';
 import { Failed } from '../portfolio/Failed.tsx';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Row } from '../today/Row.tsx';
 import today from '../today/Today.module.css';
@@ -42,7 +44,8 @@ function Watching({
           key={a.id}
           title={a.kind === 'watcher' ? 'Open it in the Alerts tab' : 'Open the Alerts tab'}
           go={() => {
-            if (a.kind === 'watcher') ui().openRow({ place: 'watcher', id: a.id });
+            if (onPhone()) openSide('alerts');
+            else if (a.kind === 'watcher') ui().openRow({ place: 'watcher', id: a.id });
             else goToLink({ symbol, tab: 'alerts' });
           }}
           more={

@@ -15,6 +15,7 @@ import { FillTime } from '../components/FillTime.tsx';
 import { amountsIn, format, plural } from '../components/formatNumber.ts';
 import { Gain } from '../components/Gain.tsx';
 import { goToLink } from '../components/goToLink.ts';
+import { openSide } from '../components/openSide.ts';
 import { PageBackdrop } from '../components/PageBackdrop.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Sparkline } from '../components/Sparkline.tsx';
@@ -81,10 +82,8 @@ const page = (view: View) => () => {
   ui().setView(view);
 };
 
-/** A side panel tab lives on the chart: the chart first, then the tab. */
 const side = (tab: SidebarTab) => () => {
-  ui().setView('chart');
-  ui().openSidebar(tab);
+  openSide(tab);
 };
 
 type Problem = Today['problems'][number];

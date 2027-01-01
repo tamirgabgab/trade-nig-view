@@ -4,8 +4,7 @@ ChartLab stays on your computer. A phone you pair once opens it from anywhere, o
 devices, **to look and not to change**: no trade, no setting, no run. Until you set it up, nothing of this exists: the
 computer answers itself alone, as it always did.
 
-It is an app there, with an icon and a window of its own. Today and the portfolio are made for a finger; the chart,
-Markets and the calendar open as they are on the computer.
+It is an app there, with an icon and a window of its own, and its pages are made for a finger.
 
 ## What you need
 
@@ -69,8 +68,6 @@ downloaded from a store, and an update of your computer's ChartLab is the phone'
   shown. The computer's own switch is not touched.
 - **The bell:** the same [notifications](learn:guide-chart#the-notification-centre) as on the computer; marking them read
   is done there.
-- **The chart's row:** tap the symbol to search another, and choose the interval beside it. Live prices run only while
-  the chart is on the screen, for the battery.
 
 ![The holdings on the phone](img/phone-holdings.png)
 
@@ -81,13 +78,41 @@ and the way to its page. A table wider than the screen scrolls sideways by itsel
 
 What adds, edits or deletes is not shown on the phone, and is refused if it is asked for.
 
+## The chart
+
+![The chart on the phone](img/phone-chart.png)
+
+It is the phone's own chart: your computer's layout does not change it, and it does not change your layout. It opens on
+the last symbol, interval and indicators you had there.
+
+- **Another symbol:** tap its name at the top to search, or the list at the bottom left for your **watchlists**, with
+  each symbol's price and change.
+- **Indicators:** the button beside it. EMA 20, EMA 50, SMA 200 and Bollinger Bands over the price, and RSI or MACD
+  under it, one at a time. They are [computed as on the computer](learn:guide-chart#indicators-and-market-structure).
+- **The ranges** (1D to All) scroll sideways. The interval is a list at the top.
+- **With your fingers:** one moves the chart, two zoom. **Press and hold** to read a bar: its open, high, low and close
+  are at the top, and a tap ends it.
+- **Stretched by a finger on the prices?** Tap a range, and the prices fit the screen again.
+- **Turn the phone sideways** and the chart has the whole screen; turn it back for the rest.
+- **Your drawings** are shown and cannot be moved there. Live prices run only while the chart is on the screen, for the
+  battery.
+
+## Alerts, the calendar and Markets
+
+- **Alerts** (in More): what rang, the newest first, then each alert and watcher with its state. A tap opens its chart.
+  Alerts are made, paused and deleted on the computer; Telegram still sends them to you as they ring.
+- **Calendar** (in More): what is ahead from today, day by day. **Month** has the whole month, and **Filters** chooses
+  the kinds.
+- **Markets:** the indexes, the movers, then the sectors by what each did. A sector opens its stocks, the best first,
+  and a stock opens its chart. The news, the breadth and the macro values follow.
+
 ## What a phone may read
 
 | On the phone | Only on the computer |
 |---|---|
 | Today, a day's page, the calendar | Planner, Sectors, Agents, Screener, Wall, the watch board |
 | The real portfolio, every tab | Adding, importing or changing anything in it |
-| The chart with your layout and indicators, the watchlists, the alerts | Saving a layout, an alert or a drawing |
+| A chart of its own with your drawings, the watchlists, the alerts | Layouts; changing a watchlist, an alert or a drawing |
 | Markets, a symbol's page, Status | Settings, keys, backups, the chat with Claude |
 
 It is a closed list on the computer: whatever is not on it is refused, whatever the phone's page asks for. Something

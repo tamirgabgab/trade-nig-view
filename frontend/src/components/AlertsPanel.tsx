@@ -26,8 +26,8 @@ import { alertsLog, zonesOf } from './csvTables.ts';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
 import { EventTime } from './EventTime.tsx';
+import { FiringFacts } from './FiringFacts.tsx';
 import { FollowUpsTab } from './FollowUpsTab.tsx';
-import { formatBarTime } from './formatClock.ts';
 import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
 import { openWatcherLanes } from './openLanes.ts';
@@ -38,7 +38,6 @@ import { symbolName } from './symbolName.ts';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
 import styles from './AlertsPanel.module.css';
-import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { useRowFocus } from './useRowFocus.ts';
 import { Button } from './Button.tsx';
 
@@ -71,7 +70,6 @@ const permissionNow = (): Permission =>
  * Open the board.
  */
 export function AlertsPanel() {
-  const zone = useDisplayTimeZone();
   const alerts = useAlerts();
   const symbols = useSymbols().data;
   const actions = useAlertActions();
@@ -357,20 +355,7 @@ export function AlertsPanel() {
                         <span className={styles.text}>
                           <span>{f.title}</span>
                           <span className={styles.meta}>
-                            <EventTime time={Math.round(f.time)} />
-                            {f.price !== null &&
-                              ` · ${format(f.price, 'price', {
-                                decimals:
-                                  symbols?.find((s) => s.symbol === f.symbol)?.decimals ?? 2,
-                              })}`}
-                            {f.late && f.due !== null && (
-                              <>
-                                {' · late, due '}
-                                <EventTime time={Math.round(f.due)} />
-                              </>
-                            )}
-                            {f.bar !== null && ` · bar ${formatBarTime(f.bar, zone)}`}
-                            {f.earlier > 0 && ` · and ${plural(f.earlier, 'earlier bar')}`}
+                            <FiringFacts of={f} />
                           </span>
                         </span>
                       </li>

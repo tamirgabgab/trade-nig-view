@@ -8,6 +8,7 @@ import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { DrawingManager, TOOL_LABELS } from '../drawings/manager.ts';
 import type { Drawing } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { listen, post } from '../store/windowLink.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
@@ -236,6 +237,7 @@ export function useDrawingManager(): (engine: ChartEngine | null) => void {
           ? null
           : new DrawingManager(engine, useDrawingStore, {
               blocked: () =>
+                onPhone() || // shown there, and never moved by a finger
                 selectModalOpen(useUiStore.getState()) ||
                 useUiStore.getState().equityPick ||
                 useUiStore.getState().anchorPick !== null ||

@@ -23,17 +23,15 @@ test('the rail opens the month with today marked, each event with its source', a
   const grid = calendar.getByRole('table', { name: 'Nov 2026 events' });
   const event = (name: string) => grid.getByRole('button', { name });
   await expect(
-    event('AAPL dividend $0.26, pays 13/11/2026 (Alpaca): open on the chart'),
+    event('AAPL dividend $0.26, pays 13/11/2026 Alpaca: open on the chart'),
   ).toBeVisible();
   await expect(
-    event('MSFT dividend $0.91, pays 10/12/2026 (Alpaca): open on the chart'),
+    event('MSFT dividend $0.91, pays 10/12/2026 Alpaca: open on the chart'),
   ).toBeVisible();
+  await expect(event('Market closed: Thanksgiving NYSE calendar: open on the chart')).toBeVisible();
+  await expect(event('Early close at 13:00 NYSE calendar: open on the chart')).toBeVisible();
   await expect(
-    event('Market closed: Thanksgiving (NYSE calendar): open on the chart'),
-  ).toBeVisible();
-  await expect(event('Early close at 13:00 (NYSE calendar): open on the chart')).toBeVisible();
-  await expect(
-    event('Bank of Israel rate decision, 16:00 (Bank of Israel): open on the chart'),
+    event('Bank of Israel rate decision, 16:00 Bank of Israel: open on the chart'),
   ).toBeVisible();
 
   // The filters: a kind off hides its events.
@@ -47,7 +45,7 @@ test('the rail opens the month with today marked, each event with its source', a
   await expect(calendar.getByText('Jan 2027')).toBeVisible();
   await expect(
     calendar.getByRole('button', {
-      name: 'AAPL earnings, after the close (Yahoo, unofficial, may move, estimated): open on the chart',
+      name: 'AAPL earnings, after the close Yahoo, unofficial, may move, estimated: open on the chart',
     }),
   ).toBeVisible();
 
@@ -60,7 +58,7 @@ test('the rail opens the month with today marked, each event with its source', a
   // A click opens the symbol on the chart.
   await agenda
     .getByRole('button', {
-      name: 'AAPL dividend $0.26, pays 13/11/2026 (Alpaca): open on the chart',
+      name: 'AAPL dividend $0.26, pays 13/11/2026 Alpaca: open on the chart',
     })
     .click();
   await expect(page).toHaveURL(/#\/chart$/);

@@ -240,7 +240,6 @@ async function saveOnce(keepalive: boolean): Promise<void> {
 
 /** Save the open layout now (one save at a time; a change meanwhile saves again after it). */
 export function saveNow(keepalive = false): Promise<void> {
-  if (onPhone()) return Promise.resolve(); // the computer's layouts stay as it left them (PH1)
   window.clearTimeout(timer);
   keepaliveWanted ||= keepalive;
   const shown = own || useUiStore.getState().view === 'chart';
@@ -266,10 +265,6 @@ export function saveNow(keepalive = false): Promise<void> {
 
 /** Save the open layout now and say so (Ctrl+S, the menu). */
 export function saveLayoutNow(): void {
-  if (onPhone()) {
-    useUiStore.getState().showToast('Layouts are saved on the computer');
-    return;
-  }
   if (!loaded) {
     useUiStore.getState().showToast('The layout is not loaded yet; it saves once it is');
     return;
@@ -321,6 +316,7 @@ export async function saveAs(name: string, { replace }: { replace: boolean }): P
 
 /** Load the open layout from the backend, then keep saving it; returns the stop function. */
 export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => void {
+  if (onPhone()) return () => undefined; // its chart is its own: nothing is read or saved (PH3)
   const { name } = useLayoutStore.getState();
   useLayoutStore.setState({ status: 'loading' });
   loaded = false;

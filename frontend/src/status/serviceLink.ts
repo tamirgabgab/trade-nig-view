@@ -1,4 +1,5 @@
 import type { ServiceRow } from '../api/status.ts';
+import { openSide } from '../components/openSide.ts';
 import { onPhone } from '../store/onPhone.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 
@@ -7,8 +8,7 @@ const settings = (section: string) => () => {
   ui().openSettingsSection(section);
 };
 const side = (tab: SidebarTab) => () => {
-  ui().setView('chart');
-  ui().openSidebar(tab);
+  openSide(tab);
 };
 const page = (view: View, tab?: string) => () => {
   if (tab === undefined) ui().setView(view);

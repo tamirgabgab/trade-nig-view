@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { Alert } from '../api/alerts.ts';
 import { isRecord, type Schemas } from '../api/client.ts';
 import { NARROW_QUERY, NO_SPLIT_QUERY } from '../components/useMediaQuery.ts';
+import { onPhone } from './onPhone.ts';
 import { chartStorage } from './windowRole.ts';
 
 /** How long a newly added indicator is drawn thicker. */
@@ -66,13 +67,15 @@ export type View =
   | 'wall'
   | 'day'
   | 'symbol'
-  | 'status';
+  | 'status'
+  | 'alerts';
 
 /** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9), the
  *  Watch board (NT6) and the real portfolio (XY12): Alt+Shift+1–9 go to them (UX5); then Today
  *  (UT5) and the wall of charts (WV4), of the rail and the palette only, and a day's page (WV6),
  *  which its links open: its "tab" is the day, 'YYYY-MM-DD'; last a symbol's page and the background
- *  services' status (DH8), of the top bar's dot. */
+ *  services' status (DH8), of the top bar's dot; then the alerts' page, the phone's alone (PH3: the
+ *  computer has their panel). */
 export const VIEW_ORDER: readonly View[] = [
   'chart',
   'markets',
@@ -88,6 +91,7 @@ export const VIEW_ORDER: readonly View[] = [
   'day',
   'symbol',
   'status',
+  'alerts',
 ];
 
 export const SIDEBAR_TABS = [
@@ -156,6 +160,8 @@ const RECENT_COMMANDS = 5;
 
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+/** The side panel floats over the chart; on the phone's app always, a tablet's too (PH3). */
+const isNarrow = () => matches(NARROW_QUERY) || onPhone();
 /** The docked panel splits from 1100 px wide (UT3). */
 const canSplit = () => !matches(NO_SPLIT_QUERY);
 
@@ -164,7 +170,7 @@ export function showsTab(
   s: Pick<UiState, 'watchlist' | 'sidebarTab' | 'sidebarBelow'>,
   tab: SidebarTab,
 ): boolean {
-  const narrow = matches(NARROW_QUERY);
+  const narrow = isNarrow();
   if (!(narrow ? s.watchlist.floating : s.watchlist.docked)) return false;
   return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
 }
@@ -449,7 +455,7 @@ export const useUiStore = create<UiState>()(
         });
       },
       openSidebar: (tab) => {
-        const narrow = matches(NARROW_QUERY);
+        const narrow = isNarrow();
         set(({ watchlist: w, sidebarBelow }) => {
           // Already shown under the open tab.
           if (!narrow && w.docked && canSplit() && tab === sidebarBelow) return {};

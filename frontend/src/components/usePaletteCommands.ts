@@ -475,17 +475,19 @@ export function usePaletteCommands(): Command[] {
       },
     },
     // A page beside the chart, on a second screen (FL1, ADR 0245): this window stays where it is.
-    ...VIEW_ORDER.filter((view) => !['chart', 'day', 'symbol'].includes(view)).map((view) => ({
-      id: `window-${view}`,
-      group: 'New window',
-      label: `Open ${view === 'today' ? 'Today' : VIEW_NAME[view].toLowerCase()} in a new window`,
-      keywords: 'second screen monitor',
-      run: () => {
-        const tab = ui().pageTabs[view] ?? null;
-        const page = windowAddress('page', formatRoute({ view, tab, profile: null }));
-        window.open(page, '_blank', 'popup,noopener');
-      },
-    })),
+    ...VIEW_ORDER.filter((view) => !['chart', 'day', 'symbol', 'alerts'].includes(view)).map(
+      (view) => ({
+        id: `window-${view}`,
+        group: 'New window',
+        label: `Open ${view === 'today' ? 'Today' : VIEW_NAME[view].toLowerCase()} in a new window`,
+        keywords: 'second screen monitor',
+        run: () => {
+          const tab = ui().pageTabs[view] ?? null;
+          const page = windowAddress('page', formatRoute({ view, tab, profile: null }));
+          window.open(page, '_blank', 'popup,noopener');
+        },
+      }),
+    ),
   );
   // The chart on another screen, on the symbol of this one (DH7).
   if (windowRole !== 'follow')

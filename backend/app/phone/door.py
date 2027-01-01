@@ -81,13 +81,9 @@ _GET = (
     "/indicators",
     "/analysis/gaps",
     "/drawings/{symbol}",
-    "/layouts",
-    "/layouts/{name}",
     "/templates",
     "/watchlists",
     "/watchlists/holdings",
-    "/screens/values",
-    "/data-quality/actions",
     # The portfolio
     "/ledger/accounts",
     "/ledger/advance-due",

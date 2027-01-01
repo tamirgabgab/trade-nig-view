@@ -1,16 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { clearLedger, expectAccessible, freshStart } from './fixtures.ts';
+import { clearDrawings, clearLedger, expectAccessible, freshStart } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
 /**
- * Phase PH's demo: the phone's way in (PH1), then its app (PH2). One window plays both: the
+ * Phase PH's demo: the phone's way in (PH1), its app (PH2), then its chart and markets (PH3). One window plays both: the
  * computer at the tests' address, and the phone, as narrow as one, at the door's own port and name
  * (`e2e/data/serve_e2e.py`). `scripts/demo-videos PH` records it.
  */
 
 test.afterEach(saveDemo);
+// The tests share one server: a phone left paired is a Disconnect more on Settings › Phone.
+test.afterEach(async ({ page }) => {
+  const { phones } = (await (await page.request.get('/api/phone')).json()) as {
+    phones: { id: string }[];
+  };
+  for (const { id } of phones) await page.request.delete(`/api/phone/paired/${id}`);
+});
 
 const COMPUTER = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -27,6 +34,7 @@ const PAGES = [
   ['day', 'Day'],
   ['symbol/AAPL', 'Symbol'],
   ['status', 'Status'],
+  ['alerts', 'Alerts'],
 ] as const;
 
 /** What the server answers a request of the page shown, whatever its screen offers. */
@@ -174,6 +182,18 @@ test('a phone paired once reads ChartLab and changes nothing (PH1)', async ({ pa
   await clearLedger(page);
 });
 
+/** From the code on the computer to the app on the phone. */
+async function pairPhone(page: Page, door: string) {
+  const settings = await phoneSettings(page);
+  await settings.getByRole('button', { name: 'Show a code' }).click();
+  const code = await settings.getByText(/^\d{4} \d{4}$/).innerText();
+  await page.setViewportSize(PHONE);
+  await page.goto(door);
+  await page.getByLabel('The code’s eight digits').fill(code);
+  await page.getByRole('button', { name: 'Pair this phone' }).click();
+  await expect(bar(page)).toBeVisible();
+}
+
 /** What is wider than the screen with nothing to scroll it, and every target under 48px that is
  *  not a word in a sentence. */
 const misfits = (page: Page) =>
@@ -211,14 +231,7 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
   await freshStart(page);
   await clearLedger(page);
   await seedLedger(page);
-  const settings = await phoneSettings(page);
-  await settings.getByRole('button', { name: 'Show a code' }).click();
-  const code = await settings.getByText(/^\d{4} \d{4}$/).innerText();
-  await page.setViewportSize(PHONE);
-  await page.goto(door);
-  await page.getByLabel('The code’s eight digits').fill(code);
-  await page.getByRole('button', { name: 'Pair this phone' }).click();
-  await expect(bar(page)).toBeVisible();
+  await pairPhone(page, door);
   const more = bar(page).getByRole('button', { name: 'More' });
   const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
   const shown = () => page.getByText(/^₪[\d,.]+$/).filter({ visible: true });
@@ -362,33 +375,13 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
       // The others are as on the computer, but one wider than the screen would shrink the whole app.
       await page.setViewportSize({ width: 360, height: 800 });
       const others = ['decisions', 'allocation', 'risk', 'stress', 'goals'];
-      const views = ['chart', 'markets', 'calendar', 'status', 'symbol/AAPL', 'day'];
+      const views = ['status', 'symbol/AAPL', 'day'];
       for (const at of [...others.map((tab) => `portfolio/${tab}`), ...views]) {
         await visit(page, `${door}/#/${at}`);
         await page.waitForLoadState('networkidle');
         const wide = (await misfits(page)).filter((m) => !m.startsWith('small'));
         expect(wide, at).toEqual([]);
       }
-      // A rule for a finger's sizes must not break what has sizes of its own.
-      await visit(page, `${door}/#/markets`);
-      const tiles = page.getByRole('group', { name: /^The sectors' members/ }).getByRole('button');
-      await expect(tiles.first()).toBeVisible();
-      const grown = await tiles.evaluateAll(
-        (all) =>
-          all.filter((t) => {
-            const own = parseFloat((t as HTMLElement).style.height);
-            return own > 0 && t.getBoundingClientRect().height > own + 1;
-          }).length,
-      );
-      expect(grown).toBe(0);
-      await visit(page, `${door}/#/calendar`);
-      const month = page.getByRole('table', { name: /events$/ });
-      await expect(month).toBeVisible();
-      expect(await month.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(1);
-      await visit(page, `${door}/#/chart`);
-      await page.getByRole('button', { name: 'Go to date' }).click();
-      await expect(page.getByRole('dialog', { name: 'Go to date' })).toBeInViewport({ ratio: 1 });
-      await page.keyboard.press('Escape');
       // A link inside Income goes to its section, as on the computer.
       await visit(page, `${door}/#/portfolio/income-tax`);
       await page.getByRole('button', { name: 'See the year-end list' }).click();
@@ -402,6 +395,234 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
   await clearLedger(page);
 });
 
+const DRAWN = {
+  id: 'phone-demo',
+  type: 'rectangle',
+  points: [
+    { time: 1_780_000_000, price: 19 },
+    { time: 1_794_000_000, price: 25 },
+  ],
+  style: { line_color: '#2962FF', line_width: 2, line_style: 'solid' },
+  props: {},
+  locked: false,
+  hidden: false,
+  z: 0,
+};
+const RANG = {
+  seq: 2,
+  alert_id: 'a1',
+  symbol: 'NVDA',
+  title: 'NVDA crossing down 800',
+  time: 1_795_532_400,
+  price: 799.5,
+  bar: null,
+  earlier: 0,
+  due: null,
+  late: false,
+  kind: 'price',
+};
+
+test('the phone’s chart, alerts, calendar and markets for a finger (PH3)', async ({
+  page,
+  baseURL,
+}) => {
+  const door = doorOf(baseURL);
+  await freshStart(page);
+  await clearDrawings(page);
+  const saved = (await (await page.request.get('/api/drawings/AAPL')).json()) as {
+    revision: number;
+  };
+  const drew = await page.request.put('/api/drawings/AAPL', {
+    data: { revision: saved.revision, drawings: [DRAWN] },
+  });
+  expect(drew.ok()).toBe(true);
+  await pairPhone(page, door);
+  const legend = page.getByLabel('Price legend');
+  const at = page.getByRole('button', { name: /^Symbol search/ });
+  const layout = async () => (await page.request.get('/api/layouts')).text();
+  const before = await layout();
+  // Fingers, as Android sends them.
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+    chrome.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+    });
+
+  await demoStep(
+    page,
+    '2521',
+    'The phone has a chart of its own: the bars on all its width, one line of legend, six indicators',
+    async () => {
+      await bar(page).getByRole('button', { name: 'Chart' }).click();
+      await expect(legend).toContainText('AAPL · 1D');
+      await expect(legend).not.toContainText('Apple Inc.');
+      const canvas = await page.getByTestId('chart-canvas').boundingBox();
+      expect(canvas?.width).toBe(PHONE.width);
+      await page.getByRole('button', { name: 'Indicators' }).click();
+      const box = (name: RegExp) => page.getByRole('checkbox', { name });
+      for (const name of [/^EMA 20/, /^RSI/]) await box(name).check();
+      await box(/^MACD/).check();
+      await expect(box(/^RSI/)).not.toBeChecked(); // one under the price at a time
+      await page.getByRole('button', { name: 'Close' }).click();
+      await expect(legend).toContainText(/EMA 20\s*[\d.]+/);
+      await expect(page.getByRole('list', { name: /^MACD.* pane$/ })).toBeVisible();
+      await page.reload();
+      await expect(legend).toContainText('EMA 20'); // the phone keeps them
+      expect(await layout()).toBe(before); // and the computer does not hear of it
+    },
+  );
+
+  await demoStep(
+    page,
+    '2522',
+    'A watchlist opens over the chart, and a tap on a symbol charts it',
+    async () => {
+      await page.getByRole('button', { name: 'Watchlists' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Watchlist' });
+      await expect(sheet.getByRole('button', { name: /^NVDA.*%/ })).toBeVisible();
+      await sheet.getByRole('button', { name: /^NVDA/ }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(at).toHaveText('NVDA');
+      await expect(legend).toContainText('NVDA · 1D');
+      await page.getByRole('button', { name: 'Watchlists' }).click();
+      await page.goBack(); // Back closes the list, the chart stays
+      await expect(sheet).toHaveCount(0);
+      await expect(at).toHaveText('NVDA');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2523',
+    'A long press reads a bar, a finger moves the chart, and a drawing is not moved by it',
+    async () => {
+      await page.getByRole('button', { name: 'Watchlists' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: /^AAPL/ }).click();
+      await expect(legend).toContainText('AAPL · 1D');
+      await page.waitForLoadState('networkidle');
+      await touch('touchStart', [180, 320]);
+      await expect(legend).toContainText(/O\s*[\d.]+\s*H\s*[\d.]+\s*L/);
+      await touch('touchEnd');
+      await expect(page.getByRole('menu')).toHaveCount(0); // the computer's right-click menu
+      await touch('touchStart', [180, 400]); // a tap ends it
+      await touch('touchEnd');
+      await expect(legend).not.toContainText(/O\s*[\d.]+\s*H/);
+      const latest = page.getByRole('button', { name: 'Scroll to the latest bar' });
+      await expect(latest).toHaveCount(0);
+      await touch('touchStart', [60, 320]);
+      for (let x = 80; x <= 320; x += 20) await touch('touchMove', [x, 320]);
+      await touch('touchEnd');
+      await expect(latest).toBeVisible();
+      await page.waitForTimeout(1000); // a moved drawing would be saved by now
+      const { drawings } = (await (await page.request.get('/api/drawings/AAPL')).json()) as {
+        drawings: { points: unknown }[];
+      };
+      expect(drawings.map((d) => d.points)).toEqual([DRAWN.points]);
+      await latest.click();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2524',
+    'Turned sideways, the chart has the whole screen; turned back, the rows are there again',
+    async () => {
+      await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+      await expect(bar(page)).toBeHidden();
+      const wide = await page.getByTestId('chart-canvas').boundingBox();
+      expect(wide?.width).toBe(PHONE.height);
+      expect(wide?.height).toBeGreaterThan(PHONE.width - 10);
+      await expect(legend).toContainText('AAPL · 1D');
+      await page.setViewportSize(PHONE);
+      await expect(bar(page)).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '2525',
+    'Alerts: what rang, the newest first, then the state of each; a tap opens its chart',
+    async () => {
+      await page.route('**/api/alerts', (route) =>
+        route.fulfill({ json: { alerts: [], seq: 2, polled: [], log: [RANG] } }),
+      );
+      await bar(page).getByRole('button', { name: 'More' }).click();
+      await page.getByRole('button', { name: 'Alerts', exact: true }).click();
+      await expect(page).toHaveURL(/#\/alerts/);
+      const rang = page.getByRole('region', { name: 'What rang' });
+      await expect(rang).toContainText('NVDA crossing down 800');
+      await expect(page.getByRole('region', { name: 'Your alerts' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^(Create|Delete|Pause)/ })).toHaveCount(0);
+      await rang.getByRole('button', { name: /NVDA/ }).click();
+      await expect(at).toHaveText('NVDA');
+      await page.unroute('**/api/alerts');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2526',
+    'The calendar opens on what is ahead, day by day; Month is a tap away',
+    async () => {
+      await bar(page).getByRole('button', { name: 'More' }).click();
+      await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+      const agenda = page.getByRole('list', { name: /agenda$/ });
+      await expect(agenda).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: 'Dividends' })).toBeHidden();
+      await page.getByText('Filters', { exact: true }).click();
+      await expect(page.getByRole('checkbox', { name: 'Dividends' })).toBeVisible();
+      await page.getByRole('radio', { name: 'Month' }).click();
+      const month = page.getByRole('table', { name: /events$/ });
+      expect(await month.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(1);
+    },
+  );
+
+  await demoStep(
+    page,
+    '2527',
+    'Markets: the movers, then the sectors as a list; a sector opens its stocks, a stock its chart',
+    async () => {
+      await bar(page).getByRole('button', { name: 'Markets' }).click();
+      const markets = page.getByRole('region', { name: 'Markets', exact: true });
+      await expect(markets.getByRole('heading', { level: 2 })).toHaveText([
+        'Movers',
+        'Sectors',
+        'News',
+        'Breadth',
+        /Israel|Macro/,
+        /Israel|Macro/,
+      ]);
+      const tech = markets.locator('details').filter({ hasText: 'Information Technology' });
+      await tech.locator('summary').click();
+      await tech.getByRole('button', { name: /^MSFT/ }).click();
+      await expect(at).toHaveText('MSFT');
+    },
+  );
+
+  await demoStep(
+    page,
+    '2528',
+    'These four fit 360, 390 and 412 too: nothing wider than the screen, every button for a finger',
+    async () => {
+      for (const view of ['chart', 'alerts', 'calendar', 'markets']) {
+        await visit(page, `${door}/#/${view}`);
+        await page.waitForLoadState('networkidle');
+        for (const width of [360, 390, 412]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.waitForTimeout(200);
+          expect(await misfits(page), `${view} at ${String(width)}`).toEqual([]);
+        }
+        await expectAccessible(page, `${view} on the phone`);
+      }
+    },
+  );
+  await page.setViewportSize(COMPUTER);
+  await page.goto('/#/today');
+  await clearDrawings(page);
+});
+
 /** The four tabs made for the phone. */
 const TABS = ['holdings', 'performance', 'net-worth', 'income-tax'];
 
@@ -412,5 +633,4 @@ const NOT_MISSED = [
   'GET /api/backfill',
   'GET /api/backups',
   'GET /api/ledger/imports',
-  'GET /api/layouts/Unnamed', // none was saved yet
 ];

@@ -16,6 +16,7 @@ export function PickBox({
 }) {
   return (
     <input
+      data-edits=""
       type="checkbox"
       className={styles.box}
       aria-label={`Select ${name}`}

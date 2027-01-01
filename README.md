@@ -389,7 +389,8 @@ user's machine.
 - **On the phone** (Phase PH, ADR 0320): a phone you pair once, with a code from Settings › Phone, opens ChartLab from anywhere over a private network of your
   own devices (Tailscale), to look and not to change: a port of its own, a closed list of what may be read, Disconnect at once. Off until
   `.\scripts\phone-setup.ps1` runs. Installed from Chrome it is an app with an icon (PH2, ADR 0321): a bar under the thumb, Today and the portfolio made for a
-  finger, each holding in two lines, and the amounts hidden every time it is opened.
+  finger, each holding in two lines, and the amounts hidden every time it is opened. Its chart is its own (PH3, ADR 0322): six indicators by a tap, a long press
+  to read a bar, the whole screen when held sideways; beside it what rang, the agenda and the sectors as a list.
 - **What works in the background** (DH8, ADR 0298): a Status page with each service's state, when it last worked and what to do when it does not; the dot in the top bar opens it and
   counts the faults.
 - **A month of the portfolio on paper** (DH8): its value, what made it, the holdings and the transactions, the net worth and the goals, printed or saved as a PDF on up to three pages.

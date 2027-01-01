@@ -20,6 +20,7 @@ import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useNow } from '../components/useNow.ts';
 import { useRowFocus } from '../components/useRowFocus.ts';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { ICS_MONTHS } from '../components/dateSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -75,13 +76,12 @@ function EventButton({ event }: { event: CalendarEvent }) {
       className={styles.event}
       data-kind={event.kind}
       title={`${text} · ${source} · Open on the chart`}
-      aria-label={`${text} (${source}): open on the chart`}
+      aria-label={`${text} ${source}: open on the chart`}
       onClick={() => {
         openOnChart(event.symbol, event.date);
       }}
     >
-      <span className={styles.text}>{text}</span>
-      <span className={styles.source}>{source}</span>
+      <span className={styles.text}>{text}</span> <span className={styles.source}>{source}</span>
     </button>
   );
 }
@@ -93,14 +93,20 @@ function EventButton({ event }: { event: CalendarEvent }) {
  * at its day; a click on a day up to today opens its page (WV6). Information, not advice.
  */
 export function CalendarPage({ className }: { className: string | undefined }) {
+  const phone = onPhone(); // opens on the agenda, its filters folded (PH3)
   const zone = useDisplayTimeZone();
   const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
   const [month, setMonth] = useState(today.slice(0, 7));
   const dates = useSettingsStore((s) => s.dates);
   const setSettings = useSettingsStore((s) => s.set);
-  const [mode, setMode] = useState<Mode>('month');
+  const [mode, setMode] = useState<Mode>(phone ? 'agenda' : 'month');
   // An event marker's click on the chart (LP2): its month.
-  useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), { onTake: setMonth });
+  useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), {
+    onTake: (of) => {
+      setMonth(of);
+      setMode('month'); // the phone's agenda may start after that event
+    },
+  });
   const [kinds, setKinds] = useState<ReadonlySet<EventKind>>(new Set(EVENT_KINDS));
   const [list, setList] = useState(ALL);
   const watchlists = useWatchlists().data ?? [];
@@ -122,7 +128,11 @@ export function CalendarPage({ className }: { className: string | undefined }) {
     for (const e of events) out.set(e.date, [...(out.get(e.date) ?? []), e]);
     return out;
   }, [events]);
-  const inMonth = events.filter((e) => e.date.startsWith(month));
+  // The phone's agenda of this month starts today (PH3); Month has the days before.
+  const from = phone && mode === 'agenda' ? today : '';
+  const inMonth = events.filter(
+    (e) => e.date.startsWith(month) && (e.date >= from || !today.startsWith(month)),
+  );
   const pending = query.data?.pending ?? [];
   const unknown = unknownDays(query.data?.known ?? {}, `${month}-01`, monthEnd(month), kinds);
 
@@ -161,6 +171,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         This month
       </button>
       <select
+        data-edits=""
         className={styles.today}
         aria-label="Export ahead"
         value={dates.icsMonths}
@@ -184,6 +195,7 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         </button>
       ) : (
         <a
+          data-edits=""
           className={styles.today}
           download="chartlab-calendar.ics"
           title="The events the filters show, from today to the months ahead chosen beside, for Google Calendar or Outlook"
@@ -209,43 +221,54 @@ export function CalendarPage({ className }: { className: string | undefined }) {
     </>
   );
 
+  const filters = (
+    <div className={styles.filters} role="group" aria-label="Calendar filters">
+      <label className={styles.field}>
+        Watchlist
+        <select
+          value={list}
+          onChange={(e) => {
+            setList(e.target.value);
+          }}
+        >
+          <option value={ALL}>Every watchlist</option>
+          {watchlists.map((w) => (
+            <option key={w.name} value={w.name}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {EVENT_KINDS.map((kind) => (
+        <label key={kind} className={styles.check} data-kind={kind}>
+          <input
+            type="checkbox"
+            checked={kinds.has(kind)}
+            onChange={(e) => {
+              const next = new Set(kinds);
+              if (e.target.checked) next.add(kind);
+              else next.delete(kind);
+              setKinds(next);
+            }}
+          />
+          {KIND_NAMES[kind]}
+        </label>
+      ))}
+    </div>
+  );
+
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Calendar">
       <PageHeader title="Calendar" actions={actions} guide="guide-chart#the-calendar" />
       <div className={styles.page}>
-        <div className={styles.filters} role="group" aria-label="Calendar filters">
-          <label className={styles.field}>
-            Watchlist
-            <select
-              value={list}
-              onChange={(e) => {
-                setList(e.target.value);
-              }}
-            >
-              <option value={ALL}>Every watchlist</option>
-              {watchlists.map((w) => (
-                <option key={w.name} value={w.name}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {EVENT_KINDS.map((kind) => (
-            <label key={kind} className={styles.check} data-kind={kind}>
-              <input
-                type="checkbox"
-                checked={kinds.has(kind)}
-                onChange={(e) => {
-                  const next = new Set(kinds);
-                  if (e.target.checked) next.add(kind);
-                  else next.delete(kind);
-                  setKinds(next);
-                }}
-              />
-              {KIND_NAMES[kind]}
-            </label>
-          ))}
-        </div>
+        {phone ? (
+          <details>
+            <summary>Filters</summary>
+            {filters}
+          </details>
+        ) : (
+          filters
+        )}
         {query.isError && (
           <p className={planner.error} role="alert">
             {errorText(query.error)}
@@ -298,7 +321,9 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         ) : (
           <ol className={styles.agenda} aria-label={`${monthName(month)} agenda`}>
             {inMonth.length === 0 && query.data !== undefined && (
-              <li className={planner.note}>No events this month with these filters.</li>
+              <li className={planner.note}>
+                No {from === '' ? '' : 'more '}events this month with these filters.
+              </li>
             )}
             {[...new Set(inMonth.map((e) => e.date))].map((day) => (
               <li
