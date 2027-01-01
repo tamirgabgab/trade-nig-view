@@ -26151,7 +26151,7 @@ export interface components {
         };
         /**
          * LedgerTurnedSale
-         * @description A sale of the year that settled only in the next one.
+         * @description A sale of the year that settled only in the next one, or may have.
          */
         LedgerTurnedSale: {
             /** Account */
@@ -26165,9 +26165,9 @@ export interface components {
             day: string;
             /**
              * Settles
-             * Format: date
+             * @description null: a mutual fund's, by its own terms
              */
-            settles: string;
+            settles: string | null;
         };
         /** LedgerUnfilled */
         LedgerUnfilled: {

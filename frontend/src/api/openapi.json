@@ -60456,9 +60456,17 @@
             "title": "Day"
           },
           "settles": {
-            "type": "string",
-            "format": "date",
-            "title": "Settles"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settles",
+            "description": "null: a mutual fund's, by its own terms"
           }
         },
         "type": "object",
@@ -60469,7 +60477,7 @@
           "settles"
         ],
         "title": "LedgerTurnedSale",
-        "description": "A sale of the year that settled only in the next one."
+        "description": "A sale of the year that settled only in the next one, or may have."
       },
       "LedgerUnfilled": {
         "properties": {

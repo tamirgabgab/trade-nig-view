@@ -12,12 +12,16 @@ there are two last days, and the bank's answer (Settings > Tax) picks one:
 :func:`app.data.trading_calendar.year_end_sessions`). For the rest of Europe they are the weekdays:
 its holidays are not checked. Tel Aviv's clearing house is said to work on Sundays too; counting its
 sessions alone never gives a later day than that. A coin trades every day and its sale is done at
-once. An Israeli mutual fund, or any security in shekels whose exchange is not known, is redeemed by
-the fund's own terms: the bank is to be asked, and where one day is needed Tel Aviv's is taken.
+once. An Israeli mutual fund, a security in shekels that is known by its number and not by a ticker,
+is redeemed by its own terms: the bank is to be asked, and where one day is needed Tel Aviv's is
+taken. A ticker of no known exchange is New York's, in shekels too, as the ledger's closed-day
+warning has it.
 
-**The days it takes.** New York: three before 2017-09-05, two before 2024-05-28, one since (the
-SEC's releases on each). London, the EU and Switzerland: two before 2027-10-11, one since (the
-FCA's "About T+1 settlement", read 2026-12-30). Tel Aviv: one.
+**The days it takes.** New York: five before 1995-06-07, three before 2017-09-05, two before
+2024-05-28, one since (the SEC's releases on each). London, the EU and Switzerland: three before
+2014-10-06, two before 2027-10-11, one since (the LCH's notice of the first, the FCA's "About T+1
+settlement" of the second, read 2026-12-30); Germany had two before 2014 already, so a sale there
+of those years may be named as late when it was not. Tel Aviv: one.
 """
 
 from __future__ import annotations
@@ -37,8 +41,13 @@ BankYear = Literal["unknown", "trade", "settlement"]
 
 #: The days a sale takes to settle, from each trade day on, newest first.
 _CYCLES: dict[Venue, tuple[tuple[date, int], ...]] = {
-    "new_york": ((date(2024, 5, 28), 1), (date(2017, 9, 5), 2), (date.min, 3)),
-    "london": ((date(2027, 10, 11), 1), (date.min, 2)),
+    "new_york": (
+        (date(2024, 5, 28), 1),
+        (date(2017, 9, 5), 2),
+        (date(1995, 6, 7), 3),
+        (date.min, 5),
+    ),
+    "london": ((date(2027, 10, 11), 1), (date(2014, 10, 6), 2), (date.min, 3)),
     "tel_aviv": ((date.min, 1),),
     "crypto": ((date.min, 0),),
 }
@@ -68,7 +77,8 @@ def venue_of(symbol: str, info: SymbolInfo | None, currency: Currency) -> Venue:
         return "london"
     if suffix in _EUROPE:
         return "europe"
-    return "fund" if currency == "ILS" and not exchange else "new_york"
+    numbered = info is None or symbol.isdigit()
+    return "fund" if currency == "ILS" and not exchange and numbered else "new_york"
 
 
 def settle_days(venue: Venue, day: date) -> int:

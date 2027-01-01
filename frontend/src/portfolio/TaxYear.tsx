@@ -11,6 +11,7 @@ import { Explained } from '../explain/Explained.tsx';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { LATE } from './bankList.ts';
 import { Failed } from './Failed.tsx';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
@@ -148,32 +149,46 @@ function Made({ page }: { page: LedgerYearPage }) {
   return (
     <div>
       <h3 className={styles.heading}>What was realized</h3>
-      <table className={planner.table} aria-label="What was realized">
-        <tbody>
-          {rows.map(([name, value, fact]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
+      <div className={styles.preview}>
+        <table className={planner.table} aria-label="What was realized">
+          <tbody>
+            {rows.map(([name, value, fact]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td className={styles.num}>
+                  <Explained of={some(value) ? fact : undefined} value={Math.abs(value)}>
+                    {ils(value)}
+                  </Explained>
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">The year&apos;s tax</th>
               <td className={styles.num}>
-                <Explained of={some(value) ? fact : undefined} value={Math.abs(value)}>
-                  {ils(value)}
+                <Explained of={dueOf(page)} value={page.due}>
+                  <strong>{ils(page.due)}</strong>
                 </Explained>
               </td>
             </tr>
-          ))}
-          <tr>
-            <th scope="row">The year&apos;s tax</th>
-            <td className={styles.num}>
-              <Explained of={dueOf(page)} value={page.due}>
-                <strong>{ils(page.due)}</strong>
-              </Explained>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       <p className={styles.note}>
         With the dividends&apos; part that is still owed or comes back, and the surtax when it is
         counted. <GoTo section="Tax by year">See every step by year</GoTo>
       </p>
+      {of.unknown > 0 && (
+        <p className={styles.warning}>
+          {plural(of.unknown, 'sale')} with no shekel cost or rate left out: the year&apos;s tax is
+          not whole.
+        </p>
+      )}
+      {some(of.more_without) && (
+        <p className={styles.warning}>
+          {ils(of.more_without)} more tax if the loss at risk is refused: {ils(of.at_risk)}, bought
+          again near its sale.
+        </p>
+      )}
     </div>
   );
 }
@@ -185,66 +200,72 @@ function Takes({ page }: { page: LedgerYearPage }) {
   return (
     <div>
       <h3 className={styles.heading}>Who takes it</h3>
-      <table className={planner.table} aria-label="Who takes the year's tax">
-        <thead>
-          <tr>
-            <th scope="col">Account</th>
-            <th scope="col" className={styles.num}>
-              Its tax
-            </th>
-            <th scope="col" className={styles.num}>
-              In your ledger
-            </th>
-            <th scope="col" className={styles.num}>
-              Left for you
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {banks.map((b) => (
-            <tr key={b.account_id}>
-              <th scope="row">{b.name}: withheld by the bank, about</th>
-              <td className={styles.num}>
-                <Explained of={bankOf(page, b.account_id)} value={b.tax}>
-                  {ils(b.tax)}
-                </Explained>
-              </td>
-              <td className={styles.num}>{ils(b.recorded)}</td>
-              <td className={styles.num}>—</td>
-            </tr>
-          ))}
-          <tr>
-            <th scope="row">
-              {own.accounts.length === 0
-                ? 'Accounts with no tax withheld'
-                : `${own.accounts.join(', ')}: no tax withheld`}
-            </th>
-            <td className={styles.num}>
-              <Explained of={ownOf(page)} value={own.tax}>
-                {ils(own.tax)}
-              </Explained>
-            </td>
-            <td className={styles.num}>{ils(own.recorded + own.advances)}</td>
-            <td className={styles.num}>
-              <Explained of={leftFact(page)} value={own.left}>
-                <strong>{ils(own.left)}</strong>
-              </Explained>
-            </td>
-          </tr>
-          {some(between) && (
+      <div className={styles.preview}>
+        <table className={planner.table} aria-label="Who takes the year's tax">
+          <thead>
             <tr>
-              <th scope="row">Between the accounts</th>
+              <th scope="col">Account</th>
+              <th scope="col" className={styles.num}>
+                Its tax
+              </th>
+              <th scope="col" className={styles.num}>
+                In your ledger
+              </th>
+              <th scope="col" className={styles.num}>
+                Left for you
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {banks.map((b) => (
+              <tr key={b.account_id}>
+                <th scope="row">
+                  <span className={planner.wraps}>{b.name}: withheld by the bank, about</span>
+                </th>
+                <td className={styles.num}>
+                  <Explained of={bankOf(page, b.account_id)} value={b.tax}>
+                    {ils(b.tax)}
+                  </Explained>
+                </td>
+                <td className={styles.num}>{ils(b.recorded)}</td>
+                <td className={styles.num}>—</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">
+                <span className={planner.wraps}>
+                  {own.accounts.length === 0
+                    ? 'Accounts with no tax withheld'
+                    : `${own.accounts.join(', ')}: no tax withheld`}
+                </span>
+              </th>
               <td className={styles.num}>
-                <Explained of={betweenFact(page)} value={between}>
-                  {ils(between)}
+                <Explained of={ownOf(page)} value={own.tax}>
+                  {ils(own.tax)}
                 </Explained>
               </td>
-              <td className={styles.num}>—</td>
-              <td className={styles.num}>—</td>
+              <td className={styles.num}>{ils(own.recorded + own.advances)}</td>
+              <td className={styles.num}>
+                <Explained of={leftFact(page)} value={own.left}>
+                  <strong>{ils(own.left)}</strong>
+                </Explained>
+              </td>
             </tr>
-          )}
-        </tbody>
-      </table>
+            {some(between) && (
+              <tr>
+                <th scope="row">Between the accounts</th>
+                <td className={styles.num}>
+                  <Explained of={betweenFact(page)} value={between}>
+                    {ils(between)}
+                  </Explained>
+                </td>
+                <td className={styles.num}>—</td>
+                <td className={styles.num}>—</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
       <p className={styles.note}>
         {banks.length > 0 &&
           'A bank closes its own account’s year: hold its line against the bank’s own figure. '}
@@ -263,6 +284,8 @@ function Lowers({ page }: { page: LedgerYearPage }) {
   const query = useYearEnd();
   const data = query.data;
   const all = data?.together;
+  const bank = useSettingsStore((s) => s.portfolio.bank_year);
+  const slow = data?.slow?.late === true ? ` of ${data.slow.symbols.join(', ')}` : '';
   return (
     <div>
       <h3 className={styles.heading}>What could still lower it</h3>
@@ -275,27 +298,37 @@ function Lowers({ page }: { page: LedgerYearPage }) {
           No holding would lower it by {ils(data.min_saving)} or more if all of it were sold today.
         </p>
       ) : (
+        <ul className={styles.list}>
+          <li>
+            {plural(all.count, 'holding')} at a loss, sold today, would take{' '}
+            <Explained of={savingFact(page, all.saving)} value={all.saving}>
+              <strong>{ils(all.saving)}</strong>
+            </Explained>{' '}
+            off this year&apos;s tax.
+            {some(all.saving - all.saving_without) &&
+              ` ${ils(all.saving_without)} if the loss at risk is refused.`}
+          </li>
+          {(data.late || slow !== '') && (
+            <li className={styles.warning}>
+              A sale{data.late ? '' : slow} today {LATE[bank]}.
+            </li>
+          )}
+          <li>
+            Doing nothing costs between {ils(0)} and {ils(all.saving)}: a loss not sold stays yours.
+            Sold in a later year with gains to set it against, it saves then; with none, it never
+            does.
+          </li>
+          {all.dividends >= 0.005 && (
+            <li>
+              Of it, {ils(all.dividends)} is tax of this year&apos;s dividends. Only a loss sold by
+              31 December returns it: one carried on is set against gains alone.
+            </li>
+          )}
+        </ul>
+      )}
+      {data !== undefined && (
         <>
-          <ul className={styles.list}>
-            <li>
-              {plural(all.count, 'holding')} at a loss, sold today, would take{' '}
-              <Explained of={savingFact(page, all.saving)} value={all.saving}>
-                <strong>{ils(all.saving)}</strong>
-              </Explained>{' '}
-              off this year&apos;s tax.
-            </li>
-            <li>
-              Doing nothing costs between {ils(0)} and {ils(all.saving)}: a loss not sold stays
-              yours. Sold in a later year with gains to set it against, it saves then; with none, it
-              never does.
-            </li>
-            {all.dividends >= 0.005 && (
-              <li>
-                Of it, {ils(all.dividends)} is tax of this year&apos;s dividends. Only a loss sold
-                by 31 December returns it: one carried on is set against gains alone.
-              </li>
-            )}
-          </ul>
+          <Warnings of={data.warnings.filter((w) => !page.warnings.includes(w))} />
           <GoTo section="Year-end list">See the year-end list</GoTo>
         </>
       )}
@@ -305,11 +338,19 @@ function Lowers({ page }: { page: LedgerYearPage }) {
 
 /** What nothing used of the year's losses, and what becomes of it: `done`, the year is over. */
 function Unused({ page, done = false }: { page: LedgerYearPage; done?: boolean }) {
-  const carries = useSettingsStore((s) => s.planner.losses.carry);
+  const { set_off, carry: carries } = useSettingsStore((s) => s.planner.losses);
   const { unused_own: own, unused_carried: carried } = page;
   const year = String(page.year);
   if (!some(own) && !some(carried)) {
     return <li>No loss {done ? 'was left unused' : 'is waiting to be used'}.</li>;
+  }
+  if (!set_off) {
+    return (
+      <li>
+        <strong>{ils(own)}</strong> of losses are not counted: Settings › Tax sets no loss against
+        gains.
+      </li>
+    );
   }
   return (
     <>
@@ -349,7 +390,8 @@ function Unused({ page, done = false }: { page: LedgerYearPage; done?: boolean }
 /** What the year still has room for, and what 31 December ends. */
 function Ends({ page }: { page: LedgerYearPage }) {
   const { free_gain: free, free_gain_abroad: abroad, surtax_room: room } = page;
-  const waiting = some(page.unused_own) || some(page.unused_carried);
+  const set_off = useSettingsStore((s) => s.planner.losses.set_off);
+  const waiting = set_off && (some(page.unused_own) || some(page.unused_carried));
   return (
     <div>
       <h3 className={styles.heading}>Until 31 December</h3>
@@ -408,6 +450,7 @@ const BY_BANK: Record<LedgerYearPage['bank_year'], string> = {
 function LastDays({ page }: { page: LedgerYearPage }) {
   const { bank_year: bank, venues } = page;
   const trade = bank === 'trade';
+  const last = (day: string) => `${formatDay(day)}${day < page.as_of ? ', past' : ''}`;
   return (
     <>
       <h3 className={styles.heading}>The last day to sell in {page.year}</h3>
@@ -430,9 +473,9 @@ function LastDays({ page }: { page: LedgerYearPage }) {
                   <td colSpan={bank === 'unknown' ? 3 : 2}>Ask your bank</td>
                 ) : (
                   <>
-                    <td>{formatDay(trade ? days.trade : days.safe)}</td>
+                    <td>{last(trade ? days.trade : days.safe)}</td>
                     <td>{formatDay(trade ? days.trade_settles : days.safe_settles)}</td>
-                    {bank === 'unknown' && <td>{formatDay(days.trade)}</td>}
+                    {bank === 'unknown' && <td>{last(days.trade)}</td>}
                   </>
                 )}
                 <td>{symbols.join(', ') || '—'}</td>
@@ -458,21 +501,35 @@ function LastDays({ page }: { page: LedgerYearPage }) {
   );
 }
 
-/** Sales of the year that settled only in the next one. */
+/** Sales of the year that settled only in the next one; a mutual fund's of December may have. */
 function Turned({ page }: { page: LedgerYearPage }) {
-  if (page.turned.length === 0) return null;
+  const { year, turned } = page;
   return (
     <>
-      <p className={styles.warning}>
-        Sold in {page.year} and settled in {page.year + 1}:{' '}
+      <Sales of={turned.filter((t) => t.settles !== null)}>
+        Sold in {year} and settled in {year + 1}:{' '}
         {page.bank_year === 'settlement'
-          ? `your bank reports these in ${String(page.year + 1)}, and ChartLab counts them here.`
+          ? `your bank reports these in ${String(year + 1)}, and ChartLab counts them here.`
           : 'ask your bank which year it reports these in. ChartLab counts them here.'}
-      </p>
+      </Sales>
+      <Sales of={turned.filter((t) => t.settles === null)}>
+        A mutual fund settles by its own terms: ask your bank which year it reports these sales of
+        December {year} in. ChartLab counts them here.
+      </Sales>
+    </>
+  );
+}
+
+function Sales({ of, children }: { of: LedgerYearPage['turned']; children: ReactNode }) {
+  if (of.length === 0) return null;
+  return (
+    <>
+      <p className={styles.warning}>{children}</p>
       <ul className={styles.list}>
-        {page.turned.map((t) => (
+        {of.map((t) => (
           <li key={`${t.day} ${t.symbol} ${t.account}`}>
-            {t.symbol} in {t.account}, sold on {formatDay(t.day)}, settled on {formatDay(t.settles)}
+            {t.symbol} in {t.account}, sold on {formatDay(t.day)}
+            {t.settles !== null && `, settled on ${formatDay(t.settles)}`}
           </li>
         ))}
       </ul>

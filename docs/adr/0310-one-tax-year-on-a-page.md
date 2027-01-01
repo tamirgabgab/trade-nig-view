@@ -11,10 +11,12 @@ for one page of it, at any moment of the year, with the last day to sell by the 
 
 ## Decisions
 ### 1. The last day is by each exchange's own holidays (TX1)
-- `app/ledger/tax_dates.py` has the settlement of each place: New York one business day since 28 May 2024 (two from 5 September 2017, and
-  three before: the SEC's dates), Tel Aviv one, London and the rest of Europe two until 11 October 2027 and one from that day, crypto the same day.
+- `app/ledger/tax_dates.py` has the settlement of each place: New York one business day since 28 May 2024 (two from 5 September 2017, three
+  from 7 June 1995 and five before: the SEC's dates), Tel Aviv one, London and the rest of Europe two until 11 October 2027 and one from that day
+  (three before 6 October 2014, though Germany had two already), crypto the same day.
 - The sessions of New York, Tel Aviv and London come from the calendars the app has. The rest of Europe stays by weekdays alone, and
-  the page says so. A fund in shekels with no exchange the app knows is **ask your bank**: a mutual fund has its own hour and day.
+  the page says so. A security in shekels known by its number, with no exchange the app knows, is **ask your bank**: a mutual
+  fund has its own hour and day. A ticker of no known exchange is New York's, in shekels too (the ledger's closed-day warning has the same rule).
 - **Not verified at its source:** that a Tel Aviv sale of Thursday settles on Friday, with the trading week of Monday to Friday. Only a
   search summary of Clearstream's notice said so; its page could not be opened from here.
 - **Measured against the rule before it** (weekdays alone, one day in New York in every year): from 2024 to 2033 no last day moved in the
@@ -25,7 +27,7 @@ for one page of it, at any moment of the year, with the last day to sell by the 
 - No official text was found on whether the trade or the settlement puts a sale in its year. So Settings › Tax has **Your bank counts a
   sale by**: not known (at first), the trade, or the settlement.
 - It changes the last day shown and its warnings: on the page, in the year-end list, in Simulate sale and, by name, for the sales
-  that settled only in the next year. The ledger goes on counting a sale in the year of its trade.
+  that settled only in the next year, and for a mutual fund's sales of December, with no day. The ledger goes on counting a sale in the year of its trade.
 
 ### 3. Who takes the year's tax
 With $Y$ the year's tax, $B_a$ the tax of an account with tax withheld closed by itself, $O$ that of the accounts with none together,

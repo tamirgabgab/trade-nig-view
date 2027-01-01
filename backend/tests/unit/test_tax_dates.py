@@ -44,6 +44,10 @@ VENUES: tuple[Venue, ...] = get_args(Venue)
         # New York took two days until May 2024, and three until September 2017.
         ("new_york", 2023, 27, 29, "2024-01-03"),
         ("new_york", 2016, 27, 30, "2017-01-05"),
+        # And five until June 1995; London three until October 2014.
+        ("new_york", 1994, 22, 30, "1995-01-09"),
+        ("london", 2013, 24, 31, "2014-01-06"),
+        ("london", 2014, 29, 31, "2015-01-05"),
         ("europe", 2026, 29, 31, "2027-01-04"),  # by weekdays alone
         ("crypto", 2028, 31, 31, "2028-12-31"),  # a Sunday, done at once
         ("fund", 2026, 30, 31, "2027-01-01"),
@@ -73,6 +77,7 @@ def _info(**known: Any) -> SymbolInfo:
         ("AAPL", _info(exchange="NASDAQ"), "USD", "new_york"),
         ("AAPL", _info(exchange="NASDAQ"), "ILS", "new_york"),  # kept in shekels at the bank
         ("SCHD", _info(), "USD", "new_york"),  # not of the universe
+        ("SCHD", _info(), "ILS", "new_york"),  # nor of it, at an Israeli bank
         ("BRK.B", _info(), "USD", "new_york"),  # a class of shares, not an exchange
         ("TEVA.TA", _info(exchange="TASE"), "ILS", "tel_aviv"),
         ("CSPX.L", _info(), "USD", "london"),
@@ -81,6 +86,7 @@ def _info(**known: Any) -> SymbolInfo:
         ("BTC-USD", _info(type="crypto", exchange="CCC"), "USD", "crypto"),
         ("5113022", _info(), "ILS", "fund"),  # an Israeli mutual fund's number
         ("5113022", None, "ILS", "fund"),
+        ("My fund", None, "ILS", "fund"),  # no ticker at all
     ],
 )
 def test_where_a_holding_is_sold(

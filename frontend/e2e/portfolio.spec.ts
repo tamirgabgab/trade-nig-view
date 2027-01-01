@@ -339,6 +339,13 @@ test('a table wider than the page scrolls in its own frame, not the page with it
     expect(await aside(table), name).toBeGreaterThan(0);
     expect(await aside(region.getByRole('tablist').first()), tab).toBe(0);
   }
+  // The tax year's two halves side by side (TX2): a long name of an account gives way first.
+  const name = region.getByText(/: withheld by the bank, about$/).first();
+  await name.evaluate((el) => {
+    el.textContent = `A bank with a very long name ${'and a branch '.repeat(6)}: withheld`;
+  });
+  expect(await aside(region.getByRole('table', { name: 'What was realized' }))).toBe(0);
+  expect(await aside(region.getByRole('tablist').first())).toBe(0);
 });
 
 test('a list of sales longer than the screen is whole on paper (RM3)', async ({ page }) => {

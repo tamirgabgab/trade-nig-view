@@ -69,7 +69,9 @@ const LIST = {
   nothing: [],
   min_saving: 100,
   warnings: [],
-  together: { count: 2, saving: 500, dividends: 75 },
+  slow: null,
+  late: false,
+  together: { count: 2, saving: 500, saving_without: 500, dividends: 75 },
 } as unknown as LedgerYearEnd;
 
 let pages: Record<string, unknown> = {};
@@ -133,6 +135,46 @@ test('with no loss to sell, nothing is said of waiting', async () => {
   expect(screen.queryByText(/Doing nothing/)).toBeNull();
 });
 
+test('what the sums leave out or may lose is said beside them, as in the lists under them', async () => {
+  const of = { ...PAGE.of, unknown: 2, at_risk: 900, more_without: 225 };
+  pages = { '': { ...PAGE, of, warnings: ['An old price'] } };
+  list = {
+    ...LIST,
+    late: true,
+    warnings: ['An old price', 'No price, not in the list: PRIV'],
+    together: { ...LIST.together, saving_without: 120 },
+  };
+  const { unmount } = renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/^2 sales with no shekel cost/)).toHaveTextContent('not whole');
+  expect(screen.getByText(/more tax if the loss at risk/)).toHaveTextContent('₪225.00 more tax');
+  expect(await screen.findByText(/2 holdings at a loss/)).toHaveTextContent(
+    '₪120.00 if the loss at risk is refused.',
+  );
+  expect(screen.getByText(/^A sale today/)).toHaveTextContent('may settle only in January');
+  expect(screen.getByText('No price, not in the list: PRIV')).toBeVisible();
+  expect(screen.getAllByText('An old price')).toHaveLength(1);
+  unmount();
+  // Only Europe's day is past; and with nothing to sell the list is still a click away.
+  list = { ...LIST, slow: { symbols: ['CSPX.L'], safe_day: '2026-12-29', late: true } };
+  const again = renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/^A sale of CSPX\.L today/)).toBeVisible();
+  again.unmount();
+  list = { ...LIST, together: { ...LIST.together, count: 0 } };
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByRole('button', { name: 'See the year-end list' })).toBeVisible();
+});
+
+test('with losses set against nothing, they are not said to wait or to return tax', async () => {
+  const { planner } = useSettingsStore.getState();
+  useSettingsStore.setState({
+    planner: { ...planner, losses: { ...planner.losses, set_off: false } },
+  });
+  pages = { '': { ...PAGE, unused_carried: 0, free_gain: 0, free_gain_abroad: 0 } };
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/sets no loss against gains/)).toHaveTextContent('₪2,000.00');
+  expect(screen.queryByText(/go on to later gains|^A gain/)).toBeNull();
+});
+
 test('what 31 December ends, both ways; the gain with no tax and the room until the surtax', async () => {
   renderWithQuery(<TaxYear />);
   await screen.findByText('Until 31 December');
@@ -181,15 +223,26 @@ test('the last day to sell follows the bank’s answer, and a fund’s is the ba
   await userEvent.click(screen.getByRole('button', { name: 'Set your bank’s answer' }));
   expect(useUiStore.getState().settingsSection).toBe('tax');
   unmount();
-  pages = { '': { ...PAGE, bank_year: 'trade' } };
+  pages = { '': { ...PAGE, bank_year: 'trade', as_of: '2026-12-31' } };
   renderWithQuery(<TaxYear />);
   await screen.findByRole('table', { name: table });
   expect(row(table, /^New York/)).toHaveTextContent('31/12/202604/01/2027AAPL, SPY');
   expect(screen.queryByRole('columnheader', { name: 'Last day of trading' })).toBeNull();
 });
 
+test('a last day that is over says so', async () => {
+  pages = { '': { ...PAGE, as_of: '2026-12-31' } };
+  renderWithQuery(<TaxYear />);
+  const table = 'The last day to sell in the year';
+  await screen.findByRole('table', { name: table });
+  expect(row(table, /^New York/)).toHaveTextContent('30/12/2026, past31/12/202631/12/2026AAPL');
+});
+
 test('a year that is over is a summary; its late sales are named; a year that fails leaves the rest', async () => {
-  const turned = [{ account: 'Bank', symbol: 'AAPL', day: '2025-12-31', settles: '2026-01-02' }];
+  const turned = [
+    { account: 'Bank', symbol: 'AAPL', day: '2025-12-31', settles: '2026-01-02' },
+    { account: 'Bank', symbol: '5113022', day: '2025-12-15', settles: null },
+  ];
   const closed = { surtax_room: null, free_gain: null, free_gain_abroad: null, venues: [], turned };
   pages['2025'] = { ...PAGE, ...closed, year: 2025 };
   renderWithQuery(<TaxYear />);
@@ -207,6 +260,8 @@ test('a year that is over is a summary; its late sales are named; a year that fa
   );
   expect(screen.getByText(/^Sold in 2025 and settled in 2026/)).toHaveTextContent('ask your bank');
   expect(screen.getByText(/^AAPL in Bank/)).toHaveTextContent('settled on 02/01/2026');
+  expect(screen.getByText(/^A mutual fund settles by its own terms/)).toBeVisible();
+  expect(screen.getByText(/^5113022 in Bank/)).toHaveTextContent(/sold on 15\/12\/2025$/);
   delete pages['2025'];
   delete pages[''];
   act(() => {

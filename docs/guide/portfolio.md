@@ -780,7 +780,8 @@ recommends no sale and writes nothing.
 ![The tax year](img/portfolio-tax-year.png)
 
 - **What was realized:** the year's gains, losses, dividends and interest, the loss carried into it, and its tax, with the
-  dividends' part that is still owed or comes back, and the surtax when it is counted. Every amount opens [where it comes
+  dividends' part that is still owed or comes back, and the surtax when it is counted. A sale with no shekel cost or rate is left
+  out, and the page says how many. Every amount opens [where it comes
   from](#where-a-number-comes-from). **See every step by year** goes to the table of all the years.
 - **Who takes it:**
   - An account with tax withheld: about what its bank should have withheld, as if it closes its own year alone. Hold it
@@ -792,7 +793,8 @@ recommends no sale and writes nothing.
     abroad.
 - **What could still lower it:** what the holdings of [the year-end list](#the-year-end-list) would take off together if they were
   sold today. Doing nothing costs between ₪0 and all of it: a loss not sold stays yours, and a later year with gains can use it. The
-  part that is tax of this year's dividends only this year can return. **See the year-end list** goes to it.
+  part that is tax of this year's dividends only this year can return. A loss at risk, a last day that is over and a holding
+  with no price are said here as there. **See the year-end list** goes to it.
 - **Until 31 December:**
   - **The losses not used.** They go on to later gains if you file a yearly return for the year, and end on 31 December if you
     do not (section 92(b) of the Ordinance). The amount is the same: ChartLab counts them as carried on, by your rules.
@@ -800,11 +802,12 @@ recommends no sale and writes nothing.
     loss that returned tax on dividends. One from abroad can have more room than one in Israel.
   - **How much income is left until the surtax,** once a yearly income is typed in [Settings › Tax](learn:guide-settings#tax).
 - **The last day to sell:** for New York, Tel Aviv, London and crypto, by each exchange's own holidays, with the day such a sale
-  settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, ask your bank. At first
+  settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, typed by its number, ask your bank. At first
   it is the last day whose sale also settles inside the year, beside the last day of trading. **Set your bank’s answer** opens
   Settings › Tax, and then one day is shown.
-- **Sold in one year and settled in the next:** such sales are listed by name, unless your bank counts by the trade. ChartLab
-  counts them in the year of the trade whatever the answer is.
+- **Sold in one year and settled in the next:** such sales are listed by name, unless your bank counts by the trade. A mutual
+  fund's sales of December are listed too, with no day: it settles by its own terms. ChartLab counts them all in the year of the
+  trade whatever the answer is.
 
 An earlier year is a summary: nothing can lower it, and it has no last day.
 

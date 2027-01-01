@@ -98,13 +98,14 @@ def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
 
 
 def test_where_each_holding_is_sold_and_until_when(rich_client: TestClient) -> None:
-    write_ledger(rich_client)
+    ids = write_ledger(rich_client)
+    add(rich_client, ids["Bank"], "2026-02-02", "buy", symbol="5113022", units=10, amount=100)
     got = {v["venue"]: v for v in ok(rich_client, "tax-year")["venues"]}
     assert list(got) == ["new_york", "tel_aviv", "london", "crypto", "fund"]
     # The study fund pays no tax, so its TA35.TA has no last day; the Model's MSFT is not real.
     assert got["tel_aviv"]["symbols"] == ["TEVA.TA"]
-    assert got["new_york"]["symbols"] == ["AAPL", "JPM", "NVDA", "XLF"]
-    assert got["fund"] == {"venue": "fund", "symbols": ["LOST", "PRIV"], "days": None}
+    assert got["new_york"]["symbols"] == ["AAPL", "JPM", "LOST", "NVDA", "PRIV", "XLF"]
+    assert got["fund"] == {"venue": "fund", "symbols": ["5113022"], "days": None}
     assert got["london"] == {
         "venue": "london",
         "symbols": [],
@@ -140,6 +141,14 @@ def test_a_sale_of_the_last_days_that_settled_in_january(
     for x in got["turned"]:
         want = {"AAPL": "2026-01-02", "TEVA.TA": "2026-01-01"}[x["symbol"]]
         assert (x["account"], x["day"], x["settles"]) == ("Bank", "2025-12-31", want)
+    # A mutual fund's days are its own: each of its sales of December is named, with no day.
+    for day in ("2025-11-28", "2025-12-15"):
+        add(rich_client, a, day, "buy", symbol="5113022", units=10, amount=100)
+        add(rich_client, a, day, "sell", symbol="5113022", units=10, amount=100)
+    funds = [x for x in ok(rich_client, "tax-year", year=2025)["turned"] if x["settles"] is None]
+    assert [(x["symbol"], x["day"]) for x in funds] == (
+        [] if bank == "trade" else [("5113022", "2025-12-15")]
+    )
     # The sale is of the year of its trade whatever the bank counts.
     assert got["of"]["gains"] == pytest.approx(100 + 100 + 1_150)
     assert ok(rich_client, "tax-year")["turned"] == []
