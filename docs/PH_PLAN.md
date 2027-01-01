@@ -1,6 +1,6 @@
 # Phase PH — ChartLab on the phone (plan)
 
-- Status: **PH1 built** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md)); PH2 to PH4 are planned, one at a time; the questions of each are asked before it.
+- Status: **PH1 and PH2 built** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md), [ADR 0321](adr/0321-the-phones-app.md)); PH3 and PH4 are planned, one at a time; the questions of each are asked before it.
 - Asked for by the user on 2027-01-01: an app to open on the phone, comfortable to look at things with.
 - **The user's answers so far (2027-01-01):** an Android phone; from outside the home too; the computer is on only sometimes when they want to look.
 - **What it is:** the same ChartLab, running on the user's computer, opened by the phone as an installed app: an icon, a window of its own, no address bar. No app store, no server in a cloud, no copy of `app.db`
@@ -66,12 +66,12 @@ One frontend, not two: the same components and the same numbers, in a frame of t
 
 | Screen | On the phone |
 |---|---|
-| **The frame** | A bar at the bottom: Today, Portfolio, Chart, Alerts, More. No top bar. Targets of 48 px. Back works as on Android |
+| **The frame** | A bar at the bottom: Today, Portfolio, Chart, Markets, More. No top bar. Targets of 48 px. Back works as on Android |
 | **Today** | The home page: the portfolio's card with its chart, what is ahead, the goals |
 | **Portfolio** | The headline, then Holdings as two lines a holding instead of a wide table, Performance, Net worth, Income |
 | **Chart** | The bars, a symbol's search and the watchlist, the interval, the saved indicators; a finger for the crosshair, two to zoom. Drawings are shown and not edited |
 | **Alerts** | What rang, newest first; the state of each |
-| **More** | Calendar, Markets, a symbol's page, Status, Hide amounts, the app's lock |
+| **More** | Alerts, Calendar, Status, the app's lock. Hide amounts is the eye in the top row |
 | Not on the phone | Planner, Research, Strategy, Agents, Settings, Learn: they are for a desk. Each can join later if it is missed |
 
 **Hide amounts** is the phone's own, apart from the computer's: on a bus it is wanted more often.
@@ -115,6 +115,7 @@ PH1 comes first because nothing else is worth having without it, and because it 
 | PH1 | **Answered 2027-01-01** | Yes to both; the pages of the table above and no more; the setup script offers the hidden backend; a pairing and a dead code are said in the notification centre alone; the address as a QR code |
 | PH2 | Does the app open with the amounts hidden? | Yes, a tap shows them |
 | PH2 | Which five are in the bottom bar? | Today, Portfolio, Chart, Alerts, More |
+| PH2 | **Answered 2027-01-01** | Hidden at every opening; Markets in the bar, Alerts in More; four tabs made for the phone and the other five from a list; a holding's second line by a switch, the last session or since it was bought |
 | PH3 | A chart by the computer's layout, or one of its own? | Its own: the computer's indicators do not fit a narrow screen |
 | PH4 | Keep amounts on the phone for when the computer is off? | Yes, for seven days, with a switch |
 | PH4 | A fingerprint before the app opens? | Android's own lock first; one of ChartLab's only if it is missed |
