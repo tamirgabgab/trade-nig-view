@@ -20,7 +20,7 @@ raised so far (`hurst`, `hv`, `opening_range`, `stoch_rsi`), but only a saved ch
   many rows of the journal the new version does not give or gives beside them. No note in the notification centre, no message of Telegram, and no Claude tool reads it.
   The past orders and fills that the new version decides make no note either (they would have counted as decisions taken "While ChartLab was closed"); what is new since
   the last run does, and so does a kill switch, wherever it fired, since it stops the account
-  (found at an earlier close, its note says that everything was sold then, not that it will be).
+  (its note says the day of its close, which may be long past, and not "the next open").
 - **CI holds the versions.** Every indicator's numbers are recorded with its version (`tests/fixtures/indicators.json`), and the engine's with its own. Numbers that
   moved under the same version fail, and the message names the indicator and what to raise. `scripts/engine_snapshot.py --write` refuses to record them too.
 - **Seven accounts join the recorded runs** of ADR 0331: two strategies in each of the six weightings, one of them under all five limits, and a trend portfolio of a

@@ -106,7 +106,7 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
     assert _state(api).agents.get(account)[1]["frozen"]["hash"] == hashed  # no version in it
 
 
-def test_a_kill_switch_a_new_version_finds_in_the_past_is_said_as_past(
+def test_a_kill_switch_a_new_version_finds_in_the_past_is_said_with_its_day(
     api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """It stops the account, so it makes a note; its exits, of that day too, make none."""
@@ -123,7 +123,7 @@ def test_a_kill_switch_a_new_version_finds_in_the_past_is_said_as_past(
     service.step()
     [note] = api.get("/api/accounts/notes", params={"since": seq}).json()["log"]
     assert note["title"] == "Position account: kill switch"
-    assert "at an earlier close: it sold everything at the open after it" in note["body"]
+    assert f"at a close of {_at(CLOSES[2]).date()}: each holding is sold" in note["body"]
 
 
 def test_a_change_of_the_engine_is_the_accounts_too(

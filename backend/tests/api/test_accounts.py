@@ -708,7 +708,8 @@ def test_the_kill_switch_stops_an_account_for_good(
     assert (bot["waiting"], bot["left"]) == (True, None)
     notes = api.get("/api/accounts/notes").json()["log"]
     (note,) = [n for n in notes if n["title"] == "Position account: kill switch"]
-    assert "it sells everything at the next open" in note["body"]
+    day = _at(kill["known_at"]).date()
+    assert f"at a close of {day}: each holding is sold at its next open after that" in note["body"]
     # A reset: retire it, then a new account of the profile.
     assert api.post(f"/api/accounts/{account}/retire", json=WHY).json()["status"] == "retired"
     assert _open(api)["status"] == "live"
