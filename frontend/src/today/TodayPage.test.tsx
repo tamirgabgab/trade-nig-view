@@ -126,6 +126,17 @@ test('shows each block with its rows and goes where an item lives', async () => 
   expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
 });
 
+test('a holding with no bars says what is missing, not two dashes', async () => {
+  const held = { ...DAY.portfolio.holdings[0], symbol: 'DOWN', chart_symbol: 'DOWN' };
+  const holdings = [...DAY.portfolio.holdings, { ...held, change_pct: null, value_change: null }];
+  stubApi({ '/api/today': { body: { ...DAY, portfolio: { ...DAY.portfolio, holdings } } } });
+  renderWithQuery(<TodayPage className={undefined} />);
+  expect(await screen.findByRole('button', { name: /^DOWN/ })).toHaveTextContent(
+    /^DOWNNo bars for a day’s move$/,
+  );
+  expect(screen.getByRole('button', { name: /^VOO/ })).toHaveTextContent('−1.00%');
+});
+
 test('the portfolio’s last session opens its card, with nothing new too (QW5)', async () => {
   const change = (amount: number, base: number) => ({ amount, base, prices: amount, dollar: 0 });
   const held = (symbol: string, account_id: number, amount: number, weight_pct: number | null) => ({
