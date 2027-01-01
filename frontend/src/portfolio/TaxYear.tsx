@@ -183,7 +183,7 @@ function Made({ page }: { page: LedgerYearPage }) {
           not whole.
         </p>
       )}
-      {some(of.more_without) && (
+      {of.more_without >= 0.005 && (
         <p className={styles.warning}>
           {ils(of.more_without)} more tax if the losses at risk, bought again near their sale, are
           refused.

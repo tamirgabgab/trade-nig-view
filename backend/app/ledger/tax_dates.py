@@ -11,16 +11,17 @@ there are two last days, and the bank's answer (Settings > Tax) picks one:
 **Business days** are the exchange's own sessions, holidays out (New York, Tel Aviv, London, by
 :func:`app.data.trading_calendar.year_end_sessions`). For the rest of Europe they are the weekdays:
 its holidays are not checked. Tel Aviv's clearing house is said to work on Sundays too; counting its
-sessions alone never gives a later day than that. A coin trades every day and its sale is done at
-once. An Israeli mutual fund is redeemed by its own terms. It is typed by its number or by a name of
+sessions alone never gives a later day than that. A coin (of the universe, or Yahoo's ``-USD``)
+trades every day and its sale is done at once. An Israeli mutual fund is redeemed by its own terms. It is typed by its number or by a name of
 the user's, so any security in shekels whose exchange is not known is taken for one: the bank is to
 be asked, and where one day is needed Tel Aviv's is taken.
 
-**The days it takes.** New York: five before 1995-06-07, three before 2017-09-05, two before
-2024-05-28, one since (the SEC's releases on each). London, the EU and Switzerland: three before
-2014-10-06, two before 2027-10-11, one since (the LCH's notice of the first, the FCA's "About T+1
-settlement" of the second, read 2026-12-30); Germany had two before 2014 already, so a sale there
-of those years may be named as late when it was not. Tel Aviv: one.
+**The days it takes.** New York: three before 2017-09-05, two before 2024-05-28, one since (the
+SEC's releases on each). London, the EU and Switzerland: two before 2027-10-11, one since (the
+FCA's "About T+1 settlement", read 2026-12-30). Tel Aviv: one. Older, and known from search
+summaries alone (the notices of FINRA and of the LCH could not be opened): New York's five before
+1995-06-07, and London's and Europe's three before 2014-10-06. Germany had two before that already,
+so a sale there of those years may be named as late when it was not.
 """
 
 from __future__ import annotations
