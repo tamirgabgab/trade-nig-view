@@ -76,6 +76,7 @@ _GET = (
     # The chart
     "/bars",
     "/indicators",
+    "/analysis/gaps",
     "/drawings/{symbol}",
     "/layouts",
     "/layouts/{name}",
@@ -101,6 +102,7 @@ _GET = (
     "/ledger/holdings",
     "/ledger/if-sold",
     "/ledger/income",
+    "/ledger/month",
     "/ledger/overview",
     "/ledger/performance",
     "/ledger/reviews",

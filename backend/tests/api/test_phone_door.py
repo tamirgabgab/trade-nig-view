@@ -139,6 +139,8 @@ PARAMS: dict[str, dict[str, str]] = {
     "/api/news": {"symbol": "AAPL"},
     "/api/wall": {"symbols": "AAPL,SPY"},
     "/api/data-quality/actions": {"symbol": "AAPL"},
+    "/api/analysis/gaps": {"symbol": "AAPL"},
+    "/api/ledger/month": {"month": "2026-10"},
     "/api/ledger/chart": {"symbol": "AAPL"},
     "/api/ledger/day": {"day": "2026-11-20"},
     "/api/ledger/explain": {"number": "value"},
@@ -160,6 +162,8 @@ def test_a_listed_route_answers_as_on_the_computer_and_writes_nothing(
     chart = {"symbol": "AAPL", "interval": "1D", "chart_type": "candles", "scale_mode": "log"}
     layout: dict[str, Any] = {"revision": 0, "charts": [{**chart, "indicators": []}]}
     assert rich_client.put("/api/layouts/Mine", json=layout).status_code == 200
+    scenario = {"revision": 0, "state": {"version": 1, "compare": {"deposit": 2000}}}
+    assert rich_client.put("/api/planner/scenarios/Mine", json=scenario).status_code == 200
     app = cast("Any", rich_client.app)
     app.state.door = door = Door(HOST, PORT, Phones(tmp_path / "phone"))
     phone = pair(TestClient(rich_client.app, base_url=AT_DOOR), door)

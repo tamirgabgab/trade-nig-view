@@ -27,11 +27,11 @@ The background picture of **My image** stays in this browser only (it is large).
 - **The sections**, down the left: **General**; then **Display**: **Appearance**, **Chart**, **Numbers**, **Dates & time**
   and **Currency**; **Data & analysis**: **Day trading**, **Market data**, **Calculations**, **Backtests** and **Quant**;
   **Money**: **Planner**, **Equity**, **Portfolio** and **Tax**; **Automation**: **Agents**, **Claude** and
-  **Notifications**; **Defaults & app**: **Indicators & drawings**, **My defaults**, **Storage**, **Keys & privacy** and
-  **About** (↑ and ↓ move between them; a short window scrolls the list). A dot after a section's name says that
+  **Notifications**; **Defaults & app**: **Indicators & drawings**, **My defaults**, **Storage**, **Keys & privacy**,
+  **Phone** and **About** (↑ and ↓ move between them; a short window scrolls the list). A dot after a section's name says that
   something in it differs from the app's defaults, which also happens when an update changes a default. The header's
   `?` opens the section of this chapter that is shown.
-- **Reset section** (every section but My defaults and About): that section's settings back to the
+- **Reset section** (every section but My defaults, Phone and About): that section's settings back to the
   app's defaults; the line beside it counts the ones that differ. **Undo** in the message puts them back. Indicators &
   drawings keeps its favourites, the recently added indicators and my defaults.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
@@ -902,7 +902,8 @@ field below applies at once.
   sent a task's prompt (symbols, numbers and your own words where the task takes them) only when you ask; a prompt
   is checked against the keys before it goes. A chat sends your questions, the screen's context while **This
   screen** is on, and the answers of the tools Claude calls, which include your journal's notes and the paper
-  accounts; each call shows in the conversation. Nothing else leaves the computer.
+  accounts; each call shows in the conversation. Nothing else leaves the computer, but for what a [phone you
+  paired](learn:guide-phone) reads from it, over your own private network.
 - **Let Claude read my real portfolio:** off at first. On, the chat and the MCP server (Claude Desktop) get the
   portfolio's read tools: accounts, holdings, transactions without their notes, value and returns, allocation, risk,
   income and tax, and the rebalancing plan and a simulated sale (computed, nothing written). Off, those tools do not exist in either; the
@@ -913,6 +914,14 @@ field below applies at once.
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
   for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
   no restart. No level logs a key.
+
+## Phone
+
+![Settings › Phone](img/settings-phone.png)
+
+The way in for a phone that reads ChartLab and changes nothing ([On the phone](learn:guide-phone)). Before
+`.\scripts\phone-setup.ps1` ran, its command. After it: **Show a code**, which pairs one phone within five minutes, and
+**Paired phones**, each with when it was last seen and **Disconnect**.
 
 ## About
 

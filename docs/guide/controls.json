@@ -2544,7 +2544,9 @@
     "Demo steps › Run the demo day": "guide-getting-started#the-demo-steps",
     "Demo steps › Back to the steps": "guide-getting-started#the-demo-steps",
     "Demo steps › Include my notes": "guide-getting-started#the-demo-steps",
-    "Demo steps › Copy the report": "guide-getting-started#the-demo-steps"
+    "Demo steps › Copy the report": "guide-getting-started#the-demo-steps",
+    "Settings › Settings sections › Phone": "guide-settings#phone",
+    "Settings › Phone › ChartLab on the phone › Show a code": "guide-phone#pair-a-phone"
   },
   "manual": {
     "(the second window) App toolbar › Follow the main window: Following, Not following, No main window or a symbol that waits": "guide-chart#a-chart-that-follows",
@@ -2992,6 +2994,9 @@
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The tax it shows is the tax the bank shows it would take": "guide-portfolio#the-year-end-list",
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The bank said by which day it reports a sale on 31 December: the trade or the settlement": "guide-portfolio#the-year-end-list",
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › Set its answer": "guide-portfolio#the-year-end-list",
-    "Planner › Hindsight › Every 12 months": "guide-planner#my-money-over-time"
+    "Planner › Hindsight › Every 12 months": "guide-planner#my-money-over-time",
+    "Settings › Phone › ChartLab on the phone › Show another code": "guide-phone#pair-a-phone",
+    "Settings › Phone › Paired phones › Disconnect a phone": "guide-phone#pair-a-phone",
+    "(the phone's first page) The code’s eight digits, Pair this phone": "guide-phone#pair-a-phone"
   }
 }

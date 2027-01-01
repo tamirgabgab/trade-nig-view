@@ -51,7 +51,8 @@ export function PrivacySettings() {
       <fieldset className={styles.group}>
         <legend className={panel.label}>What leaves the machine</legend>
         <p className={styles.hint}>
-          Everything else stays on this computer. Nothing is sent to ChartLab’s authors.
+          Everything else stays on this computer, but for what a phone you paired reads (Phone).
+          Nothing is sent to ChartLab’s authors.
         </p>
         <ul className={styles.facts} aria-label="What leaves the machine">
           {p.destinations.map((d) => (

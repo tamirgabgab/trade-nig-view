@@ -202,6 +202,7 @@ GUIDE_PAGES: dict[str, str] = {
     "guide-planner": "Planner",
     "guide-agents": "The paper agent",
     "guide-portfolio": "The real portfolio",
+    "guide-phone": "On the phone",
     "guide-skills": "Claude skills",
     "guide-settings": "Settings",
     "guide-troubleshooting": "Troubleshooting and FAQ",

@@ -1050,6 +1050,25 @@ test('the chart', async ({ page }) => {
 });
 
 // Settings › Changed only (FL1): three changed settings, each with its Reset, and the sections' dots.
+test('the phone', async ({ page, baseURL }) => {
+  await freshStart(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByRole('tab', { name: 'Phone', exact: true }).click();
+  await settings.getByRole('button', { name: 'Show a code' }).click();
+  // The digits and the time are others at each run: masked.
+  const code = settings.getByText(/^\d{4} \d{4}$/);
+  await code.waitFor();
+  const until = settings.getByText(/^It works once, until/);
+  await settings.screenshot({ ...shot('settings-phone'), mask: [code, until] });
+  // The phone's first page, at the door's own address (e2e/data/serve_e2e.py).
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto((baseURL ?? '').replace('127.0.0.1', 'phone.localhost').replace('8010', '8011'));
+  await page.getByRole('heading', { name: 'Pair this phone' }).waitFor();
+  await page.screenshot(shot('phone-pair'));
+});
+
 test('the changed settings', async ({ page }) => {
   await freshStart(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
