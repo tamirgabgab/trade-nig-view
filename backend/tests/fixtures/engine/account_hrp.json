@@ -1,212 +1,199 @@
 {
  "buy_and_hold": {
   "avg_r": null,
-  "cagr": 0.36331896505679295,
-  "calmar": 5.04153169328661,
+  "cagr": 0.44030159085083587,
+  "calmar": 2.6523898248506237,
   "expectancy": null,
   "exposure": 1.0,
-  "max_drawdown": -0.07206519509548948,
-  "max_drawdown_bars": 59,
-  "net_profit": 22939.49120955488,
+  "max_drawdown": -0.16600183982218097,
+  "max_drawdown_bars": 114,
+  "net_profit": 27522.922052898968,
   "profit_factor": null,
-  "sharpe": 1.8551351900670376,
-  "sortino": 2.8555935061798357,
-  "total_return": 0.22939491209554874,
+  "sharpe": 1.566608658401294,
+  "sortino": 2.3835091518216136,
+  "total_return": 0.2752292205289897,
   "trades": 0,
-  "volatility": 0.15202835912470133,
+  "volatility": 0.22372054991791315,
   "win_rate": null
  },
  "equity": [
   100032.21932742426,
-  100228.05713894962,
-  100185.39677549936,
-  100273.48921374785,
-  100652.64713977778,
-  99500.86341240247,
-  99135.8401934742,
-  99260.53114958026,
-  99887.79922407647,
-  99573.82849124973,
-  99861.77680053697,
-  100248.67521086674,
-  100497.18177181605,
-  99427.47137331999,
-  100749.28228862013,
-  101448.12812117406,
-  100959.3108827928,
-  101658.71635259093,
-  102303.06299511172,
-  102112.6572122203,
-  103735.82822388639,
-  103664.48171641889,
-  103548.04625534653,
-  103464.28499251697,
-  103169.49333711172,
-  103715.0807066921,
-  103565.64816275114,
-  104587.74067631346,
-  104736.23074213046,
-  104557.50817328022,
-  104577.72839651682,
-  104758.92453135083,
-  104835.99303643312,
-  104564.61952868348,
-  104710.4614824973,
-  105802.60392882858,
-  107057.51803580273,
-  106779.56731987758,
-  106841.4908803858,
-  107229.31616361943,
-  107565.87286719379,
-  107999.87369171009,
-  108493.73798576489,
-  107629.62619185823,
-  107117.17428442591,
-  107265.07402986857,
-  107127.52483086602,
-  106775.81799564298,
-  106438.36275580816,
-  106044.60438655903,
-  106250.91847537796,
-  107201.22384250563,
-  108094.5325295482,
-  106924.46826386743,
-  107092.84397964898,
-  107282.0822213366,
-  105976.55204056189,
-  105235.63835561431,
-  104465.98121480763,
-  103376.60207924493,
-  103595.921865687,
-  104183.87054372267,
-  104524.86587373857,
-  102987.9429686334,
-  103645.61779402124,
-  103311.76006920639,
-  103286.40514637837,
-  103086.25062448185,
-  103602.55242687583,
-  103016.18437805866,
-  103771.04030012256,
-  104128.96023522835,
-  104285.9266294585,
-  104699.85012936787,
-  103804.98244806769,
-  103499.11760718747,
-  102742.3622932668,
-  102562.07864800321,
-  103158.29829160248,
-  102398.91370709898,
-  102426.18564363179,
-  102825.5901990536,
-  103583.53428760538,
-  103967.46927504033,
-  104994.83414060192,
-  105000.46859075801,
-  105604.91058699894,
-  105412.11815151366,
-  106044.38826859294,
-  106041.60272990489,
-  106623.19466713534,
-  106844.1732787445,
-  106549.97233215388,
-  106191.2129807381,
-  106404.46230670631,
-  107987.52509209361,
-  108794.88343939342,
-  108485.61382642837,
-  108760.91845570353,
-  107136.83332282529,
-  107327.62276338064,
-  107407.37963698807,
-  107152.31816464779,
-  107149.06033771654,
-  107755.90633203753,
-  108201.00689132635,
-  108066.73875688313,
-  107996.93013001999,
-  108618.76328024808,
-  109579.24090719511,
-  109140.1059842548,
-  108916.25542455552,
-  109600.46360625842,
-  110180.12282876973,
-  110251.73093659228,
-  110891.16851690189,
-  110428.0463776686,
-  109734.69559260583,
-  110513.59199054986,
-  109951.91919991263,
-  109233.91561666677,
-  108880.2373336944,
-  108441.68753843708,
-  108247.12298682645,
-  107205.85711764739,
-  107397.15244836222,
-  107100.35720644362,
-  107096.72069383608,
-  107038.52057733625,
-  107653.9855550251,
-  107057.75761331222,
-  106506.99644711394,
-  105733.9166098154,
-  104580.0558386825,
-  104052.91990631422,
-  104924.3585985061,
-  104657.71146324495,
-  104560.18122332546,
-  104810.6317443976,
-  105629.64875027136,
-  106335.52323635618,
-  106786.01381357902,
-  106220.91677996502,
-  105740.33981371883,
-  105222.16112137359,
-  105177.31437643184,
-  104587.44828533716,
-  104590.51176686249,
-  105202.2556665813,
-  105211.43440419462,
-  104195.91826037248,
-  105173.9106989261,
-  106243.33197694352,
-  107091.65720499669,
-  107709.98232503803,
-  107706.59661861422,
-  107405.31157973412,
-  106542.73721755498,
-  106406.83088836144,
-  106704.50152922685,
-  107189.73081999016,
-  107176.61674242067,
-  107029.8494821307,
-  107564.67366941567,
-  107582.88675454,
-  107193.40106108147,
-  107612.2206904226,
-  108062.33839544843,
-  109181.16980989999,
-  108712.2723429141,
-  109365.74421456695,
-  109624.94124902954,
-  110746.53511996154,
-  110789.38991733926,
-  111600.8768970976
+  100042.96140992291,
+  100288.00154580854,
+  100503.71201697295,
+  102108.22177716397,
+  99666.72557939964,
+  98573.15850820008,
+  99098.64986505697,
+  99258.16137888728,
+  98829.95221161298,
+  99102.65401234607,
+  98821.08718936352,
+  98439.72754400327,
+  96000.06481949415,
+  96746.98688885279,
+  98211.06611623432,
+  98053.1123406599,
+  98887.80040122212,
+  99961.22399653937,
+  99628.86923800099,
+  101220.36703384809,
+  101459.03804847662,
+  101579.88038889473,
+  101523.97920492428,
+  101454.98685858748,
+  101863.34886098848,
+  101997.28955087165,
+  102000.30937836316,
+  101826.58568223794,
+  102170.00447711324,
+  101792.85671455064,
+  101835.15927404547,
+  102080.39179022152,
+  102240.526106224,
+  102322.10831663983,
+  102974.99503625536,
+  104533.90384542517,
+  104755.04003677546,
+  105075.1706779021,
+  105716.41078895924,
+  105733.09117715753,
+  105867.39329611382,
+  106322.45511036812,
+  106260.37652704539,
+  105956.09351427233,
+  106175.72521860566,
+  106238.02776237816,
+  106627.63609672667,
+  106748.85562440605,
+  106811.16136877824,
+  106984.99281597436,
+  107583.70784739223,
+  109536.77058309322,
+  108235.48253411127,
+  108896.08357746953,
+  108784.86474685873,
+  107424.55656635841,
+  106935.07560085904,
+  105546.77290515136,
+  104351.59095234398,
+  103917.08690913308,
+  104369.48175515576,
+  104603.24559971166,
+  103453.6857657637,
+  102986.3242075986,
+  102702.49110862178,
+  103354.66676988816,
+  103528.5653564615,
+  105251.9820749113,
+  104116.33609208296,
+  105644.25908003307,
+  106099.21524494712,
+  106438.81603443203,
+  106924.69017015482,
+  105782.55606827955,
+  105501.91427829683,
+  103764.73714668312,
+  104127.88055894284,
+  105733.89215395243,
+  104934.44127331184,
+  105142.71287985276,
+  105402.1637139352,
+  105613.55022432764,
+  106039.04559645803,
+  107750.75017778901,
+  108521.75192082545,
+  108785.7893409465,
+  108208.26606228258,
+  109506.46623987315,
+  109363.17699202598,
+  109772.89739192376,
+  109540.6331342362,
+  109172.6802101174,
+  109025.01487251339,
+  109380.68000107688,
+  111392.58249327396,
+  111555.70587623047,
+  112633.63206084426,
+  112650.57408677801,
+  111293.53153584598,
+  111151.37405610007,
+  110894.91289051247,
+  110753.45159544854,
+  110737.90686273265,
+  110768.91389902786,
+  110216.69749317308,
+  110439.94280983739,
+  109991.67584581932,
+  110150.22174826713,
+  110116.00979041136,
+  109619.35573280999,
+  109594.82819237742,
+  110328.70329801786,
+  110143.96136382387,
+  109982.53588522025,
+  110615.23337296063,
+  109513.53978655307,
+  108685.09314538776,
+  109190.66509370129,
+  108057.70162965446,
+  108046.29264969293,
+  107630.77703216279,
+  106766.19855993887,
+  106016.38800405701,
+  104975.69035119998,
+  105022.97327200024,
+  105050.85495231781,
+  105047.23423563832,
+  105076.19893135485,
+  105792.17006404151,
+  105070.27893081325,
+  104534.68818057951,
+  103614.71103289256,
+  102274.90635679539,
+  101901.15916169444,
+  102516.38268109548,
+  102748.6528326238,
+  103178.91856728005,
+  102339.88934090777,
+  102246.07124922576,
+  102220.77508057182,
+  102636.33376429603,
+  102419.92920362335,
+  101018.28347555324,
+  99524.86556709504,
+  100614.04710120133,
+  99843.42505029528,
+  100985.4457838411,
+  100629.11605220872,
+  100552.27809706531,
+  99562.84267200253,
+  100760.26301475997,
+  101664.04099836874,
+  103057.1770798951,
+  103066.05166037238,
+  103095.34087514236,
+  103105.13509221358,
+  103114.26902416497,
+  103410.54841455305,
+  103696.51126871216,
+  103692.88946039112,
+  103934.67619607829,
+  103972.12989730388,
+  104153.17077341033,
+  104019.42775520947,
+  103877.76456431189,
+  104434.34365029976,
+  104372.39897734813,
+  104626.5893737241,
+  104256.46877553264,
+  105090.05028658595,
+  105968.25972418292,
+  107997.42814615942,
+  107535.24356224561,
+  108263.8256724712
  ],
  "events": [
-  {
-   "action": "open",
-   "bar_time": 1772409600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1772485200,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
   {
    "action": "open",
    "bar_time": 1772496000,
@@ -223,22 +210,6 @@
   {
    "action": "entry",
    "at": "open",
-   "bar_time": 1772496000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1772571600,
-   "price": 79.94250000000001,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.3314406348727
-  },
-  {
-   "action": "entry",
-   "at": "open",
    "bar_time": 1772582400,
    "in_sample": false,
    "interval": "1D",
@@ -250,36 +221,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.27169619513307
-  },
-  {
-   "action": "open",
-   "bar_time": 1772582400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1772658000,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1772668800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1772744400,
-   "price": 518.4135,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 37.34536759557871
+   "units": 243.5162397025896
   },
   {
    "action": "reverse",
@@ -308,7 +250,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.27169619513307
+   "units": 243.5162397025896
   },
   {
    "action": "entry",
@@ -324,7 +266,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 140.20133486047416
+   "units": 236.64587557304944
   },
   {
    "action": "open",
@@ -353,7 +295,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 424.51013590424225
+   "units": 715.9798423987305
   },
   {
    "action": "reverse",
@@ -395,7 +337,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 140.20133486047416
+   "units": 236.64587557304944
   },
   {
    "action": "entry",
@@ -411,7 +353,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 139.7490724899565
+   "units": 235.8825017808783
   },
   {
    "action": "reverse",
@@ -440,7 +382,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 404.1877612192191
+   "units": 661.2216642909071
   },
   {
    "action": "exit",
@@ -456,7 +398,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 139.7490724899565
+   "units": 235.8825017808783
   },
   {
    "action": "entry",
@@ -472,52 +414,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 133.86966167322694
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1774310400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1774382400,
-   "price": 81.77125635495507,
-   "reason": "trailing",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.3314406348727
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1774396800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1774468800,
-   "price": 469.79459999999995,
-   "reason": "target",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 37.34536759557871
-  },
-  {
-   "action": "open",
-   "bar_time": 1774569600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1774641600,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
+   "units": 225.95864248265366
   },
   {
    "action": "exit",
@@ -533,7 +430,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 424.51013590424225
+   "units": 715.9798423987305
   },
   {
    "action": "exit",
@@ -549,113 +446,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 133.86966167322694
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1774828800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1774900800,
-   "price": 493.38629999999995,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.60973026330812
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1775174400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1775246400,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1775433600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1775505600,
-   "price": 497.93039999999996,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.60973026330812
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1775433600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1775505600,
-   "price": 497.93039999999996,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.42680355041034
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1775520000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1775592000,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1775606400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1775678400,
-   "price": 495.85140000000007,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.42680355041034
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1775606400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1775678400,
-   "price": 495.85140000000007,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.792656976205905
+   "units": 225.95864248265366
   },
   {
    "action": "open",
@@ -669,19 +460,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY"
-  },
-  {
-   "action": "open",
-   "bar_time": 1776384000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1776456000,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
   },
   {
    "action": "entry",
@@ -697,39 +475,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 140.18834195488466
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1776643200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1776715200,
-   "price": 529.9287247116868,
-   "reason": "target",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 40.792656976205905
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1776643200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1776715200,
-   "price": 83.7243,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 269.8194204560942
+   "units": 232.53552297025783
   },
   {
    "action": "exit",
@@ -745,110 +491,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 140.18834195488466
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1777593600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1777665600,
-   "price": 85.61113618669482,
-   "reason": "trailing",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 269.8194204560942
-  },
-  {
-   "action": "open",
-   "bar_time": 1777852800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1777924800,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1777939200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1778011200,
-   "price": 525.1455000000001,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 39.86282770921018
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1778025600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1778097600,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1778112000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1778184000,
-   "price": 546.0047999999999,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 39.86282770921018
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1778112000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1778184000,
-   "price": 546.0047999999999,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 36.85096961562541
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1778198400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1778270400,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
+   "units": 232.53552297025783
   },
   {
    "action": "open",
@@ -862,38 +505,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1778457600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1778529600,
-   "price": 522.8388,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 36.85096961562541
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1778457600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1778529600,
-   "price": 522.8388,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 36.85096961562541
   },
   {
    "action": "entry",
@@ -909,33 +520,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 148.60263742433648
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1779148800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1779220800,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "open",
-   "bar_time": 1779148800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1779220800,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
+   "units": 250.5380134716381
   },
   {
    "action": "reverse",
@@ -952,38 +537,6 @@
   },
   {
    "action": "exit",
-   "at": "open",
-   "bar_time": 1779235200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1779307200,
-   "price": 532.9763999999999,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 36.85096961562541
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1779235200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1779307200,
-   "price": 532.9763999999999,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 35.43362463040905
-  },
-  {
-   "action": "exit",
    "at": "inside",
    "bar_time": 1779235200,
    "in_sample": false,
@@ -996,36 +549,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 404.1877612192191
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1779235200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1779307200,
-   "price": 84.5856,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.5307753536719
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1779235200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1779307200,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
+   "units": 661.2216642909071
   },
   {
    "action": "open",
@@ -1054,7 +578,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 148.60263742433648
+   "units": 250.5380134716381
   },
   {
    "action": "entry",
@@ -1070,7 +594,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 148.60263742433648
+   "units": 250.5380134716381
   },
   {
    "action": "reverse",
@@ -1086,38 +610,6 @@
    "symbol": "SPY"
   },
   {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1779321600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1779393600,
-   "price": 81.0711,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.5307753536719
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1779321600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1779393600,
-   "price": 81.0711,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.31213106104036
-  },
-  {
    "action": "entry",
    "at": "open",
    "bar_time": 1779408000,
@@ -1131,7 +623,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 336.9852401936199
+   "units": 567.5941243940466
   },
   {
    "action": "exit",
@@ -1147,7 +639,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 148.60263742433648
+   "units": 250.5380134716381
   },
   {
    "action": "entry",
@@ -1163,7 +655,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.06465093647302
+   "units": 241.2011930938131
   },
   {
    "action": "reverse",
@@ -1192,7 +684,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.06465093647302
+   "units": 241.2011930938131
   },
   {
    "action": "entry",
@@ -1208,7 +700,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.06465093647302
+   "units": 241.2011930938131
   },
   {
    "action": "reverse",
@@ -1250,7 +742,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.06465093647302
+   "units": 241.2011930938131
   },
   {
    "action": "entry",
@@ -1266,7 +758,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 138.4496621965868
+   "units": 233.42050944562556
   },
   {
    "action": "entry",
@@ -1282,158 +774,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 344.79424075027543
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1780272000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780344000,
-   "price": 576.7513640215933,
-   "reason": "target",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 35.43362463040905
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1780272000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1780344000,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1780358400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780430400,
-   "price": 83.259,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 259.31213106104036
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1780358400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780430400,
-   "price": 83.259,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 245.7561849178831
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1780444800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1780516800,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1780531200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780603200,
-   "price": 80.92259999999999,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 245.7561849178831
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1780531200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780603200,
-   "price": 80.92259999999999,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 245.31889633261997
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1780531200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1780603200,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1780617600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780689600,
-   "price": 82.87289999999999,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 245.31889633261997
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1780617600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1780689600,
-   "price": 82.87289999999999,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 233.73074882314683
+   "units": 573.2350241806319
   },
   {
    "action": "exit",
@@ -1449,7 +790,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 336.9852401936199
+   "units": 567.5941243940466
   },
   {
    "action": "open",
@@ -1478,7 +819,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 363.199245217597
+   "units": 611.9937997065142
   },
   {
    "action": "reverse",
@@ -1520,7 +861,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 363.199245217597
+   "units": 611.9937997065142
   },
   {
    "action": "entry",
@@ -1536,7 +877,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 362.8840775282378
+   "units": 611.4627394846237
   },
   {
    "action": "exit",
@@ -1552,7 +893,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 138.4496621965868
+   "units": 233.42050944562556
   },
   {
    "action": "entry",
@@ -1568,97 +909,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 138.4496621965868
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1781654400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1781726400,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1781740800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1781812800,
-   "price": 80.69490000000002,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 233.73074882314683
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1781740800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1781812800,
-   "price": 80.69490000000002,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 233.51210453051524
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1781827200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1781899200,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1782086400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1782158400,
-   "price": 83.21940000000001,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 233.51210453051524
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1782086400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1782158400,
-   "price": 83.21940000000001,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 219.08158121683172
+   "units": 233.42050944562556
   },
   {
    "action": "exit",
@@ -1674,36 +925,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 362.8840775282378
-  },
-  {
-   "action": "open",
-   "bar_time": 1782950400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1783022400,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1783036800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1783108800,
-   "price": 630.5508,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.220453443773906
+   "units": 611.4627394846237
   },
   {
    "action": "exit",
@@ -1719,7 +941,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 138.4496621965868
+   "units": 233.42050944562556
   },
   {
    "action": "open",
@@ -1742,29 +964,13 @@
    "interval": "1D",
    "kind": "fill",
    "known_at": 1783540800,
-   "price": 591.6569739227355,
-   "reason": "target",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.220453443773906
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1783468800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1783540800,
    "price": 20.06620484166158,
    "reason": "trailing",
    "side": -1,
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 344.79424075027543
+   "units": 573.2350241806319
   },
   {
    "action": "entry",
@@ -1780,7 +986,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 392.38482723391803
+   "units": 665.328898202035
   },
   {
    "action": "open",
@@ -1794,22 +1000,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY"
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1783555200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1783627200,
-   "price": 83.67375468498166,
-   "reason": "trailing",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 219.08158121683172
   },
   {
    "action": "reverse",
@@ -1838,20 +1028,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 153.39071006508635
-  },
-  {
-   "action": "open",
-   "bar_time": 1783641600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1783713600,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
+   "units": 261.05028298284844
   },
   {
    "action": "exit",
@@ -1867,7 +1044,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 392.38482723391803
+   "units": 665.328898202035
   },
   {
    "action": "entry",
@@ -1883,7 +1060,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 392.02643037543066
+   "units": 664.7211994062956
   },
   {
    "action": "reverse",
@@ -1899,22 +1076,6 @@
    "symbol": "AAPL"
   },
   {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1783900800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1783972800,
-   "price": 83.72429999999999,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 253.27152067839606
-  },
-  {
    "action": "exit",
    "at": "open",
    "bar_time": 1783987200,
@@ -1928,7 +1089,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 392.02643037543066
+   "units": 664.7211994062956
   },
   {
    "action": "entry",
@@ -1944,7 +1105,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 368.670901764004
+   "units": 625.1194945506105
   },
   {
    "action": "exit",
@@ -1960,20 +1121,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 153.39071006508635
-  },
-  {
-   "action": "open",
-   "bar_time": 1784160000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1784232000,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
+   "units": 261.05028298284844
   },
   {
    "action": "open",
@@ -2000,22 +1148,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1784246400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1784318400,
-   "price": 638.649,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.39986571067024
   },
   {
    "action": "entry",
@@ -2031,7 +1163,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 394.15561886108736
+   "units": 666.9454210818582
   },
   {
    "action": "reverse",
@@ -2048,22 +1180,6 @@
   },
   {
    "action": "exit",
-   "at": "inside",
-   "bar_time": 1784246400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1784318400,
-   "price": 84.28456531135663,
-   "reason": "trailing",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 253.27152067839606
-  },
-  {
-   "action": "exit",
    "at": "open",
    "bar_time": 1784505600,
    "in_sample": false,
@@ -2076,7 +1192,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 368.670901764004
+   "units": 625.1194945506105
   },
   {
    "action": "entry",
@@ -2092,7 +1208,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 368.3125049055166
+   "units": 624.5117957548711
   },
   {
    "action": "exit",
@@ -2108,7 +1224,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 394.15561886108736
+   "units": 666.9454210818582
   },
   {
    "action": "entry",
@@ -2124,36 +1240,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 393.798916943566
-  },
-  {
-   "action": "open",
-   "bar_time": 1784505600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1784577600,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1784592000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1784664000,
-   "price": 86.0607,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 239.6822719719221
+   "units": 666.341850565042
   },
   {
    "action": "reverse",
@@ -2182,7 +1269,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 368.3125049055166
+   "units": 624.5117957548711
   },
   {
    "action": "entry",
@@ -2198,7 +1285,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 348.1228152107283
+   "units": 590.2780969282175
   },
   {
    "action": "reverse",
@@ -2227,7 +1314,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 348.1228152107283
+   "units": 590.2780969282175
   },
   {
    "action": "entry",
@@ -2243,7 +1330,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 347.7644183522409
+   "units": 589.670398132478
   },
   {
    "action": "reverse",
@@ -2272,7 +1359,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 347.7644183522409
+   "units": 589.670398132478
   },
   {
    "action": "entry",
@@ -2288,7 +1375,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 327.8136598964442
+   "units": 555.8418318363173
   },
   {
    "action": "open",
@@ -2302,22 +1389,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY"
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1785456000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1785528000,
-   "price": 686.4803158361929,
-   "reason": "target",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.39986571067024
   },
   {
    "action": "reverse",
@@ -2346,7 +1417,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 158.28225294421978
+   "units": 256.7313674964521
   },
   {
    "action": "exit",
@@ -2362,7 +1433,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 393.798916943566
+   "units": 666.341850565042
   },
   {
    "action": "entry",
@@ -2378,7 +1449,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 358.48542710895276
+   "units": 606.5883694002421
   },
   {
    "action": "reverse",
@@ -2394,19 +1465,6 @@
    "symbol": "AAPL"
   },
   {
-   "action": "open",
-   "bar_time": 1786492800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1786564800,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
    "action": "exit",
    "at": "open",
    "bar_time": 1786579200,
@@ -2420,7 +1478,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 327.8136598964442
+   "units": 555.8418318363173
   },
   {
    "action": "entry",
@@ -2436,23 +1494,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 327.51499584770477
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1786579200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1786651200,
-   "price": 656.2907999999999,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 31.9502298412986
+   "units": 555.3354161732011
   },
   {
    "action": "reverse",
@@ -2481,7 +1523,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 358.48542710895276
+   "units": 606.5883694002421
   },
   {
    "action": "entry",
@@ -2497,7 +1539,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 358.1287251914314
+   "units": 605.9847988834259
   },
   {
    "action": "exit",
@@ -2513,7 +1555,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 158.28225294421978
+   "units": 256.7313674964521
   },
   {
    "action": "exit",
@@ -2529,7 +1571,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 358.1287251914314
+   "units": 605.9847988834259
   },
   {
    "action": "open",
@@ -2558,36 +1600,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 387.2747101015745
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1787529600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1787601600,
-   "price": 91.95670683309783,
-   "reason": "trailing",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 239.6822719719221
-  },
-  {
-   "action": "open",
-   "bar_time": 1787702400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1787774400,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
+   "units": 609.6774406663997
   },
   {
    "action": "open",
@@ -2605,22 +1618,6 @@
   {
    "action": "entry",
    "at": "open",
-   "bar_time": 1787788800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1787860800,
-   "price": 87.92190000000001,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 219.23012891881572
-  },
-  {
-   "action": "entry",
-   "at": "open",
    "bar_time": 1787875200,
    "in_sample": false,
    "interval": "1D",
@@ -2632,7 +1629,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 153.84992112646555
+   "units": 241.5833163551864
   },
   {
    "action": "exit",
@@ -2648,7 +1645,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 153.84992112646555
+   "units": 241.5833163551864
   },
   {
    "action": "reverse",
@@ -2677,7 +1674,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 387.2747101015745
+   "units": 609.6774406663997
   },
   {
    "action": "entry",
@@ -2693,68 +1690,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 386.8905852155384
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1788480000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1788552000,
-   "price": 94.14655654894202,
-   "reason": "trailing",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 219.23012891881572
-  },
-  {
-   "action": "open",
-   "bar_time": 1788480000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1788552000,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1788739200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1788811200,
-   "price": 95.52510000000001,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 195.401389091743
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1789084800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1789156800,
-   "price": 612.6945308923156,
-   "reason": "target",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 31.9502298412986
+   "units": 609.0727219194581
   },
   {
    "action": "open",
@@ -2783,7 +1719,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 147.8722887661813
+   "units": 228.11986154776739
   },
   {
    "action": "exit",
@@ -2799,7 +1735,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 386.8905852155384
+   "units": 609.0727219194581
   },
   {
    "action": "reverse",
@@ -2828,7 +1764,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 147.8722887661813
+   "units": 228.11986154776739
   },
   {
    "action": "entry",
@@ -2844,7 +1780,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.86219279964078
+   "units": 221.93356021765842
   },
   {
    "action": "reverse",
@@ -2860,19 +1796,6 @@
    "symbol": "SPY"
   },
   {
-   "action": "open",
-   "bar_time": 1789689600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1789761600,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
    "action": "exit",
    "at": "open",
    "bar_time": 1789948800,
@@ -2886,7 +1809,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.86219279964078
+   "units": 221.93356021765842
   },
   {
    "action": "entry",
@@ -2902,7 +1825,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.86219279964078
+   "units": 221.93356021765842
   },
   {
    "action": "reverse",
@@ -2918,35 +1841,6 @@
    "symbol": "SPY"
   },
   {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1789948800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1790020800,
-   "price": 638.88,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.02234594175306
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1789948800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1790020800,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
    "action": "exit",
    "at": "open",
    "bar_time": 1790035200,
@@ -2960,7 +1854,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 143.86219279964078
+   "units": 221.93356021765842
   },
   {
    "action": "entry",
@@ -2976,7 +1870,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.8647167912759
+   "units": 223.48013555018568
   },
   {
    "action": "reverse",
@@ -2990,38 +1884,6 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1790035200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1790107200,
-   "price": 617.81,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.02234594175306
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1790035200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1790107200,
-   "price": 617.81,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.02234594175306
   },
   {
    "action": "open",
@@ -3050,7 +1912,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.8647167912759
+   "units": 223.48013555018568
   },
   {
    "action": "entry",
@@ -3066,20 +1928,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.8647167912759
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1790121600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1790193600,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
+   "units": 223.48013555018568
   },
   {
    "action": "entry",
@@ -3095,39 +1944,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 386.23577078861314
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1790208000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1790280000,
-   "price": 644.11,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 33.02234594175306
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1790208000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1790280000,
-   "price": 644.11,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 30.18332072504126
+   "units": 597.6888951789101
   },
   {
    "action": "reverse",
@@ -3156,7 +1973,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 386.23577078861314
+   "units": 597.6888951789101
   },
   {
    "action": "entry",
@@ -3172,7 +1989,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 385.82224212609856
+   "units": 597.0489713082688
   },
   {
    "action": "reverse",
@@ -3201,7 +2018,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 385.82224212609856
+   "units": 597.0489713082688
   },
   {
    "action": "entry",
@@ -3217,7 +2034,7 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 356.87523575007833
+   "units": 552.2543003633826
   },
   {
    "action": "exit",
@@ -3233,7 +2050,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 144.8647167912759
+   "units": 223.48013555018568
   },
   {
    "action": "exit",
@@ -3249,81 +2066,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "AAPL",
-   "units": 327.51499584770477
-  },
-  {
-   "action": "reverse",
-   "bar_time": 1791417600,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1791489600,
-   "reason": "opposite",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1791504000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1791576000,
-   "price": 645.5,
-   "reason": "opposite",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 30.18332072504126
-  },
-  {
-   "action": "entry",
-   "at": "open",
-   "bar_time": 1791504000,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1791576000,
-   "price": 645.5,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 30.18332072504126
-  },
-  {
-   "action": "exit",
-   "at": "open",
-   "bar_time": 1792454400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1792526400,
-   "price": 104.95,
-   "reason": "trailing",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 195.401389091743
-  },
-  {
-   "action": "open",
-   "bar_time": 1792454400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1792526400,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM"
+   "units": 555.3354161732011
   },
   {
    "action": "open",
@@ -3341,22 +2084,6 @@
   {
    "action": "entry",
    "at": "open",
-   "bar_time": 1792540800,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1792612800,
-   "price": 102.85,
-   "reason": "",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "slow",
-   "symbol": "JPM",
-   "units": 182.09585094646565
-  },
-  {
-   "action": "entry",
-   "at": "open",
    "bar_time": 1792627200,
    "in_sample": false,
    "interval": "1D",
@@ -3368,36 +2095,7 @@
    "source": "fixtures",
    "strategy": "fast",
    "symbol": "SPY",
-   "units": 158.53223599887005
-  },
-  {
-   "action": "exit",
-   "at": "inside",
-   "bar_time": 1792627200,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "fill",
-   "known_at": 1792699200,
-   "price": 598.8832659811407,
-   "reason": "target",
-   "side": -1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT",
-   "units": 30.18332072504126
-  },
-  {
-   "action": "open",
-   "bar_time": 1793318400,
-   "in_sample": false,
-   "interval": "1D",
-   "kind": "order",
-   "known_at": 1793390400,
-   "reason": "",
-   "side": 1,
-   "source": "fixtures",
-   "strategy": "fast",
-   "symbol": "MSFT"
+   "units": 247.5990664637291
   },
   {
    "action": "exit",
@@ -3413,24 +2111,24 @@
    "source": "fixtures",
    "strategy": "slow",
    "symbol": "AAPL",
-   "units": 356.87523575007833
+   "units": 552.2543003633826
   }
  ],
  "strategy": {
   "avg_r": null,
-  "cagr": 0.1790534384320064,
-  "calmar": 2.903586304825495,
-  "expectancy": 0.01665902890927716,
-  "exposure": 0.9885714285714285,
-  "max_drawdown": -0.06166630491900171,
-  "max_drawdown_bars": 58,
-  "net_profit": 11600.876897097594,
-  "profit_factor": 1.7203359040814616,
-  "sharpe": 1.3949597721522828,
-  "sortino": 2.0841552155799277,
-  "total_return": 0.1160087689709759,
-  "trades": 32,
-  "volatility": 0.09306270062476155,
-  "win_rate": 0.59375
+  "cagr": 0.1265442631612876,
+  "calmar": 1.0860582399137166,
+  "expectancy": 0.01231648061431598,
+  "exposure": 0.9771428571428571,
+  "max_drawdown": -0.11651701401514258,
+  "max_drawdown_bars": 76,
+  "net_profit": 8263.825672471197,
+  "profit_factor": 1.5223484039209745,
+  "sharpe": 0.722137407984117,
+  "sortino": 1.0432563352929187,
+  "total_return": 0.08263825672471192,
+  "trades": 17,
+  "volatility": 0.12047366289026686,
+  "win_rate": 0.5882352941176471
  }
 }

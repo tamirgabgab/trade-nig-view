@@ -542,7 +542,9 @@ user's machine.
   trades on its own on the real clock, on closed bars only; the equity, the profit since the start and today in two
   parts (the trading and the dollar's move), the curve against buy-and-hold, positions marked live during a session,
   closed trades and the journal; Pause, Resume, Retire and Reset; Update now; a note (toast and browser
-  notification) for each order, fill and change of a board, and one summary after a long absence. A scheduled task
+  notification) for each order, fill and change of a board, and one summary after a long absence. When an indicator or
+  the engine is computed anew, the account goes on: its card says **Formula changed**, and its journal the old and the
+  new version (AG11, ADR 0332). A scheduled task
   keeps a hidden backend running in market hours (`install-agents.ps1`).
 - Reconciliation of each live account (and forward agent) against the final data, once a day 16 minutes after the
   close or with Reconcile now: every decision the same or different, each difference with one reason (a

@@ -13,7 +13,8 @@ from app.analysis.expr_eval import FUNCTIONS
 from app.indicators.catalog import CATALOG
 from app.indicators.expr import compiled
 from app.indicators.ma import MA_TYPES
-from app.models.bars import FloatArray
+from app.indicators.registry import Params
+from app.models.bars import BarFrame, FloatArray
 from tests import indicator_values
 from tests.indicator_values import EXPRESSIONS, moved, recorded, unrecorded
 
@@ -90,6 +91,39 @@ def test_an_expression_does_not_move_with_what_it_reads(monkeypatch: pytest.Monk
     assert moved(CATALOG["expr"]) is None
     _bend(monkeypatch, "expr", bend)
     assert moved(CATALOG["expr"]) is not None
+
+
+def test_an_expression_by_position_outlives_a_parameters_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rsi = CATALOG["rsi"]
+
+    def old(params: Params) -> Params:
+        return {**params, "length": params["period"]}
+
+    def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
+        return rsi.compute(frame, old(params))
+
+    def warmup(params: Params) -> int:
+        return rsi.warmup(old(params))
+
+    def lookback(params: Params) -> int:
+        return rsi.total_lookback(old(params))
+
+    new = replace(
+        rsi,
+        version=rsi.version + 1,
+        params=tuple(replace(p, name="period") if p.name == "length" else p for p in rsi.params),
+        compute=compute,
+        warmup=warmup,
+        lookback=lookback,
+    )
+    monkeypatch.setitem(CATALOG, "rsi", new)
+    compiled.cache_clear()
+    try:
+        assert moved(CATALOG["expr"]) is None
+    finally:
+        compiled.cache_clear()
 
 
 def test_what_is_no_longer_accepted_is_a_move(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -18,6 +18,8 @@ raised so far (`hurst`, `hv`, `opening_range`, `stoch_rsi`), but only a saved ch
   portfolio too, which reads no indicator.
 - **The mark is on the card only**: **Formula changed** on the profile's card, in Home's table and beside the account's name, with a line of what changed, when, and how
   many rows of the journal the new version does not give or gives beside them. No note in the notification centre, no message of Telegram, and no Claude tool reads it.
+  The past orders and fills that the new version decides make no note either (they would have counted as decisions taken "While ChartLab was closed"); what is new since
+  the last run does, and so does a kill switch, wherever it fired, since it stops the account.
 - **CI holds the versions.** Every indicator's numbers are recorded with its version (`tests/fixtures/indicators.json`), and the engine's with its own. Numbers that
   moved under the same version fail, and the message names the indicator and what to raise. `scripts/engine_snapshot.py --write` refuses to record them too.
 - **Seven accounts join the recorded runs** of ADR 0331: two strategies in each of the six weightings, one of them under all five limits, and a trend portfolio of a
@@ -39,10 +41,14 @@ block). The expression language is held by expressions that use each of its func
   counted with it.
 - Not held: one bar that moves by less than some millionths of itself, a combination of choices that no recording has, another benchmark symbol, and a strategy's own Python code (its file is in the
   hash). The other limits are ADR 0331's.
+- A recorded expression that an indicator no longer accepts (a parameter removed, which the rules forbid) asks for a version of `expr` too.
+- HRP's account is on two symbols. No two symbols of the test data are correlated, and the order of three in such a tie follows the processor's rounding: a diagonal that
+  should be 0 is about 1e-8, far above the 1e-12 of a tie. That is how the app computes it today, found here and not changed (PHASE5_REVIEW, Open 11).
 - `version` is raised by hand. CI says when; what moved is for the round's ADR.
 
 ## Tests
 `tests/api/test_versions.py` (the journal's row once, the hash unmoved, the engine, an account from before, a retired one, no Claude tool), `tests/golden/test_indicator_versions.py`
 (every indicator, every output with a value, one bar that moves, an average wherever it is chosen, an expression, an addition), `tests/api/test_engine_snapshot.py` (the accounts take every limit, weighting and rhythm),
 `AccountDetail.test.tsx`, `AgentsHome.test.tsx`, `AgentsPage.test.tsx`. Checked by hand: MACD's formula and the engine's slippage changed without a version, and each
-test failed with the name of what to raise.
+test failed with the name of what to raise. The recordings were read again under three other kernels of the matrix library (Prescott, Nehalem, Haswell): none moved, the
+largest difference 1e-13. A weight or an amount 0.01% off in each of the spreads and in a limit, and one decision day less in the trend account, each fail their own recordings.

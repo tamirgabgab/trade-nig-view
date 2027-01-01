@@ -135,7 +135,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - Learn-page stub `docs/indicators/<slug>.md` required.
 - Conventions (seeding, population σ, defaults) in `docs/TRADINGVIEW_RESEARCH.md §5` — follow them.
 - **An indicator's numbers move only with its `version`** (ADR 0332): they are recorded (`tests/fixtures/indicators.json`),
-  and `test_indicator_versions.py` fails on a move under the same version, and on a new indicator until
+  and `test_indicator_versions.py` fails on a move under the same version, and on a new indicator (or
+  a new output or option of one, which is an addition under the same version) until
   `scripts/engine_snapshot.py --write` records it. A running paper account is told by the version alone. The same for
   the backtest engine and accounts: `ENGINE_VERSION` in `app/backtest/engine.py`.
 

@@ -37,7 +37,9 @@ def main() -> None:
         now = engine_runs.numbers(Path(folder))
     known = indicator_values.recorded()
     rows = engine_runs.moved({k: v for k, v in now.items() if engine_runs.recorded(k)})
-    indicators = {k: at for k in known if (at := indicator_values.moved(CATALOG[k]))}
+    indicators = {
+        k: at for k, s in CATALOG.items() if k in known and (at := indicator_values.moved(s))
+    }
     print("\n".join([*rows, *(f"- {k}: {at}" for k, at in indicators.items())]) or "Nothing moved.")
     added = [k for k in now if not engine_runs.recorded(k)]
     added += [k for k, s in CATALOG.items() if indicator_values.unrecorded(s)]

@@ -294,8 +294,13 @@ class AgentService:
             if done is None:
                 continue
             ran += 1
-            agent_id, name, definition = account[:3]
-            events = [r for r in done.appended if r.kind in ("order", "fill")]
+            agent_id, name, definition, rows, _ = account
+            appended = done.appended
+            if any(r.kind == "version" for r in appended):
+                # A new formula decided the past again: its card says so, not a note (ADR 0332).
+                last = max(r.known_at or 0 for r in rows if r.kind == "run")
+                appended = [r for r in appended if r.kind == "kill" or (r.known_at or 0) > last]
+            events = [r for r in appended if r.kind in ("order", "fill")]
             fresh = [r for r in events if not late(r, now)]
             if len(fresh) < len(events):
                 behind[name] = [r for r in events if late(r, now)]
@@ -303,7 +308,7 @@ class AgentService:
                 notes.append(_account_note(agent_id, name, definition.profile, fresh))
             notes += [
                 _stop_note(agent_id, name, definition.profile, r)
-                for r in done.appended
+                for r in appended
                 if r.kind == "kill" or r.action == "stop"
             ]
         self.stuck = stuck

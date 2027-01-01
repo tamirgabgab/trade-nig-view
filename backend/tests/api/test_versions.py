@@ -87,6 +87,8 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
     waiting = {"wall": None, "moved": [sma], "gone": 0, "added": 0}
     assert _changes(api, account) == [waiting]  # its curve is the new one's already
     step(10)
+    notes = api.get("/api/accounts/notes").json()["log"]
+    assert all(n["kind"] != "summary" for n in notes)  # the past decided again is no late decision
     step(11)
     rows = _journal(api, account)[len(before) :]
     versions = [r for r in rows if r["kind"] == "version"]

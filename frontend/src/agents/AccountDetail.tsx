@@ -523,7 +523,7 @@ export function AccountDetail({
                         {' '}
                         <Badge
                           tone="warning"
-                          title="Written after the open it was for: ChartLab was closed"
+                          title="Written after the open it was for: ChartLab was closed, or its past was decided again"
                         >
                           late
                         </Badge>

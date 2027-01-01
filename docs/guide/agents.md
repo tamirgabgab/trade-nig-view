@@ -427,7 +427,7 @@ time what it made or lost. There is at most one live account a profile, and any 
   engine. The account goes on. Under its name a line says what changed (its version before → after) and when: its curve
   and trades are computed with the new version from its start, and its journal keeps what was decided before, so the two
   can differ. Where they do, the line counts the journal's rows that the new version does not decide, and those it
-  decides that the journal did not have. The mark stays. For a record of one formula only,
+  decides that the journal did not have. The mark stays, and no note is made. For a record of one formula only,
   start a new account (**Reset**; a trend portfolio: **Retire**, then start it again).
 - **Earlier <profile> accounts** (the Portfolio card's: **Earlier portfolios**): the profile's retired accounts
   (or portfolios), each with its
@@ -634,7 +634,7 @@ model's own past expects ([Track record](#track-record)). Decided in advance, it
 - **late:** a decision written after the open it was meant for (by more than two minutes): no backend ran when its
   bar closed (see [Running the live accounts](#running-the-live-accounts)), so the account decided on it later, at
   the price it would have had. The journal keeps it as
-  written.
+  written. A decision about the past that a new formula or a rescaled history gives is marked **late** too.
 - Nothing in the journal is changed or deleted while the account exists. The model is frozen at the start: a model
   saved again later does not change a running account. An update of ChartLab that changes an indicator's formula does,
   and says so (**Formula changed**, above).
