@@ -25,8 +25,9 @@ own for now.
 - **They are put back only when the computer does not answer,** one by one as a page comes to ask for them, where nothing newer is. An app that is opened with
   the computer on never shows a kept number while the new one is on its way.
 - **Until it answers, nothing more is asked of it** (React Query's own "offline", which the app says by the computer's silence and not by the browser's idea of a
-  network). Else a tab opened a minute later would ask in vain and show an error over its kept numbers.
-- **A question is the same one tomorrow.** Some hold the day they are asked on (the tax year, now or wait, the calendar's two months): it is kept as *today*. An
+  network). Else a tab opened a minute later would ask in vain and show an error over its kept numbers. What was on its way goes on: one late answer to "are you there"
+  on a weak line ends no reading, and what fails is filled as the rest.
+- **A question is the same one tomorrow.** Some hold the day they are asked on (the tax year, now or wait, the calendar's months, a symbol's next events): it is kept as *today*. An
   indicator is asked again at each new bar: its newest answer takes the last one's place, or an open minute chart would fill the phone.
 - **The line with the time.** In place of the computer's card: *No answer from the computer. As of 01/01/2027 15:42.* The time is the **oldest** of the
   answers on the screen, so nothing there is older than it says. It stays when the chart has the whole screen. What was not kept is said too, by one sentence and not

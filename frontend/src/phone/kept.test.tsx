@@ -5,12 +5,13 @@ import userEvent from '@testing-library/user-event';
 import { apiGet, ServerDownError } from '../api/client.ts';
 import type { LedgerAccount } from '../api/ledger.ts';
 import { aroundToday } from '../calendar/events.ts';
+import { addDays } from '../components/calendar.ts';
 import { phoneCards } from '../today/cards.ts';
 import { TODAY_CARDS } from '../store/generalSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { Away } from './Away.tsx';
-import { keepAnswers, onScreen, showKept } from './kept.ts';
+import { isAllKept, keepAnswers, onScreen, showKept } from './kept.ts';
 import { PhoneTransactions } from './PhoneTransactions.tsx';
 
 const ACCOUNTS = [
@@ -170,6 +171,10 @@ describe('the phone without its computer (PH4)', () => {
         const { start, end } = aroundToday(new Date().toISOString().slice(0, 10));
         return `/calendar?start=${start}&end=${end}`;
       };
+      const events = () => {
+        const today = new Date().toISOString().slice(0, 10);
+        return ['calendar', `/calendar?start=${today}&end=${addDays(today, 92)}&symbols=AAA`];
+      };
       const bar = (end: number) => [
         'indicator',
         'ema',
@@ -178,6 +183,7 @@ describe('the phone without its computer (PH4)', () => {
       const offs = [
         read(first, taxKey(), 'tax').subscribe(() => undefined),
         read(first, ahead(), 'calendar').subscribe(() => undefined),
+        read(first, events(), 'events').subscribe(() => undefined),
         read(first, bar(5), 'five').subscribe(() => undefined),
         read(first, bar(6), 'six').subscribe(() => undefined),
       ];
@@ -212,14 +218,16 @@ describe('the phone without its computer (PH4)', () => {
         dataUpdatedAt: MONDAY,
       });
       // A page opened only now, and an indicator: the newest bar's alone.
-      const [calendar, old, newest] = [
+      const [calendar, soon, old, newest] = [
         read(next, ahead(), 'calendar'),
+        read(next, events(), 'events'),
         read(next, bar(5), 'five'),
         read(next, bar(6), 'six'),
       ];
-      for (const one of [calendar, old, newest]) one.subscribe(() => undefined);
+      for (const one of [calendar, soon, old, newest]) one.subscribe(() => undefined);
       await settle();
       expect(calendar.getCurrentResult().data).toBe('calendar of Monday');
+      expect(soon.getCurrentResult().data).toBe('events of Monday');
       expect(newest.getCurrentResult().data).toBe('six of Monday');
       expect(old.getCurrentResult()).toMatchObject({ status: 'pending', fetchStatus: 'paused' });
       expect(onScreen(next)).toEqual({ at: MONDAY, missing: true });
@@ -230,6 +238,56 @@ describe('the phone without its computer (PH4)', () => {
       expect(tax.getCurrentResult().data).toBe('tax of Tuesday');
       expect(old.getCurrentResult().data).toBe('five of Tuesday');
       next.unmount();
+    });
+
+    it('ends no reading that is on its way: it arrives, or is filled when it fails', async () => {
+      const first = new QueryClient();
+      const stop = keepAnswers(first);
+      const off = read(first, ['value'], 'value').subscribe(() => undefined);
+      await settle();
+      off();
+      stop();
+      const client = new QueryClient();
+      const ends: { arrive: (v: string) => void; fail: (e: Error) => void }[] = [];
+      const slow = (key: string) => {
+        const observer = new QueryObserver(client, {
+          queryKey: [key],
+          queryFn: ({ signal }) =>
+            new Promise<string>((arrive, fail) => {
+              signal.addEventListener('abort', () => {
+                fail(new Error('aborted'));
+              });
+              ends.push({ arrive, fail });
+            }),
+          retry: false,
+        });
+        observer.subscribe(() => undefined);
+        return observer;
+      };
+      const [value, tab] = [slow('value'), slow('a slow tab')];
+      const back = showKept(client); // one answer that was late
+      await settle();
+      expect(value.getCurrentResult().data).toBe('value of Monday');
+      expect(tab.getCurrentResult().fetchStatus).toBe('fetching');
+      ends[0]?.fail(new ServerDownError());
+      ends[1]?.arrive('eight seconds later');
+      await settle();
+      expect(value.getCurrentResult()).toMatchObject({
+        status: 'success',
+        data: 'value of Monday',
+      });
+      expect(tab.getCurrentResult().data).toBe('eight seconds later');
+      expect(isAllKept(client)).toBe(true);
+      const broken = new QueryObserver(client, {
+        queryKey: ['broken'],
+        queryFn: () => Promise.reject(new Error('500')),
+        retry: false,
+        networkMode: 'always',
+      });
+      broken.subscribe(() => undefined);
+      await settle();
+      expect(isAllKept(client)).toBe(false);
+      back();
     });
 
     it('gives nothing after seven days, and another build gives nothing of it', async () => {

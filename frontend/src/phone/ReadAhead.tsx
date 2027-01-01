@@ -1,4 +1,4 @@
-import { useIsFetching, useQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -19,7 +19,7 @@ import { Theses } from '../portfolio/Theses.tsx';
 import { PAGE_TABS } from '../routes.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
-import { isRead, keepShell, markRead, useKeeping } from './kept.ts';
+import { AGAIN_MS, isAllKept, isRead, keepShell, markRead, useKeeping } from './kept.ts';
 
 /** After the page the app opened on is there. */
 const AFTER_MS = 3000;
@@ -46,11 +46,18 @@ const pages = () =>
  */
 export function ReadAhead() {
   const on = useKeeping((s) => s.on);
+  const client = useQueryClient();
   const [reading, setReading] = useState(false);
   useEffect(() => {
     if (!on) return;
+    let tried = -Infinity;
     const begin = () => {
-      if (document.visibilityState === 'visible' && !isRead()) setReading(true);
+      // One that could not be kept whole is tried again at the next opening, not each time the app
+      // is come back to.
+      if (document.visibilityState !== 'visible' || Date.now() - tried < AGAIN_MS || isRead())
+        return;
+      tried = Date.now();
+      setReading(true);
     };
     const first = setTimeout(begin, AFTER_MS);
     document.addEventListener('visibilitychange', begin);
@@ -59,10 +66,13 @@ export function ReadAhead() {
       document.removeEventListener('visibilitychange', begin);
     };
   }, [on]);
-  const done = useCallback((all: boolean) => {
-    if (all) markRead(); // else the next opening tries again
-    setReading(false);
-  }, []);
+  const done = useCallback(
+    (shell: boolean) => {
+      if (shell && isAllKept(client)) markRead();
+      setReading(false);
+    },
+    [client],
+  );
   return on && reading ? <Reading onDone={done} /> : null;
 }
 
@@ -70,7 +80,7 @@ const TABS = PAGE_TABS.portfolio.map(([id]) => id);
 
 /** One page's part at a time, drawn outside the page: each asks for exactly what it will ask for
  *  when it is opened, whatever that is. */
-function Reading({ onDone }: { onDone: (all: boolean) => void }) {
+function Reading({ onDone }: { onDone: (shell: boolean) => void }) {
   const list = useLedgerAccounts().data;
   const holdings = useLedgerHoldings().data?.holdings;
   useLedgerTransactions();

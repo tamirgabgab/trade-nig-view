@@ -4,7 +4,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { ApiError } from '../api/client.ts';
 import { aroundToday } from '../calendar/events.ts';
+import { addDays } from '../components/calendar.ts';
 import { localToday } from '../components/lessonsView.ts';
+import { EVENT_DAYS } from '../components/useSymbolEvents.ts';
 
 /**
  * What the phone read, kept on it for when the computer is off (PH4, ADR 0323; the user's choice:
@@ -67,12 +69,20 @@ async function answers(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   return (await opened).transaction('answers', mode).objectStore('answers');
 }
 
-/** A query's question as text, the day it is asked on said as today: tomorrow it is the same one. */
+/** A query's question as text, without the day it is asked on: tomorrow it is the same one. The
+ *  calendar is asked for the months around today, for three months from it (a symbol's events, by
+ *  its exchange's day) and until the end of the year after next (a chart's marks). */
 function questionOf({ queryHash }: Query): string {
-  const { start, end } = aroundToday(localToday());
-  return queryHash
-    .replaceAll(new Date().toDateString(), 'today')
-    .replace(`start=${start}&end=${end}`, 'around today');
+  const day = localToday();
+  const { start, end } = aroundToday(day);
+  const text = queryHash.replaceAll(new Date().toDateString(), 'today');
+  if (!text.startsWith('["calendar"')) return text;
+  return text
+    .replace(`start=${start}&end=${end}`, 'around today')
+    .replace(/start=([-\d]+)&end=([-\d]+)/, (range, from: string, until: string) =>
+      until === addDays(from, EVENT_DAYS) ? 'from today' : range,
+    )
+    .replace(`end=${String(Number(day.slice(0, 4)) + 2)}-12-31`, 'for two years');
 }
 
 /** An indicator is asked again at each new bar: its newest answer takes the last one's place. */
@@ -93,8 +103,23 @@ function keep(query: Query): void {
   // What the browser cannot hold (no room, a value that is no data) is not kept.
   answers('readwrite')
     .then((s) => done(s.put(answer)))
-    .catch(noop);
+    .catch(() => {
+      unkept = true;
+    });
 }
+/** An answer of this opening that the browser did not take. */
+let unkept = false;
+
+/** Nothing that was read is missing from what is kept: no answer refused by the browser, none the
+ *  server failed to give (what it refuses it will refuse again). */
+export const isAllKept = (client: QueryClient): boolean =>
+  !unkept &&
+  client
+    .getQueryCache()
+    .getAll()
+    .every(
+      ({ state: { error } }) => error === null || (error instanceof ApiError && error.status < 500),
+    );
 
 async function dropOld(): Promise<void> {
   const store = await answers('readwrite');
@@ -137,30 +162,27 @@ export function showKept(client: QueryClient): () => void {
     if (query.queryKey[0] !== 'health') fill(query).catch(noop); // no store: the page's own words
   };
   onlineManager.setOnline(false);
-  let stop: () => void = noop;
-  let over = false;
-  void client.cancelQueries({ predicate: (q) => q.queryKey[0] !== 'health' }).then(() => {
-    if (over) return;
-    // One that waits for another answer before it asks (not active yet) too.
-    cache
-      .getAll()
-      .filter((query) => query.getObserversCount() > 0)
-      .forEach(show);
-    stop = cache.subscribe((event) => {
-      if (event.type === 'observerAdded') show(event.query as Query);
-    });
+  // One that waits for another answer before it asks (not active yet) too.
+  cache
+    .getAll()
+    .filter((query) => query.getObserversCount() > 0)
+    .forEach(show);
+  // What was on its way goes on: one slow answer to "are you there" ends no reading. When it fails
+  // it is filled as the rest.
+  const stop = cache.subscribe((event) => {
+    const failed = event.type === 'updated' && event.action.type === 'error';
+    if (failed || event.type === 'observerAdded') show(event.query as Query);
   });
   return () => {
-    over = true;
     stop();
     onlineManager.setOnline(true);
-    void client.invalidateQueries();
+    void client.invalidateQueries({}, { cancelRefetch: false });
   };
 }
 
 /** When all of it was last read ahead, by which build: one reading an hour, over its openings too. */
 const READ = 'chartlab.phoneRead';
-const AGAIN_MS = 3_600_000;
+export const AGAIN_MS = 3_600_000;
 export const isRead = (): boolean => {
   const [at, build] = (localStorage.getItem(READ) ?? '').split(' ');
   return build === script() && Date.now() - Number(at) < AGAIN_MS;
