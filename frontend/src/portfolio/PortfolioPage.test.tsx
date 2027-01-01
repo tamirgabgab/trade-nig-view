@@ -85,6 +85,8 @@ let overview: typeof OVERVIEW | null = OVERVIEW;
 /** The holdings cannot be worked out: the server answers with an error. */
 let broken = false;
 let accounts: (typeof ACCOUNT)[] = [];
+/** When the accounts are answered. */
+let late = Promise.resolve();
 let sent: { method: string; path: string; body: unknown }[] = [];
 
 function record(url: URL, init?: RequestInit) {
@@ -133,6 +135,7 @@ beforeEach(() => {
   known = false;
   unread = 1;
   accounts = [ACCOUNT];
+  late = Promise.resolve();
   sent = [];
   stubApi({
     '/api/ledger/accounts': (url, init) => {
@@ -141,7 +144,7 @@ beforeEach(() => {
         accounts = [...accounts, made];
         return jsonResponse(made, 201);
       }
-      return jsonResponse(accounts);
+      return late.then(() => jsonResponse(accounts));
     },
     '/api/ledger/holdings': () =>
       broken ? jsonResponse({ detail: 'A lot is missing' }, 500) : jsonResponse(held),
@@ -856,4 +859,23 @@ describe('The portfolio’s face (QW4)', () => {
     await user.selectOptions(account, '3');
     expect(await wall()).toEqual({ kind: 'symbols', name: 'Holdings: Idea', symbols: ['MSFT'] });
   });
+});
+
+it('opens the monthly report once the accounts are read too, on the last full month', async () => {
+  let answer = () => {};
+  late = new Promise((resolve) => {
+    answer = resolve;
+  });
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  const button = screen.getByRole('button', { name: 'Monthly report' });
+  // The transactions are in: with no account read they are of none, and the month was today's.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(button).toBeDisabled();
+  answer();
+  await waitFor(() => {
+    expect(button).toBeEnabled();
+  });
+  await userEvent.click(button);
+  const months = within(screen.getByLabelText('Month')).getAllByRole('option');
+  expect(screen.getByLabelText('Month')).toHaveValue(months[1]?.getAttribute('value'));
 });

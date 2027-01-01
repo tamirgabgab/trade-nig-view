@@ -188,7 +188,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               Import CSV
             </Button>
             <Button
-              disabled={(transactions.data ?? []).length === 0}
+              // Of an account not read yet the dialog would have no months.
+              disabled={accounts.data === undefined || (transactions.data ?? []).length === 0}
               onClick={() => {
                 setOpen({ dialog: 'month' });
               }}
