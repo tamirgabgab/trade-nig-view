@@ -1,17 +1,19 @@
-"""The backtest's numbers do not move unnoticed (ADR 0331): the runs of ``tests/engine_runs.py``
-against what was recorded of them, and against the engine's golden model on the same arguments."""
+"""The backtest's numbers do not move unnoticed (ADR 0331), nor an account's under the same
+``ENGINE_VERSION`` (ADR 0332): the runs of ``tests/engine_runs.py`` against what was recorded of
+them, and against the engine's golden model on the same arguments."""
 
 from __future__ import annotations
 
 from copy import deepcopy
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
 from app.backtest import runs
-from app.backtest.engine import CAPITAL, Run
-from tests.engine_runs import RUNS, moved, numbers
+from app.backtest.engine import CAPITAL, ENGINE_VERSION, Run
+from app.backtest.portfolio import Reason
+from tests.engine_runs import RUNS, WEIGHTINGS, moved, numbers, recorded_version
 from tests.golden.backtest_model import golden_run
 from tests.golden.test_backtest_golden import assert_same_run
 
@@ -48,9 +50,11 @@ def test_no_pinned_number_moved(ran: Ran) -> None:
     rows = "\n".join(moved(ran[0]))
     assert not rows, (
         f"The backtest's numbers moved:\n{rows}\n"
-        "Not meant: fix the code. Meant: the user decides, with an ADR that holds this table "
-        "(scripts/engine_snapshot.py prints it, and writes the new numbers with --write)."
+        "Not meant: fix the code. Meant: the user decides, with an ADR that holds this table; "
+        "raise ENGINE_VERSION, which a running account writes in its journal, and run "
+        "scripts/engine_snapshot.py --write (an indicator they read moved: its own version)."
     )
+    assert recorded_version() == ENGINE_VERSION, "scripts/engine_snapshot.py --write records it"
 
 
 def test_the_smallest_move_is_a_row_of_its_run(ran: Ran) -> None:
@@ -66,7 +70,7 @@ def test_the_smallest_move_is_a_row_of_its_run(ran: Ran) -> None:
 
 
 def test_the_golden_model_gives_the_same_runs(ran: Ran) -> None:
-    assert len(ran[1]) == 2 * len(RUNS)  # each run, and its hindsight
+    assert len(ran[1]) > 2 * len(RUNS)  # each run and its hindsight, then the accounts' sleeves
     for args, kwargs, got in ran[1]:
         assert_same_run(got, golden_run(*args, **kwargs))
 
@@ -76,7 +80,7 @@ def test_each_run_takes_the_paths_it_is_there_for(ran: Ran) -> None:
     for name, exits in EXITS.items():
         assert exits <= {trade["reason"] for trade in now[name]["trades"]}, name
         assert {trade["side"] for trade in now[name]["trades"]} == {"long", "short"}, name
-    made = dict(zip(RUNS, calls[::2], strict=True))
+    made = dict(zip(RUNS, calls[: 2 * len(RUNS) : 2], strict=True))
     orders = now["day_orders"]["decisions"]
     assert min(orders["expired"], orders["cancelled"]) > 0
     in_parts = made["day_orders"][2]
@@ -90,3 +94,13 @@ def test_each_run_takes_the_paths_it_is_there_for(ran: Ran) -> None:
     for name in ("coin_swing", "position_orders"):  # the interest: what the trades did not make
         made_by_trades = sum(trade["pnl"] for trade in now[name]["trades"])
         assert now[name]["strategy"]["net_profit"] > made_by_trades + 1
+
+
+def test_the_accounts_take_every_limit_every_weighting_and_every_rhythm(ran: Ran) -> None:
+    now = ran[0]
+    limited, *others = (now[f"account_{w}"] for w in WEIGHTINGS)
+    cut = {e["reason"] for e in limited["events"] if e["kind"] == "block"}
+    assert cut == set(get_args(Reason))
+    assert any(e["kind"] == "kill" for e in limited["events"])
+    assert len({round(a["equity"][-1], 2) for a in others}) == len(others)
+    assert {e["action"] for e in now["account_trend"]["events"]} == {"buy", "sell"}

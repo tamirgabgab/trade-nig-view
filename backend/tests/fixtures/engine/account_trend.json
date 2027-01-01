@@ -1,0 +1,4896 @@
+{
+ "buy_and_hold": {
+  "avg_r": null,
+  "cagr": 0.22249442832425217,
+  "calmar": 6.46715781731563,
+  "expectancy": null,
+  "exposure": 1.0,
+  "max_drawdown": -0.03440374189238582,
+  "max_drawdown_bars": 13,
+  "net_profit": 2582.867255460209,
+  "profit_factor": null,
+  "sharpe": 1.5026397670346885,
+  "sortino": 2.3620062032392766,
+  "total_return": 0.025828672554602194,
+  "trades": 0,
+  "volatility": 0.11197367215425452,
+  "win_rate": null
+ },
+ "equity": [
+  99579.8881831899,
+  99169.8726705659,
+  100289.71287581137,
+  100232.38760792495,
+  100602.80612846959,
+  100434.06390359654,
+  100618.84581765697,
+  101075.76801980523,
+  101095.3685578904,
+  100978.13631133373,
+  100683.14746003159,
+  100662.4492610407,
+  100347.37639930636,
+  100571.28915848803,
+  100580.4898334454,
+  100532.6935209035,
+  99603.50582752333,
+  100135.88643861216,
+  101166.41661566669,
+  100958.49900644233,
+  101169.22502712955,
+  101150.68104137853,
+  100597.57463053131,
+  99541.67859684875,
+  99593.31227563621,
+  99190.08475962936,
+  98817.12415087229,
+  97975.43148861852,
+  98742.07280543284,
+  98856.28382923687,
+  99438.23700437229,
+  99740.92160716772,
+  99343.06157145643,
+  98927.1232150739
+ ],
+ "events": [
+  {
+   "action": "buy",
+   "bar_time": 1789344000,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 6.59637074685022
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789416000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 339.31948286266567
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789344000,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 35.169788964928536
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789416000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 103.41777345204993
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789344000,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 8.326106032016181
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789416000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 13.427903802883886
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789344000,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 20.062780698472242
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789416000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 194.99119646841012
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 6.59637074685022
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789502400,
+   "price": 19.58,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 336.77516418407174
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 35.16978896492854
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789502400,
+   "price": 341.7381,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 102.87836386965851
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 8.326106032016183
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789502400,
+   "price": 622.28,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 13.3753076819943
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 0.0,
+    "to_pct": 20.062780698472245
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789502400,
+   "price": 103.4451,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 193.87815990934644
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 6.6962801148939946,
+    "to_pct": 8.004706742509304
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789502400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 65.80453397668727
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 34.91507355328878,
+    "to_pct": 35.010584984935825
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789502400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.28142744146594045
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 8.228818738200049,
+    "to_pct": 8.233390707773381
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789502400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.007431382523006387
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789430400,
+   "detail": {
+    "from_pct": 20.196254912790028,
+    "to_pct": 20.15594666039603
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789502400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.38694747303675536
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 6.7761859271541685,
+    "to_pct": 8.06859561804967
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789588800,
+   "price": 20.1,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 64.2297432872435
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 35.02459423662052,
+    "to_pct": 35.09819949418676
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789588800,
+   "price": 340.0947,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.2154886357202379
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 8.248385363911426,
+    "to_pct": 8.249043990111524
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789588800,
+   "price": 616.05,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.0009754440974365508
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 20.082264587661918,
+    "to_pct": 20.06475488496709
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789588800,
+   "price": 103.4748,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.17038257235028453
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 7.953793140547108,
+    "to_pct": 7.9892772423539995
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789588800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.788995352322744
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 35.16991466789329,
+    "to_pct": 35.189301917897794
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789588800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.05683000119060525
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 8.308493959028262,
+    "to_pct": 8.295012420438141
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789588800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.02170464082251834
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789516800,
+   "detail": {
+    "from_pct": 19.836506623926994,
+    "to_pct": 19.833743390986385
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789588800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.02698356728520707
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 8.122443868953189,
+    "to_pct": 8.105668204271115
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789675200,
+   "price": 20.12,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.828394406403504
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 35.08257127950401,
+    "to_pct": 35.12786214897226
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789675200,
+   "price": 338.0256,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.13304554966780557
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 8.327891464743253,
+    "to_pct": 8.312450848782179
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789675200,
+   "price": 618.43,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.024806771881606515
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 19.78281290124313,
+    "to_pct": 19.795354959583168
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789675200,
+   "price": 101.4453,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.12272107681943112
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 7.756958506417447,
+    "to_pct": 6.548437793991703
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789675200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 62.346808258049826
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 35.51704052440925,
+    "to_pct": 35.28551327441393
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789675200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.6729119171910496
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 8.281826407735023,
+    "to_pct": 8.330293797883419
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789675200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.0781362928486647
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789603200,
+   "detail": {
+    "from_pct": 20.05603480010567,
+    "to_pct": 19.9913501241205
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789675200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.6251416648856192
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 7.7201673649130855,
+    "to_pct": 6.523322591848357
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789761600,
+   "price": 19.33,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 62.041357547295206
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 35.65989233776746,
+    "to_pct": 35.397602473156795
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789761600,
+   "price": 346.1337,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.7600712206824589
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 8.223091840229781,
+    "to_pct": 8.28278086940364
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789761600,
+   "price": 617.11,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.09680889073517163
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 19.982572864218675,
+    "to_pct": 19.931543254271464
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1789761600,
+   "price": 103.2966,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.4965039944663445
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 6.4265402294989284,
+    "to_pct": 6.557827163558491
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789761600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 6.9077180380651955
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 34.744351468448265,
+    "to_pct": 34.77002541075138
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789761600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.0757166931873215
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 8.501212250256799,
+    "to_pct": 8.466653870375797
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789761600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.05466878564628801
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789689600,
+   "detail": {
+    "from_pct": 20.470579070705895,
+    "to_pct": 20.129907550654377
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1789761600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 3.217465687168783
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 6.392650300921436,
+    "to_pct": 6.544277456146852
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790020800,
+   "price": 19.1,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 8.01890075850261
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 34.99532142101109,
+    "to_pct": 34.87056830633208
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790020800,
+   "price": 345.04,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.3656685732026972
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 8.504395701069408,
+    "to_pct": 8.467859508248097
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790020800,
+   "price": 638.88,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.057826996117789076
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 20.485514494532037,
+    "to_pct": 20.135757034536198
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790020800,
+   "price": 107.04869999999998,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 3.3015944369926444
+  },
+  {
+   "action": "sell",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 6.750848058318246,
+    "to_pct": 6.6929915548027585
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790020800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.966629259143547
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 34.87986808875484,
+    "to_pct": 34.9014566976558
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790020800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.06319467632236232
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 8.193241120056273,
+    "to_pct": 8.216702084187547
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790020800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.038342953182234615
+  },
+  {
+   "action": "buy",
+   "bar_time": 1789948800,
+   "detail": {
+    "from_pct": 20.058134804031106,
+    "to_pct": 20.192996988068963
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790020800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 1.2776952966945678
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 6.758261085799464,
+    "to_pct": 6.698928448083222
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790107200,
+   "price": 19.61,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.03941128677387
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 34.92276073075766,
+    "to_pct": 34.935990449230566
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790107200,
+   "price": 343.55,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.03855095714325785
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 8.236416880612683,
+    "to_pct": 8.251288640343189
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790107200,
+   "price": 617.81,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.024161163282161002
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 19.916205942179253,
+    "to_pct": 20.07912133197364
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790107200,
+   "price": 105.2667,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 1.5542331548762007
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 6.784806453743807,
+    "to_pct": 8.138548188390832
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790107200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 68.46011273237914
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 34.66894151165895,
+    "to_pct": 32.37307964080075
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790107200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.763940682065202
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 8.295410296526503,
+    "to_pct": 8.278065054586069
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790107200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.028049223718244032
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790035200,
+   "detail": {
+    "from_pct": 20.210837513303385,
+    "to_pct": 20.173675628414813
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790107200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.35227240841200613
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 6.795415037766504,
+    "to_pct": 8.147002216768284
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790193600,
+   "price": 19.94,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 68.23680722750971
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 34.672098938142454,
+    "to_pct": 32.37582605691105
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790193600,
+   "price": 341.77,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.766307285217042
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 8.346596413039865,
+    "to_pct": 8.318965358444471
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790193600,
+   "price": 626.44,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.0446569079866701
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 20.219625479362282,
+    "to_pct": 20.180709854136158
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790193600,
+   "price": 106.25670000000001,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.37228872606141294
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 8.205047055452823,
+    "to_pct": 8.284532026236306
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790193600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.984895874481451
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 31.94600116141246,
+    "to_pct": 29.7271064602999
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790193600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.62441396364896
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 8.600218737576688,
+    "to_pct": 11.62293141030708
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790193600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.699131071930181
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790121600,
+   "detail": {
+    "from_pct": 20.249284042681023,
+    "to_pct": 20.283044518694787
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790193600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.31880076719622236
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 8.214700392594265,
+    "to_pct": 8.2904516473186
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790280000,
+   "price": 20.18,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.78216573170522
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 31.96969314653965,
+    "to_pct": 29.747579551351677
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790280000,
+   "price": 338.73,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.6314763514057535
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 8.52212230584298,
+    "to_pct": 11.559339136817703
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790280000,
+   "price": 644.11,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.76446457422402
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 20.426738911688265,
+    "to_pct": 20.42406139937067
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790280000,
+   "price": 107.94960000000002,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.030167531220129717
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 8.054126530481694,
+    "to_pct": 8.085924734032064
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790280000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.6389739140763186
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 29.72645348344863,
+    "to_pct": 32.0707258228295
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790280000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.998320253721648
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 11.898210858205822,
+    "to_pct": 11.792505023792904
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790280000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.16110949526456167
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790208000,
+   "detail": {
+    "from_pct": 20.347440673562726,
+    "to_pct": 20.4106243795625
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790280000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5936729349694797
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 8.067905063735047,
+    "to_pct": 8.10063861221514
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790366400,
+   "price": 19.66,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.6788176466251912
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 29.6533289115049,
+    "to_pct": 32.013028090813826
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790366400,
+   "price": 338.03,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.060484285678848
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 12.044572165554063,
+    "to_pct": 11.888633788790438
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790366400,
+   "price": 671.89,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.2350179226755449
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 20.28550876492437,
+    "to_pct": 20.36977387019007
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790366400,
+   "price": 107.3358,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.791644174164432
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 7.8748587926748135,
+    "to_pct": 3.877751086059042
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790366400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 211.5649616575421
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 32.112809018706216,
+    "to_pct": 29.942737160065107
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790366400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.473993400018569
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 11.556536680815602,
+    "to_pct": 14.700832319642968
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790366400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.870060615927746
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790294400,
+   "detail": {
+    "from_pct": 20.807486372119303,
+    "to_pct": 20.84856898008197
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790366400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.3790398923555594
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 7.891217153910858,
+    "to_pct": 3.8859897757099526
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790625600,
+   "price": 19.12,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 211.56496165754209
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 31.948543259997425,
+    "to_pct": 29.841068390076803
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790625600,
+   "price": 336.79,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 6.323798581435662
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 11.605649162182113,
+    "to_pct": 14.725957275751275
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790625600,
+   "price": 654.81,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.811383279663382
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 20.877828649217697,
+    "to_pct": 20.8938246264709
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790625600,
+   "price": 109.83059999999999,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.13801507853609252
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 3.981850092817706,
+    "to_pct": 6.6677555708127265
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790625600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 138.4470288291675
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 30.213988101439632,
+    "to_pct": 30.174780117485238
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790625600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.11611429592747811
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 14.706285439682834,
+    "to_pct": 14.722545696631842
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790625600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.025110577516581332
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790553600,
+   "detail": {
+    "from_pct": 20.43224861134383,
+    "to_pct": 20.461860891829488
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790625600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.27842891445520296
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 3.9589264083528866,
+    "to_pct": 6.646062294955568
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790712000,
+   "price": 19.51,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 139.3076547949545
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 30.312725336225743,
+    "to_pct": 30.26048427574779
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790712000,
+   "price": 342.66,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.15545844631896522
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 14.78777885481694,
+    "to_pct": 14.779937251460689
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790712000,
+   "price": 658.61,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.012360805510553519
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 20.326465690195203,
+    "to_pct": 20.37931364383305
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790712000,
+   "price": 107.01899999999999,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.4967909790954437
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 6.7485247630981195,
+    "to_pct": 5.365178494630083
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790712000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 70.62862897385992
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 29.719336080169718,
+    "to_pct": 29.818942384079545
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790712000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.29937240468377707
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 14.78485607838626,
+    "to_pct": 14.791646364571362
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790712000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.010424778293566698
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790640000,
+   "detail": {
+    "from_pct": 20.681464774492497,
+    "to_pct": 20.62111994736883
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790712000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5620034713196399
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 6.8178100459731175,
+    "to_pct": 5.406327532658521
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790798400,
+   "price": 19.86,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 71.33496690315671
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 29.731817268678384,
+    "to_pct": 29.8291448496232
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790798400,
+   "price": 334.08,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.2916928615045844
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 14.711267251748023,
+    "to_pct": 14.741330738130229
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790798400,
+   "price": 650.5,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.046206134771700214
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 20.585019821403534,
+    "to_pct": 20.543858259345576
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790798400,
+   "price": 107.2665,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.38666040460110196
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 5.322587929070967,
+    "to_pct": 5.421721342604477
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790798400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 5.088736466033005
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 29.397868385539045,
+    "to_pct": 18.226730403301815
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790798400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 34.05348283947186
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 14.995595533429572,
+    "to_pct": 21.015650589466283
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790798400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 9.130945901230536
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790726400,
+   "detail": {
+    "from_pct": 20.888064988495856,
+    "to_pct": 20.820749637820956
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790798400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.619474505376065
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 5.364789888843424,
+    "to_pct": 5.433227926606383
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790884800,
+   "price": 19.83,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.461264231491697
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 29.430003712175086,
+    "to_pct": 18.24087109680953
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790884800,
+   "price": 331.66,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 34.07594578010799
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 14.95671793457305,
+    "to_pct": 21.000838071325763
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790884800,
+   "price": 664.11,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 9.188485826964916
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 20.948242582490735,
+    "to_pct": 20.846804324898223
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790884800,
+   "price": 110.05830000000002,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.9475245469323781
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 5.3766107314246465,
+    "to_pct": 5.392581777018133
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790884800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.8218730890564205
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 18.011456651712553,
+    "to_pct": 18.018522752678663
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790884800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.021788547255062934
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 21.008630508472777,
+    "to_pct": 21.076206763942075
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790884800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.10271592509971642
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790812800,
+   "detail": {
+    "from_pct": 20.903201793376436,
+    "to_pct": 20.90053893736515
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790884800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.024366679748811345
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 5.4066279575751715,
+    "to_pct": 5.414984878396457
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790971200,
+   "price": 19.6,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.4275286973062009
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 18.078852766472206,
+    "to_pct": 18.07708318432059
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790971200,
+   "price": 326.5,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.005462766783949746
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 21.052200420036474,
+    "to_pct": 21.109273018711598
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790971200,
+   "price": 661.25,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.08655551881930723
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 20.746520144931253,
+    "to_pct": 20.774936465024542
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1790971200,
+   "price": 108.7911,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.26189804769953184
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 5.463856155006942,
+    "to_pct": 15.078740472291353
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790971200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 487.63555768987504
+  },
+  {
+   "action": "sell",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 17.465447961195707,
+    "to_pct": 11.172585090192793
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790971200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 20.00889444939447
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 21.61117567965532,
+    "to_pct": 24.43606847949605
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790971200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.185434532248752
+  },
+  {
+   "action": "buy",
+   "bar_time": 1790899200,
+   "detail": {
+    "from_pct": 20.924814549357272,
+    "to_pct": 21.11891676424438
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1790971200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 1.7767429184359549
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 5.431451473815891,
+    "to_pct": 15.058410488622165
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791230400,
+   "price": 19.76,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 491.0872196610388
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 17.308792910344177,
+    "to_pct": 11.130703300855338
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791230400,
+   "price": 314.22,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 19.825173669523927
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 21.618502530667545,
+    "to_pct": 24.43500651342797
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791230400,
+   "price": 680.66,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.168120631738131
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 21.189749625970865,
+    "to_pct": 21.221205793389743
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791230400,
+   "price": 111.53,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.2659439401953847
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 15.23706407181216,
+    "to_pct": 12.420517255196375
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791230400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 141.99982879902106
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 11.231113680286441,
+    "to_pct": 11.201814824985732
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791230400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.09315293876101072
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 24.1818091410681,
+    "to_pct": 24.245992994749084
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791230400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.09605040012247107
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791158400,
+   "detail": {
+    "from_pct": 21.12354054973109,
+    "to_pct": 21.152577502681737
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791230400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.263659018781879
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 15.43016003351981,
+    "to_pct": 12.56143749085003
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791316800,
+   "price": 20.22,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 142.829776253036
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 11.150273459804959,
+    "to_pct": 11.139122967851394
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791316800,
+   "price": 314.34,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.03624359926911147
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 24.06384521310364,
+    "to_pct": 24.15544350592895
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791316800,
+   "price": 669.4,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.1372033332599134
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 21.153228727266026,
+    "to_pct": 21.179546078476992
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791316800,
+   "price": 111.02,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.23575111678350424
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 12.428614212712299,
+    "to_pct": 15.287864070593066
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791316800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 143.8679127437507
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 11.421624228671597,
+    "to_pct": 11.356328253733787
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791316800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.20393240661627907
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 24.275999887687398,
+    "to_pct": 24.26419333961828
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791316800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.017666538841011437
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791244800,
+   "detail": {
+    "from_pct": 20.865384500637674,
+    "to_pct": 20.893694622298227
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791316800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.26055962505170344
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 12.391129325451963,
+    "to_pct": 15.255093837198627
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791403200,
+   "price": 19.93,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 144.52954669149003
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 11.363611202998623,
+    "to_pct": 11.310405324323105
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791403200,
+   "price": 320.42,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.1675526578118065
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 24.424931834060548,
+    "to_pct": 24.383543972854564
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791403200,
+   "price": 676.33,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06209550535083164
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 20.82791360510656,
+    "to_pct": 20.86446524957267
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791403200,
+   "price": 109.09,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.334136924654004
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 15.62926513046656,
+    "to_pct": 15.566612741480906
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791403200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.086250045222969
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 11.3296613104822,
+    "to_pct": 9.078681610491126
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791403200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.054035667810779
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 23.811804484242302,
+    "to_pct": 23.856371293880436
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791403200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06787062692657791
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791331200,
+   "detail": {
+    "from_pct": 20.76254579450924,
+    "to_pct": 20.815072795342026
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791403200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.4866859007954167
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 15.47175591649037,
+    "to_pct": 15.449465814883812
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791489600,
+   "price": 19.96,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.1182846776557938
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 11.378376994027192,
+    "to_pct": 9.117826358491445
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791489600,
+   "price": 318.31,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.0540356678107745
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 23.925248350208715,
+    "to_pct": 23.94309457939577
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791489600,
+   "price": 655.31,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.026619604294884525
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 20.67770643915413,
+    "to_pct": 20.744216509390874
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791489600,
+   "price": 106.76,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.6164896092803076
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 16.437193787210205,
+    "to_pct": 15.840223684487075
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791489600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 27.92065876390935
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 23.540237281270436,
+    "to_pct": 23.65350450659323
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791489600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.17461226079407163
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791417600,
+   "detail": {
+    "from_pct": 20.50826836650885,
+    "to_pct": 20.572512238232786
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791489600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.6045594439737251
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 16.498763192011587,
+    "to_pct": 15.88493907445149
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791576000,
+   "price": 21.45,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 28.60483223207649
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 23.43693924281177,
+    "to_pct": 23.571405569558717
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791576000,
+   "price": 645.5,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.20805665736911205
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 20.47139476331699,
+    "to_pct": 20.543468057957153
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791576000,
+   "price": 106.02,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.678664683870565
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 16.03020765473002,
+    "to_pct": 15.256796707415567
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791576000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 35.71118854912437
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 8.881056171751815,
+    "to_pct": 6.632498791340005
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791576000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.203245494964323
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 23.611169090897707,
+    "to_pct": 23.752569505352934
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791576000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.21857339890912167
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791504000,
+   "detail": {
+    "from_pct": 20.883794773774387,
+    "to_pct": 21.15649897615026
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791576000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 2.528967545182936
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 16.03716929159066,
+    "to_pct": 15.259908583907844
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791835200,
+   "price": 21.87,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 35.88576973656981
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 8.874386696362588,
+    "to_pct": 6.627634647428127
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791835200,
+   "price": 314.85,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.203245494964324
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 23.63823066534151,
+    "to_pct": 23.768584901911375
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791835200,
+   "price": 653.74,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.20062152018317114
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 20.78717471298517,
+    "to_pct": 21.099179043285073
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791835200,
+   "price": 108.34,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 2.9034108197893005
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 15.242572317698347,
+    "to_pct": 15.23804693367278
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791835200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.2090965577340652
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 23.440527480207237,
+    "to_pct": 23.414729487419272
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791835200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.040389024427813884
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791763200,
+   "detail": {
+    "from_pct": 21.431341994797286,
+    "to_pct": 21.540213961522216
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791835200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.998596379070459
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 15.418765450099048,
+    "to_pct": 15.371147301602624
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791921600,
+   "price": 22.08,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.1758911037834423
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 23.4666716580127,
+    "to_pct": 23.437986310931
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791921600,
+   "price": 644.92,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.04490242701915648
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 21.20571916765487,
+    "to_pct": 21.364185590216383
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1791921600,
+   "price": 108.8,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 1.4687192666817523
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 15.455308358143816,
+    "to_pct": 15.384705636273328
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791921600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.2073743405672643
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 23.367067189755222,
+    "to_pct": 23.52902381333519
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791921600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.25404322829892617
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791849600,
+   "detail": {
+    "from_pct": 21.378148805745077,
+    "to_pct": 21.365994142733282
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1791921600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.1125975494340277
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 15.290076988164985,
+    "to_pct": 15.260552016963555
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792008000,
+   "price": 22.0,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.3565218279771898
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 23.40640595321748,
+    "to_pct": 23.55925862820465
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792008000,
+   "price": 645.12,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.23932028205156985
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 21.467971081308963,
+    "to_pct": 21.435493549357883
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792008000,
+   "price": 109.51,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.2998168031210966
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 15.462914852984417,
+    "to_pct": 15.545075643703415
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792008000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.7233960287298116
+  },
+  {
+   "action": "sell",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 23.603095833186924,
+    "to_pct": 23.485172801707733
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792008000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.18431861644441527
+  },
+  {
+   "action": "buy",
+   "bar_time": 1791936000,
+   "detail": {
+    "from_pct": 21.242176874903063,
+    "to_pct": 21.31572263677025
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792008000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.684631317924986
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 15.612946126510668,
+    "to_pct": 15.659215227131575
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792094400,
+   "price": 22.63,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.0757290240421185
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 23.691974827523577,
+    "to_pct": 23.557820505704882
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792094400,
+   "price": 652.27,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.20895245024710452
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 21.158363926748716,
+    "to_pct": 21.252111735097117
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792094400,
+   "price": 108.68,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.8758751325276037
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 15.810571406823767,
+    "to_pct": 15.758705635139805
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792094400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.305599132897692
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 23.004060431003577,
+    "to_pct": 21.444903364820156
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792094400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 2.4863264746386853
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792022400,
+   "detail": {
+    "from_pct": 21.376577335038576,
+    "to_pct": 21.344902093070075
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792094400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.2943061344662568
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 15.886173031770232,
+    "to_pct": 15.81730175116487
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792180800,
+   "price": 22.77,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.05277888982846
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 22.84267111578969,
+    "to_pct": 21.318412638539684
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792180800,
+   "price": 627.29,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 2.4481321824410793
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 21.537980078633815,
+    "to_pct": 21.473832958612302
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792180800,
+   "price": 109.24,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5931890533246573
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 15.726100895694689,
+    "to_pct": 14.980034207836082
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792180800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 33.198359613159106
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 6.763167950894183,
+    "to_pct": 4.495199482446366
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792180800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.125055652643836
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 21.136666452436135,
+    "to_pct": 13.654453944537293
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792180800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 12.119109487350105
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792108800,
+   "detail": {
+    "from_pct": 21.142927914719166,
+    "to_pct": 21.855875038287024
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792180800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 6.677451395440281
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 15.595596828273251,
+    "to_pct": 14.94788691855181
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792440000,
+   "price": 22.14,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 29.100574626686182
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 6.781424374532628,
+    "to_pct": 4.5075871383557935
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792440000,
+   "price": 317.07,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.125055652643834
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 21.118019329705046,
+    "to_pct": 13.644389350342829
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792440000,
+   "price": 612.79,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 12.11714031890142
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 21.203231345695116,
+    "to_pct": 21.871991365804593
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792440000,
+   "price": 106.37,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 6.234299992867868
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 14.855550779974338,
+    "to_pct": 14.831494592377318
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792440000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.0860541267050916
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 13.882447776364055,
+    "to_pct": 13.839482428611195
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792440000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06845512319477053
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792368000,
+   "detail": {
+    "from_pct": 21.811609998232743,
+    "to_pct": 20.338336047642343
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792440000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 13.796730853663353
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 14.894175995863979,
+    "to_pct": 14.85675392096405
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792526400,
+   "price": 22.09,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.6901786728315926
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 14.027721012368286,
+    "to_pct": 13.966977101787103
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792526400,
+   "price": 630.85,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.09594607656767673
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 21.551137001461832,
+    "to_pct": 20.13035977494294
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792526400,
+   "price": 104.95,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 13.467374806598599
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 15.546056592354235,
+    "to_pct": 15.30657890847137
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792526400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 10.305341328581868
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 13.629308566203932,
+    "to_pct": 13.692698059091985
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792526400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.1024257444155251
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792454400,
+   "detail": {
+    "from_pct": 19.698472952702108,
+    "to_pct": 19.685392214051625
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792526400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.12669461726980322
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 15.412292216082504,
+    "to_pct": 15.20614769448655
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792612800,
+   "price": 22.84,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 8.94889456372016
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 13.657596725733425,
+    "to_pct": 13.716944856876964
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792612800,
+   "price": 614.83,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.09566439943488447
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 19.793213572348638,
+    "to_pct": 19.76372274996199
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792612800,
+   "price": 102.85,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.2845497021219181
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 15.309158091631463,
+    "to_pct": 15.318813722269569
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792612800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.4162921690753307
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 13.59715087275892,
+    "to_pct": 13.624083176842138
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792612800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.043810048664325814
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792540800,
+   "detail": {
+    "from_pct": 19.508130066697092,
+    "to_pct": 19.554727787386845
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792612800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.45505017793724917
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 15.337937353954256,
+    "to_pct": 15.339997110461551
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792699200,
+   "price": 22.99,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.08840686692570898
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 13.638913542008721,
+    "to_pct": 13.660969832496923
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792699200,
+   "price": 610.06,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.03576076686079421
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 19.512251406148124,
+    "to_pct": 19.558048188860667
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792699200,
+   "price": 101.33,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.4470674186111694
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 15.826792318919313,
+    "to_pct": 15.749846826147754
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792699200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.209352003149418
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 13.252245218121367,
+    "to_pct": 13.287377351766805
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792699200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.05873065030418371
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792627200,
+   "detail": {
+    "from_pct": 18.97348049932098,
+    "to_pct": 19.02703453485495
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792699200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5389809696350568
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 15.84238234514138,
+    "to_pct": 15.76146866998396
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792785600,
+   "price": 23.53,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 3.3720830231701484
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 13.279805325920261,
+    "to_pct": 13.31175450268609
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792785600,
+   "price": 587.72,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.053280523208865116
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 18.983255455570042,
+    "to_pct": 19.03531758221774
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1792785600,
+   "price": 97.47,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5235383448081627
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 16.05602116809981,
+    "to_pct": 15.472919710511936
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792785600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 23.85113777054505
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 13.308271969188171,
+    "to_pct": 13.348052856960605
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792785600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06638130457110222
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792713600,
+   "detail": {
+    "from_pct": 19.131815426845982,
+    "to_pct": 17.88581356298411
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1792785600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 12.470383818888486
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 15.997396706995588,
+    "to_pct": 15.44402136647037
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793044800,
+   "price": 24.03,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 22.724117098061157
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 13.277157667439187,
+    "to_pct": 13.32382449407151
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793044800,
+   "price": 589.82,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.07784523447816394
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 19.166687107622764,
+    "to_pct": 17.90679197824114
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793044800,
+   "price": 98.75,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 12.588167806893342
+  },
+  {
+   "action": "sell",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 15.957175030109253,
+    "to_pct": 15.81683080594345
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793044800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 5.576329766048506
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 13.045760619385256,
+    "to_pct": 13.072060833679986
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793044800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.04492649943995493
+  },
+  {
+   "action": "buy",
+   "bar_time": 1792972800,
+   "detail": {
+    "from_pct": 17.750248130778505,
+    "to_pct": 17.801717857122554
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793044800,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5187181033826367
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 15.950030328023304,
+    "to_pct": 15.81188537102363
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793131200,
+   "price": 24.86,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 5.492085812601317
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 12.970580107593813,
+    "to_pct": 13.005893899468498
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793131200,
+   "price": 575.17,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06064908319672213
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 17.800019956880973,
+    "to_pct": 17.843368398656796
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793131200,
+   "price": 98.33,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.4354548754036216
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 15.757976528295249,
+    "to_pct": 15.795821846784635
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793131200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.5095353988983975
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 4.57727607504777,
+    "to_pct": 7.0075047244528195
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793131200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.497910406899002
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 13.19976402730854,
+    "to_pct": 13.170722379184916
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793131200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.04916410373200835
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793059200,
+   "detail": {
+    "from_pct": 17.994092156551854,
+    "to_pct": 17.971425196367573
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793131200,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.22589322098348455
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 15.854907522005151,
+    "to_pct": 15.870603366649163
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793217600,
+   "price": 25.07,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 0.6144424740438978
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 4.575450719381289,
+    "to_pct": 7.00682965622112
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793217600,
+   "price": 322.0,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.504184261459558
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 13.19015509818276,
+    "to_pct": 13.163112869889169
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793217600,
+   "price": 586.65,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.046088772183679794
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 17.8827837756292,
+    "to_pct": 17.880734720181003
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793217600,
+   "price": 99.11,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.022767497737987696
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 15.725513505833034,
+    "to_pct": 15.783479704713907
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793217600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.3191344157411677
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 7.165845894873354,
+    "to_pct": 7.049710166435674
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793217600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.3504942535596834
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 13.072869700001089,
+    "to_pct": 13.10816266638203
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793217600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.06020237024705844
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793145600,
+   "detail": {
+    "from_pct": 18.116975259488594,
+    "to_pct": 18.14521363803384
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793217600,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.27947230609199125
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 15.644707250575996,
+    "to_pct": 15.718007759183347
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793304000,
+   "price": 24.81,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 2.9471115046213185
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 7.10931673051452,
+    "to_pct": 7.009934419738903
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793304000,
+   "price": 327.99,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 0.3023404650828585
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 13.223933365667007,
+    "to_pct": 13.239443205296844
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793304000,
+   "price": 591.67,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.026130584542018997
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 18.118245897080172,
+    "to_pct": 18.142499387078207
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793304000,
+   "price": 100.82,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.23982676678215142
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 15.359789244331726,
+    "to_pct": 15.403782464689698
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793304000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.8104478868055467
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 7.091602058147258,
+    "to_pct": 9.501051005718955
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793304000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.245052217201285
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 13.575239682849089,
+    "to_pct": 13.501421826403046
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793304000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.12140005724583935
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793232000,
+   "detail": {
+    "from_pct": 17.879513166695137,
+    "to_pct": 17.936308987612666
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793304000,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.5703296001628703
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 15.376949753871413,
+    "to_pct": 15.417288232551812
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793390400,
+   "price": 24.14,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 1.6499141544379654
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 7.122733136081847,
+    "to_pct": 9.522378679844557
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793390400,
+   "price": 331.46,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 7.183664817421761
+  },
+  {
+   "action": "sell",
+   "at": "open",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 13.659926602641958,
+    "to_pct": 13.576363113701964
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793390400,
+   "price": 607.15,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 0.13686544403206202
+  },
+  {
+   "action": "buy",
+   "at": "open",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 17.69503694416526,
+    "to_pct": 17.784218441372463
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793390400,
+   "price": 97.8,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 0.9025178794266928
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 15.19130078394158,
+    "to_pct": 17.013039971309336
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793390400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "AAPL",
+   "units": 75.99917757217221
+  },
+  {
+   "action": "buy",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 9.649478800928716,
+    "to_pct": 30.507817885671923
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793390400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "SPY",
+   "units": 61.62218847015858
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 13.644947039650793,
+    "to_pct": 10.590594509533018
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793390400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "MSFT",
+   "units": 4.966857287030858
+  },
+  {
+   "action": "sell",
+   "bar_time": 1793318400,
+   "detail": {
+    "from_pct": 17.687938339167815,
+    "to_pct": 16.0348652752446
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793390400,
+   "reason": "rebalance",
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Trend portfolio \u00b7 Average",
+   "symbol": "JPM",
+   "units": 16.863887323354778
+  }
+ ],
+ "strategy": {
+  "avg_r": null,
+  "cagr": -0.08146683964158823,
+  "calmar": -2.580610466070193,
+  "expectancy": null,
+  "exposure": 1.0,
+  "max_drawdown": -0.03156882478495393,
+  "max_drawdown_bars": 13,
+  "net_profit": -1072.8767849261058,
+  "profit_factor": null,
+  "sharpe": -1.4647029516232901,
+  "sortino": -2.046032662794376,
+  "total_return": -0.010728767849261023,
+  "trades": 0,
+  "volatility": 0.08240381344316369,
+  "win_rate": null
+ }
+}
