@@ -11,6 +11,7 @@ from app.agent.service import Note
 from app.data.alerts import Alert, Fired
 from app.data.follow_ups import Line
 from app.ledger.guard import Said
+from app.phone.pairing import Event
 from app.storage.inbox import Inbox, Link, NewMessage
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,25 @@ def backup(text: str, day: str) -> list[NewMessage]:
     """A failed backup, once a ``day``: the backend tries again every hour."""
     key = f"backup:{day}:{text}"[:128]
     return [NewMessage(kind="backup", title=text[:500], link=Link(settings="storage"), key=key)]
+
+
+def phone(event: Event, key: str, name: str) -> list[NewMessage]:
+    """A phone that was paired, or a code that five wrong tries ended (PH1)."""
+    title = f"{name} was paired with ChartLab" if event == "paired" else "A pairing code was ended"
+    body = (
+        "If it was not you: Settings, Phone, Disconnect."
+        if event == "paired"
+        else "It was typed wrong five times. Nothing was opened."
+    )
+    return [
+        NewMessage(
+            kind="service",
+            title=title,
+            body=body,
+            link=Link(settings="phone"),
+            key=f"phone:{event}:{key}",
+        )
+    ]
 
 
 def keep(inbox: Inbox, messages: Sequence[NewMessage]) -> None:

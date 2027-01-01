@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>ChartLab</title>
+    <link rel="stylesheet" href="/pair.css" />
+    <script src="/pair.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Pair this phone</h1>
+      <p>On the computer, open ChartLab’s Settings › Phone and press <b>Show a code</b>.</p>
+      <form id="form">
+        <label for="code">The code’s eight digits</label>
+        <input
+          id="code"
+          name="code"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="9"
+          required
+          aria-describedby="said"
+        />
+        <p id="said" role="alert"></p>
+        <button type="submit">Pair this phone</button>
+      </form>
+      <p class="hint">
+        This phone will read ChartLab until you disconnect it there, or until 90 days pass without a
+        visit. It changes nothing on the computer.
+      </p>
+    </main>
+  </body>
+</html>

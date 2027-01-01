@@ -4,7 +4,8 @@ page on http://localhost:5173, the address the browser keeps the app's settings 
 The desktop shortcut (``dev.ps1 -Open``) and the background task (``agents-background.ps1``)
 start it; development keeps Vite (``dev.ps1`` without ``-Open``, ``dev.sh``). Before it binds, it
 rebuilds the page when the frontend's code changed (``app.ui``); a failed build serves the last
-one. Both ports listen on this machine only (ADR 0056)::
+one. Both ports listen on this machine only (ADR 0056), and so does the phone's, which opens only
+once ``scripts/phone-setup`` ran (PH1, ADR 0320)::
 
     uv run python -m app.serve
 """
@@ -20,7 +21,8 @@ import sys
 import uvicorn
 
 from app import ui
-from app.config import REPO_ROOT
+from app.config import REPO_ROOT, get_settings
+from app.phone import door, pairing
 
 API = ("127.0.0.1", 8000)
 UI_PORT = 5173
@@ -66,6 +68,19 @@ def page_sockets(port: int) -> list[socket.socket]:
     return sockets
 
 
+def phone_sockets(port: int) -> list[socket.socket]:
+    """The phone's port, when it was set up; a taken one is a warning, and the door stays shut."""
+    if pairing.address(get_settings().chartlab_data_dir / "phone") is None:
+        return []
+    try:
+        sock = bind("127.0.0.1", port)
+    except OSError as error:
+        print(f"WARNING: the phone's port {port} is taken ({error})", file=sys.stderr)
+        return []
+    os.environ["CHARTLAB_PHONE_PORT"] = str(port)  # read by create_app
+    return [sock]
+
+
 def refresh_page() -> None:
     """Rebuild the page when the frontend's code changed; a failure keeps the last build."""
     key = ui.stamp(FRONTEND)
@@ -82,7 +97,8 @@ def refresh_page() -> None:
 def main() -> None:
     refresh_page()
     os.environ["CHARTLAB_UI_DIR"] = str(DIST)  # read by create_app; no build there: the API only
-    sockets = [bind(*API), *page_sockets(UI_PORT)]
+    sockets = [bind(*API), *page_sockets(UI_PORT), *phone_sockets(door.PORT)]
+    get_settings.cache_clear()  # the phone's port above
     # timeout_graceful_shutdown: an open page holds the live-price stream (/api/live) forever.
     config = uvicorn.Config("app.main:create_app", factory=True, timeout_graceful_shutdown=3)
     uvicorn.Server(config).run(sockets=sockets)

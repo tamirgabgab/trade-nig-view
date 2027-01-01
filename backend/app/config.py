@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "::1"]
     )
+    # The phone's port (PH1, ADR 0320), set by the launcher (app.serve) when it opened it; empty:
+    # no door in this process.
+    chartlab_phone_port: int | None = None
     log_level: str = "INFO"
     # The built frontend served at / (OP1, ADR 0207): set by the launcher (app.serve) and the E2E
     # backend; empty (development, the tests): the API only.

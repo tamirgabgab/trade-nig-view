@@ -86,6 +86,7 @@ from app.api import (
     notify,
     optimal,
     passport,
+    phone,
     plane,
     planner,
     practice,
@@ -225,6 +226,8 @@ from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
 from app.notify import inbox_feed, telegram
 from app.notify.service import Notifier, Outbox, zone_of
+from app.phone import pairing
+from app.phone.door import Door
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
@@ -501,6 +504,14 @@ async def _guarded(request: Request, call_next: Next) -> Response:
     return response
 
 
+async def _let_in(request: Request, call_next: Next) -> Response:
+    """The phone's port has its own rules (PH1, ADR 0320); every other one is this machine's."""
+    door: Door = request.app.state.door
+    if door.at(request):
+        return await door.answer(request, call_next)
+    return await _local_only(request, call_next)
+
+
 async def _local_only(request: Request, call_next: Next) -> Response:
     """Answer this machine only (ADR 0056): another Host name is a page whose DNS name was pointed
     at 127.0.0.1 (rebinding); a change with another Origin is another site's page (CSRF: a POST
@@ -646,7 +657,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.allowed_hosts = settings.chartlab_allowed_hosts
     app.state.ports = {urlsplit(o).port for o in settings.chartlab_cors_origins}
     app.middleware("http")(_numbers_in_range)
-    app.middleware("http")(_local_only)
+    app.middleware("http")(_let_in)
     app.middleware("http")(_guarded)  # added last: runs first, so a refusal has them too
     register_error_handlers(app)
 
@@ -852,6 +863,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # XY12 (ADR 0190): the real portfolio's ledger, typed or imported (Claude: XY16's switch).
     app.state.ledger = LedgerStore(app_db)
     app.state.marks = Marks(app_db)  # DC1 (ADR 0276)
+    # PH1 (ADR 0320): the phones, and the one port they may use.
+    phone_dir = settings.chartlab_data_dir / "phone"
+
+    def phone_said(event: pairing.Event, key: str, name: str) -> None:
+        inbox_feed.keep(inbox, inbox_feed.phone(event, key, name))
+
+    app.state.door = Door(
+        pairing.address(phone_dir),
+        settings.chartlab_phone_port,
+        pairing.Phones(phone_dir, phone_said),
+    )
     app.state.demo_day = DemoDay(settings.chartlab_data_dir / "demo-day.txt")
 
     def rang(firings: Sequence[tuple[Fired, Alert]]) -> None:
@@ -1184,6 +1206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_worth_api.router,
         alerts.router,
         board.router,
+        phone.router,
         expressions.router,
         lanes.router,
         machines.router,
