@@ -775,7 +775,7 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 ### The tax year
 
 At the top of the tab: one tax year together, this one at first. **Year** opens an earlier one. It is an estimate to read: it
-recommends no sale and writes nothing.
+recommends no sale and writes nothing. A year worked out by hand is in [One tax year: sell now, or in January](learn:one-tax-year).
 
 ![The tax year](img/portfolio-tax-year.png)
 
@@ -815,7 +815,8 @@ An earlier year is a summary: nothing can lower it, and it has no last day.
 ### Now, or wait
 
 In **The tax year**: what a sale of a whole holding leaves today, beside the same sale on the next day that changes its tax. Both are at
-today's price and dollar. It recommends neither.
+today's price and dollar. It recommends neither. The same sums step by step, on invented numbers: [One tax
+year](learn:one-tax-year#worked-example).
 
 - **The days:** 1 January, which is the next tax year; 1 July, for an account with no tax withheld, whose advance is then due half a year
   later; and the first day on which a loss is no longer near a buy. Only a holding that one of them changes by the **Smallest

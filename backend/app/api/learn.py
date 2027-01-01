@@ -186,6 +186,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "portfolio-risk-tax": "The real portfolio's risk and tax",
     # Goals and the employer's shares (RM11, the user's answer before it: one new page).
     "portfolio-goals": "Goals and the employer's shares",
+    # One tax year and a sale put off (Phase TX, TX4, ADRs 0310 and 0311).
+    "one-tax-year": "One tax year: sell now, or in January",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.
