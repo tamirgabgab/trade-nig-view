@@ -149,6 +149,14 @@ def every_number(client: TestClient) -> int:
         of = {"account_id": key[0], "symbol": key[1]}
         found += [explained(client, want, k, **of) for k, want in numbers.items()]
     found += [explained(client, sold[k], k) for k in ("tax", "fees", "after_tax")]
+    for y in ok(client, "income", fetch=False)["years"]:
+        due = y["left_to_pay"] + y["tax_paid"] + y["advance_paid"]
+        found.append(explained(client, due, "year_tax", year=y["year"]))
+        numbers = {"gains": y["gains"], "losses": -y["losses"], "dividends": y["dividends"]}
+        found += [
+            explained(client, want or None, f"year_{k}", year=y["year"])
+            for k, want in numbers.items()
+        ]
     return sum(f is not None for f in found)
 
 
@@ -220,6 +228,9 @@ def test_an_empty_portfolio_and_a_number_it_has_not(rich_client: TestClient) -> 
     explained(rich_client, None, "value", account_id=99)
     explained(rich_client, None, "price", symbol="AAPL")
     explained(rich_client, None, "price", account_id=99, symbol="AAPL")
+    explained(rich_client, 0.0, "year_tax", year=2026)
+    explained(rich_client, None, "year_tax")
+    explained(rich_client, None, "value", year=2026)
     assert rich_client.get("/api/ledger/explain", params={"number": "odds"}).status_code == 422
 
 

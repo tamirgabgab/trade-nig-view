@@ -16458,7 +16458,11 @@
                 "cost_ils",
                 "tax",
                 "fees",
-                "after_tax"
+                "after_tax",
+                "year_tax",
+                "year_gains",
+                "year_losses",
+                "year_dividends"
               ],
               "type": "string",
               "description": "As `/overview` and `/if-sold` name it",
@@ -16502,6 +16506,26 @@
               "title": "Symbol"
             },
             "description": "One holding's"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1948
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Of `/tax-year`",
+              "title": "Year"
+            },
+            "description": "Of `/tax-year`"
           }
         ],
         "responses": {
@@ -17909,6 +17933,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerVar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/tax-year": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Tax Year Page",
+        "description": "One tax year: what was realized and what it owes, who takes it, what it has room for and its\nlast days (estimated: a page to read, not a filing). A year that is over has no room or days.",
+        "operationId": "tax_year_page_api_ledger_tax_year_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1948
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "null: this year",
+              "title": "Year"
+            },
+            "description": "null: this year"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerYearPage"
                 }
               }
             }
@@ -58341,7 +58419,7 @@
           "late": {
             "type": "boolean",
             "title": "Late",
-            "description": "A sale today may settle only in January"
+            "description": "By the bank's answer in Settings > Tax, or while it is not known, a sale today may be in the next year's report"
           },
           "not_modelled": {
             "items": {
@@ -59324,6 +59402,37 @@
         ],
         "title": "LedgerStressLine"
       },
+      "LedgerSurtaxRoom": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income",
+            "description": "The yearly income of Settings > Tax"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "The portfolio's income of the year that the surtax counts"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "Below 0: what is above the threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold",
+          "income",
+          "capital",
+          "left"
+        ],
+        "title": "LedgerSurtaxRoom"
+      },
       "LedgerSymbolThesis": {
         "properties": {
           "symbol": {
@@ -59388,6 +59497,94 @@
           "weights"
         ],
         "title": "LedgerTargetsIn"
+      },
+      "LedgerTaxBank": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "assumed": {
+            "type": "boolean",
+            "title": "Assumed",
+            "description": "By its currency: not set in Fees & tax"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "About what it should have withheld on the year's sales, less the dividend tax its losses return"
+          },
+          "recorded": {
+            "type": "number",
+            "title": "Recorded",
+            "description": "The year's tax rows of the account in the ledger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "assumed",
+          "tax",
+          "recorded"
+        ],
+        "title": "LedgerTaxBank",
+        "description": "An account with Israel's tax withheld, its year closed by itself; shekels."
+      },
+      "LedgerTaxOwn": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "description": "Those with a sale, income or tax in the year"
+          },
+          "assumed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumed",
+            "description": "Of them, by their currency: not set in Fees & tax"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "With the loss carried into the year, and the whole portfolio's surtax"
+          },
+          "recorded": {
+            "type": "number",
+            "title": "Recorded",
+            "description": "Their tax rows in the ledger"
+          },
+          "advances": {
+            "type": "number",
+            "title": "Advances",
+            "description": "Marked as paid with the half-year reports"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "`tax` less the two; below 0: paid too much"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "assumed",
+          "tax",
+          "recorded",
+          "advances",
+          "left"
+        ],
+        "title": "LedgerTaxOwn",
+        "description": "The accounts with no tax withheld, together; shekels."
       },
       "LedgerTaxPapers": {
         "properties": {
@@ -60242,6 +60439,37 @@
         "title": "LedgerTransactionIn",
         "description": "A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its\ngross total, which wins when both are given)."
       },
+      "LedgerTurnedSale": {
+        "properties": {
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "settles": {
+            "type": "string",
+            "format": "date",
+            "title": "Settles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "symbol",
+          "day",
+          "settles"
+        ],
+        "title": "LedgerTurnedSale",
+        "description": "A sale of the year that settled only in the next one."
+      },
       "LedgerUnfilled": {
         "properties": {
           "group": {
@@ -60608,6 +60836,82 @@
         ],
         "title": "LedgerVarWalked"
       },
+      "LedgerVenue": {
+        "properties": {
+          "venue": {
+            "type": "string",
+            "enum": [
+              "new_york",
+              "tel_aviv",
+              "london",
+              "europe",
+              "crypto",
+              "fund"
+            ],
+            "title": "Venue"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "What the taxed accounts hold there"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerVenueDays"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: ask the bank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "venue",
+          "symbols",
+          "days"
+        ],
+        "title": "LedgerVenue"
+      },
+      "LedgerVenueDays": {
+        "properties": {
+          "trade": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade",
+            "description": "The last day it is open in the year"
+          },
+          "trade_settles": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Settles"
+          },
+          "safe": {
+            "type": "string",
+            "format": "date",
+            "title": "Safe",
+            "description": "The last one whose sale settles inside the year too"
+          },
+          "safe_settles": {
+            "type": "string",
+            "format": "date",
+            "title": "Safe Settles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade",
+          "trade_settles",
+          "safe",
+          "safe_settles"
+        ],
+        "title": "LedgerVenueDays"
+      },
       "LedgerVest": {
         "properties": {
           "day": {
@@ -60782,12 +61086,12 @@
             "type": "string",
             "format": "date",
             "title": "Safe Day",
-            "description": "The last day whose sale also settles inside the year"
+            "description": "New York's last day whose sale is in the year by the bank's answer in Settings > Tax; not known: whose sale also settles inside the year"
           },
           "late": {
             "type": "boolean",
             "title": "Late",
-            "description": "It is past: a sale today may settle only in January"
+            "description": "It is past: a sale today may be in the next year's report"
           },
           "slow": {
             "anyOf": [
@@ -61029,7 +61333,7 @@
           "late"
         ],
         "title": "LedgerYearEndSlow",
-        "description": "The listed symbols of an exchange whose sales take two business days to settle."
+        "description": "The listed symbols with an earlier last day than `safe_day`, and the earliest of them."
       },
       "LedgerYearEndTogether": {
         "properties": {
@@ -61049,6 +61353,11 @@
             "type": "number",
             "title": "Saving",
             "description": "Not the lines' sum: they share the year's gains"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends",
+            "description": "Of `saving`, the dividends' tax it returns: a loss carried on is set against later gains only"
           },
           "used": {
             "type": "number",
@@ -61072,12 +61381,159 @@
           "loss",
           "fees",
           "saving",
+          "dividends",
           "used",
           "left",
           "saving_without"
         ],
         "title": "LedgerYearEndTogether",
         "description": "The lines picked, all sold today; shekels."
+      },
+      "LedgerYearPage": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "The ones to choose from, newest first"
+          },
+          "of": {
+            "$ref": "#/components/schemas/LedgerTaxYear",
+            "description": "The year as `/income` has it"
+          },
+          "banks": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerTaxBank"
+            },
+            "type": "array",
+            "title": "Banks"
+          },
+          "own": {
+            "$ref": "#/components/schemas/LedgerTaxOwn"
+          },
+          "between": {
+            "type": "number",
+            "title": "Between",
+            "description": "What closing the accounts together changes, which only a yearly return does: the year's tax less `banks`' and `own`'s"
+          },
+          "unused_own": {
+            "type": "number",
+            "title": "Unused Own",
+            "description": "Of the year's own losses, what nothing used"
+          },
+          "unused_carried": {
+            "type": "number",
+            "title": "Unused Carried",
+            "description": "Of the loss carried into it, what nothing used"
+          },
+          "free_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Gain",
+            "description": "A gain in Israel that would still add no tax; null: none adds any, or the year is over"
+          },
+          "free_gain_abroad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Gain Abroad",
+            "description": "The same, a gain from abroad"
+          },
+          "surtax_room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSurtaxRoom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no yearly income in Settings > Tax, or the year is over"
+          },
+          "bank_year": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "trade",
+              "settlement"
+            ],
+            "title": "Bank Year",
+            "description": "What the bank counts a sale by (Settings > Tax)"
+          },
+          "venues": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerVenue"
+            },
+            "type": "array",
+            "title": "Venues",
+            "description": "Empty: the year is over"
+          },
+          "turned": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerTurnedSale"
+            },
+            "type": "array",
+            "title": "Turned",
+            "description": "Empty too when the bank counts by the trade's day"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "year",
+          "years",
+          "of",
+          "banks",
+          "own",
+          "between",
+          "unused_own",
+          "unused_carried",
+          "free_gain",
+          "free_gain_abroad",
+          "surtax_room",
+          "bank_year",
+          "venues",
+          "turned",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerYearPage"
       },
       "LessonCell": {
         "properties": {
@@ -74351,6 +74807,16 @@
             "minimum": 0.0,
             "title": "Bought Back Days",
             "default": 7
+          },
+          "bank_year": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "trade",
+              "settlement"
+            ],
+            "title": "Bank Year",
+            "default": "unknown"
           },
           "min_saving_ils": {
             "type": "number",

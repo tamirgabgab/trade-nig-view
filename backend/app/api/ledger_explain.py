@@ -54,6 +54,10 @@ Number = Literal[
     "tax",
     "fees",
     "after_tax",
+    "year_tax",
+    "year_gains",
+    "year_losses",
+    "year_dividends",
 ]
 #: The ledger's words for its rows, as the screen has them.
 KINDS: dict[str, str] = {
@@ -654,6 +658,8 @@ def nothing(label: str, why: str = "nothing") -> Fact:
 
 #: The numbers of the tax if all were sold today.
 SOLD = ("tax", "fees", "after_tax")
+#: The tax page's, of its ``year``.
+YEAR = ("year_tax", "year_gains", "year_losses", "year_dividends")
 
 
 @router.get("/explain", response_model=Fact, response_model_exclude_defaults=True)
@@ -666,14 +672,15 @@ def explain(
     number: Annotated[Number, Query(description="As `/overview` and `/if-sold` name it")],
     account_id: Annotated[int | None, Query(description="None: every real account")] = None,
     symbol: Annotated[str | None, Query(max_length=32, description="One holding's")] = None,
+    year: Annotated[int | None, Query(ge=1948, le=2100, description="Of `/tax-year`")] = None,
 ) -> Fact:
     """Where ``number`` comes from, step by step (module docstring); a 404 when the page has no
     such number, or shows none."""
     key = None if account_id is None or symbol is None else (account_id, symbol)
     missing = LedgerNotFoundError("The portfolio has no such number now")
-    if symbol is not None and key is None:
+    if (symbol is not None and key is None) or (number in YEAR) != (year is not None):
         raise missing
-    desk = Desk(store, universe, service, macro, settings) if number in SOLD else None
+    desk = Desk(store, universe, service, macro, settings) if number in (*SOLD, *YEAR) else None
     model = any(a.id == account_id and a.kind == "model" for a in store.accounts())
     face = Face(store, universe, service, macro, model=model)
     if (account_id is not None and account_id not in face.accounts) or (
@@ -681,7 +688,9 @@ def explain(
     ):
         raise missing
     explainer = Explainer(face)
-    if desk is not None:
+    if desk is not None and year is not None:
+        got = TaxExplainer(explainer, desk).of_year(number, year)
+    elif desk is not None:
         got = TaxExplainer(explainer, desk).explain(number, key)
     elif key is not None:
         got = (explainer.holding(number, key), shown_holding(face, number, key))

@@ -543,6 +543,34 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
     )
 
 
+def tax_years(
+    store: LedgerStore, ground: Ground, years: Sequence[tax.TaxYear]
+) -> list[LedgerTaxYear]:
+    """``years`` as the screens have them."""
+    # The same years with no loss at risk counted, for what each would then owe.
+    last = max((y.year for y in years), default=0)
+    without = {
+        w.year: w.due for w in replace(ground.base, pieces=ground.recorded.without).years(last)
+    }
+    risks: dict[int, float] = defaultdict(float)
+    for _, day, loss in ground.recorded.risks:
+        risks[day.year] += loss
+    advanced: dict[int, float] = defaultdict(float)
+    for (year, _), amount in store.advances().items():
+        advanced[year] += amount or 0.0
+    return [
+        LedgerTaxYear(
+            **asdict(y),
+            at_risk=risks[y.year],
+            more_without=without.get(y.year, y.due) - y.due,
+            foreign_left_until=y.year + CREDIT_YEARS,
+            advance_paid=advanced[y.year],
+            left_to_pay=y.due - y.tax_paid - advanced[y.year],
+        )
+        for y in years
+    ]
+
+
 # Account terms
 
 
@@ -759,31 +787,12 @@ def portfolio_income(
         warnings.append(f"{missing} dollar dividends or interest with no rate are left out")
     ground = taxed(today, store, settings, ix)
     base = ground.base
-    years = base.years(today.days[-1].year)
-    # The same years with no loss at risk counted, for what each would then owe.
-    without = replace(base, pieces=ground.recorded.without).years(today.days[-1].year)
-    risks: dict[int, float] = defaultdict(float)
-    for _, day, loss in ground.recorded.risks:
-        risks[day.year] += loss
-    advanced: dict[int, float] = defaultdict(float)
-    for (year, _), amount in store.advances().items():
-        advanced[year] += amount or 0.0
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
         expected=[LedgerExpected(**asdict(e)) for e in expected],
         not_covered=not_covered,
-        years=[
-            LedgerTaxYear(
-                **asdict(y),
-                at_risk=risks[y.year],
-                more_without=w.due - y.due,
-                foreign_left_until=y.year + CREDIT_YEARS,
-                advance_paid=advanced[y.year],
-                left_to_pay=y.due - y.tax_paid - advanced[y.year],
-            )
-            for y, w in zip(years, without, strict=True)
-        ],
+        years=tax_years(store, ground, base.years(today.days[-1].year)),
         carried_loss=None
         if base.carried is None
         else LedgerCarriedLossIn(amount=base.carried[0], year=base.carried[1]),

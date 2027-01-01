@@ -198,14 +198,14 @@ class Desk:
                     held, self.terms[key[0]], ix, self.day, self.today.rate, whole
                 )
 
-    def venue(self, key: tuple[int, str]) -> Venue:
-        """Where the holding ``key`` is sold."""
-        info = symbol_info(self.today.universe, key[1])
-        return venue_of(key[1], info, self.sellers[key].currency)
+    def venue(self, symbol: str, currency: Currency) -> Venue:
+        """Where ``symbol``, kept in ``currency``, is sold."""
+        return venue_of(symbol, symbol_info(self.today.universe, symbol), currency)
 
     def last_day(self, key: tuple[int, str]) -> date:
         """The last day whose sale of ``key`` is in this year, by the bank's answer."""
-        return last_days(self.venue(key), self.day.year).by(self.bank)
+        venue = self.venue(key[1], self.sellers[key].currency)
+        return last_days(venue, self.day.year).by(self.bank)
 
     def counted(self, sales: Iterable[tuple[Seller, Sale]], day: date) -> bb.Counted:
         """The sales' pieces for the tax of ``day``'s year, all sold on it: none of an exempt

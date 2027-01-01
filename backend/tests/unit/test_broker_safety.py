@@ -217,6 +217,21 @@ def test_no_claude_tool_reads_the_notification_centre_or_today() -> None:
     assert len(sources) > 10
 
 
+def test_no_claude_tool_reads_the_tax_page() -> None:
+    """TX2's page of a tax year is the ledger's: no portfolio tool reads it either, with XY16's
+    switch on. The year-end list's tool is as it was."""
+    named = re.compile(r"tax-year|tax_year")
+    assert not [t.endpoint for t in catalog.PORTFOLIO.values() if named.search(t.endpoint)]
+    sources = [
+        *(REPO_ROOT / "backend" / "app" / "assistant").glob("*.py"),
+        *(REPO_ROOT / "backend" / "app" / "tools").glob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.md"),
+    ]
+    assert [f.name for f in sources if "ledger/tax-year" in f.read_text(encoding="utf-8")] == []
+    assert len(sources) > 10
+
+
 def test_no_claude_tool_reads_the_marks_or_runs_the_demo_day() -> None:
     """DC1's notes may say anything, and the demo day reads the ledger: no tool of the chat, the MCP
     server or the catalogue, no proposal and no skill names either endpoint."""

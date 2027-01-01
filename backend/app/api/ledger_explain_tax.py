@@ -66,6 +66,31 @@ class TaxExplainer:
         fact = self.added("Tax if all were sold today", list(self.sales.values()))
         return fact.model_copy(update={"notes": self.desk.sale_notes(self.sales)})
 
+    def of_year(self, number: str, year: int) -> tuple[Fact | None, float | None]:
+        """A number of the tax page's ``year`` (TX2), taken apart, and as the screen has it."""
+        y, recorded = self.desk.base.year(year), self.desk.ground.recorded
+        match number:
+            case "year_gains" | "year_losses":
+                gains, losses = self.pieces(year, [recorded])
+                rows, shown = (gains, y.gains) if number == "year_gains" else (losses, -y.losses)
+                label = "Gains" if number == "year_gains" else "Losses"
+                return (total(label, rows) if rows else None), shown
+            case "year_dividends":
+                paid = [
+                    shekels(
+                        f"Dividend {d.symbol}",
+                        d.gross,
+                        source="Your ledger, at the rate of its day",
+                        day=d.day,
+                        link=FactLink(to="day", id=d.day.isoformat()),
+                    )
+                    for d in self.desk.base.dividends
+                    if d.day.year == year
+                ]
+                return (total("Dividends, before tax", paid) if paid else None), y.dividends
+            case _:
+                return self.year(f"The tax of {year}", year, [recorded]), y.due
+
     # Fees
 
     def fees(self) -> Fact:
@@ -153,14 +178,7 @@ class TaxExplainer:
 
     def taxable(self, y: tax.TaxYear, year: int, counted: Sequence[bb.Counted]) -> Fact:
         """The year's gains less the losses set against them."""
-        pieces = [
-            (row, sold[1] or 0.0)
-            for c in counted
-            for row, sold in zip(c.of, c.sold, strict=True)
-            if sold[0].year == year and sold[1]
-        ]
-        gains = [self.piece(row, v, abs) for row, v in pieces if v > 0]
-        losses = [self.piece(row, v, abs) for row, v in pieces if v < 0]
+        gains, losses = self.pieces(year, counted)
         made_gains = total("Gains", gains) if gains else shekels("Gains", 0.0, source="None sold")
         lost = bool(losses or y.carried_in)
         if not lost or math.isclose(made_gains.value, y.taxable, rel_tol=1e-12):
@@ -185,6 +203,17 @@ class TaxExplainer:
         return less("Taxable gains", made_gains, [used])
 
     # A piece sold
+
+    def pieces(self, year: int, counted: Sequence[bb.Counted]) -> tuple[list[Fact], list[Fact]]:
+        """The gains and the losses of ``year``'s pieces, each above 0."""
+        pieces = [
+            (row, sold[1] or 0.0)
+            for c in counted
+            for row, sold in zip(c.of, c.sold, strict=True)
+            if sold[0].year == year and sold[1]
+        ]
+        gains = [self.piece(row, v, abs) for row, v in pieces if v > 0]
+        return gains, [self.piece(row, v, abs) for row, v in pieces if v < 0]
 
     def piece(self, row: bb.Row, counted: float, size: Callable[[float], float]) -> Fact:
         """A piece's gain or loss, above 0 either way (``size``): what it was sold for less what it

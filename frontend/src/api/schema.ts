@@ -6607,6 +6607,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/tax-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tax Year Page
+         * @description One tax year: what was realized and what it owes, who takes it, what it has room for and its
+         *     last days (estimated: a page to read, not a filing). A year that is over has no room or days.
+         */
+        get: operations["tax_year_page_api_ledger_tax_year_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/year-end": {
         parameters: {
             query?: never;
@@ -25195,7 +25216,7 @@ export interface components {
             bought_back_days: number;
             /**
              * Late
-             * @description A sale today may settle only in January
+             * @description By the bank's answer in Settings > Tax, or while it is not known, a sale today may be in the next year's report
              */
             late: boolean;
             /** Not Modelled */
@@ -25625,6 +25646,26 @@ export interface components {
              */
             stand_ins: components["schemas"]["LedgerPathPart"][];
         };
+        /** LedgerSurtaxRoom */
+        LedgerSurtaxRoom: {
+            /** Threshold */
+            threshold: number;
+            /**
+             * Income
+             * @description The yearly income of Settings > Tax
+             */
+            income: number;
+            /**
+             * Capital
+             * @description The portfolio's income of the year that the surtax counts
+             */
+            capital: number;
+            /**
+             * Left
+             * @description Below 0: what is above the threshold
+             */
+            left: number;
+        };
         /** LedgerSymbolThesis */
         LedgerSymbolThesis: {
             /** Symbol */
@@ -25659,6 +25700,67 @@ export interface components {
              * @default true
              */
             active: boolean;
+        };
+        /**
+         * LedgerTaxBank
+         * @description An account with Israel's tax withheld, its year closed by itself; shekels.
+         */
+        LedgerTaxBank: {
+            /** Account Id */
+            account_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Assumed
+             * @description By its currency: not set in Fees & tax
+             */
+            assumed: boolean;
+            /**
+             * Tax
+             * @description About what it should have withheld on the year's sales, less the dividend tax its losses return
+             */
+            tax: number;
+            /**
+             * Recorded
+             * @description The year's tax rows of the account in the ledger
+             */
+            recorded: number;
+        };
+        /**
+         * LedgerTaxOwn
+         * @description The accounts with no tax withheld, together; shekels.
+         */
+        LedgerTaxOwn: {
+            /**
+             * Accounts
+             * @description Those with a sale, income or tax in the year
+             */
+            accounts: string[];
+            /**
+             * Assumed
+             * @description Of them, by their currency: not set in Fees & tax
+             */
+            assumed: string[];
+            /**
+             * Tax
+             * @description With the loss carried into the year, and the whole portfolio's surtax
+             */
+            tax: number;
+            /**
+             * Recorded
+             * @description Their tax rows in the ledger
+             */
+            recorded: number;
+            /**
+             * Advances
+             * @description Marked as paid with the half-year reports
+             */
+            advances: number;
+            /**
+             * Left
+             * @description `tax` less the two; below 0: paid too much
+             */
+            left: number;
         };
         /** LedgerTaxPapers */
         LedgerTaxPapers: {
@@ -26047,6 +26149,26 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * LedgerTurnedSale
+         * @description A sale of the year that settled only in the next one.
+         */
+        LedgerTurnedSale: {
+            /** Account */
+            account: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Settles
+             * Format: date
+             */
+            settles: string;
+        };
         /** LedgerUnfilled */
         LedgerUnfilled: {
             /** Group */
@@ -26234,6 +26356,46 @@ export interface components {
             /** Tested */
             tested: components["schemas"]["LedgerVarTested"][];
         };
+        /** LedgerVenue */
+        LedgerVenue: {
+            /**
+             * Venue
+             * @enum {string}
+             */
+            venue: "new_york" | "tel_aviv" | "london" | "europe" | "crypto" | "fund";
+            /**
+             * Symbols
+             * @description What the taxed accounts hold there
+             */
+            symbols: string[];
+            /** @description null: ask the bank */
+            days: components["schemas"]["LedgerVenueDays"] | null;
+        };
+        /** LedgerVenueDays */
+        LedgerVenueDays: {
+            /**
+             * Trade
+             * Format: date
+             * @description The last day it is open in the year
+             */
+            trade: string;
+            /**
+             * Trade Settles
+             * Format: date
+             */
+            trade_settles: string;
+            /**
+             * Safe
+             * Format: date
+             * @description The last one whose sale settles inside the year too
+             */
+            safe: string;
+            /**
+             * Safe Settles
+             * Format: date
+             */
+            safe_settles: string;
+        };
         /** LedgerVest */
         LedgerVest: {
             /**
@@ -26330,12 +26492,12 @@ export interface components {
             /**
              * Safe Day
              * Format: date
-             * @description The last day whose sale also settles inside the year
+             * @description New York's last day whose sale is in the year by the bank's answer in Settings > Tax; not known: whose sale also settles inside the year
              */
             safe_day: string;
             /**
              * Late
-             * @description It is past: a sale today may settle only in January
+             * @description It is past: a sale today may be in the next year's report
              */
             late: boolean;
             /** @description Those with an earlier `safe_day` */
@@ -26436,7 +26598,7 @@ export interface components {
         };
         /**
          * LedgerYearEndSlow
-         * @description The listed symbols of an exchange whose sales take two business days to settle.
+         * @description The listed symbols with an earlier last day than `safe_day`, and the earliest of them.
          */
         LedgerYearEndSlow: {
             /** Symbols */
@@ -26466,6 +26628,11 @@ export interface components {
              */
             saving: number;
             /**
+             * Dividends
+             * @description Of `saving`, the dividends' tax it returns: a loss carried on is set against later gains only
+             */
+            dividends: number;
+            /**
              * Used
              * @description Of the loss, what the year uses
              */
@@ -26480,6 +26647,73 @@ export interface components {
              * @description `saving` if no loss at risk counted
              */
             saving_without: number;
+        };
+        /** LedgerYearPage */
+        LedgerYearPage: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Year */
+            year: number;
+            /**
+             * Years
+             * @description The ones to choose from, newest first
+             */
+            years: number[];
+            /** @description The year as `/income` has it */
+            of: components["schemas"]["LedgerTaxYear"];
+            /** Banks */
+            banks: components["schemas"]["LedgerTaxBank"][];
+            own: components["schemas"]["LedgerTaxOwn"];
+            /**
+             * Between
+             * @description What closing the accounts together changes, which only a yearly return does: the year's tax less `banks`' and `own`'s
+             */
+            between: number;
+            /**
+             * Unused Own
+             * @description Of the year's own losses, what nothing used
+             */
+            unused_own: number;
+            /**
+             * Unused Carried
+             * @description Of the loss carried into it, what nothing used
+             */
+            unused_carried: number;
+            /**
+             * Free Gain
+             * @description A gain in Israel that would still add no tax; null: none adds any, or the year is over
+             */
+            free_gain: number | null;
+            /**
+             * Free Gain Abroad
+             * @description The same, a gain from abroad
+             */
+            free_gain_abroad: number | null;
+            /** @description null: no yearly income in Settings > Tax, or the year is over */
+            surtax_room: components["schemas"]["LedgerSurtaxRoom"] | null;
+            /**
+             * Bank Year
+             * @description What the bank counts a sale by (Settings > Tax)
+             * @enum {string}
+             */
+            bank_year: "unknown" | "trade" | "settlement";
+            /**
+             * Venues
+             * @description Empty: the year is over
+             */
+            venues: components["schemas"]["LedgerVenue"][];
+            /**
+             * Turned
+             * @description Empty too when the bank counts by the trade's day
+             */
+            turned: components["schemas"]["LedgerTurnedSale"][];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
         };
         /** LessonCell */
         LessonCell: {
@@ -32578,6 +32812,12 @@ export interface components {
              * @default 7
              */
             bought_back_days: number;
+            /**
+             * Bank Year
+             * @default unknown
+             * @enum {string}
+             */
+            bank_year: "unknown" | "trade" | "settlement";
             /**
              * Min Saving Ils
              * @default 100
@@ -57099,11 +57339,13 @@ export interface operations {
         parameters: {
             query: {
                 /** @description As `/overview` and `/if-sold` name it */
-                number: "value" | "day" | "day_pct" | "profit" | "twr_pct" | "gain" | "gain_pct" | "price" | "weight_pct" | "units" | "average_cost" | "cost" | "cost_ils" | "tax" | "fees" | "after_tax";
+                number: "value" | "day" | "day_pct" | "profit" | "twr_pct" | "gain" | "gain_pct" | "price" | "weight_pct" | "units" | "average_cost" | "cost" | "cost_ils" | "tax" | "fees" | "after_tax" | "year_tax" | "year_gains" | "year_losses" | "year_dividends";
                 /** @description None: every real account */
                 account_id?: number | null;
                 /** @description One holding's */
                 symbol?: string | null;
+                /** @description Of `/tax-year` */
+                year?: number | null;
             };
             header?: never;
             path?: never;
@@ -58034,6 +58276,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerVar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tax_year_page_api_ledger_tax_year_get: {
+        parameters: {
+            query?: {
+                /** @description null: this year */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerYearPage"];
                 };
             };
             /** @description Validation Error */
