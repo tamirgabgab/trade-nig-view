@@ -16,19 +16,17 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
-from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, not_modelled
+from app.api.ledger_allocation import Bars, Macro, Settings, Symbols
 from app.api.ledger_papers import half_results
 from app.api.ledger_sale import Desk, no_cost, taxed_whole
 from app.api.ledger_year_end import LedgerHoldingKey
 from app.errors import DataUnavailableError
 from app.ledger import advance as adv
 from app.ledger import book, wait
-from app.ledger import bought_back as bb
 from app.ledger.book import Currency
 from app.ledger.bought_back import AGORA
 from app.ledger.sale import Seller
 from app.ledger.tax import Income, Taxed
-from app.ledger.tax_dates import BankYear
 from app.models.settings import PortfolioSettings
 from app.planner.refinance_history import boi_rate
 
@@ -122,7 +120,6 @@ class LedgerWaitLine(BaseModel):
 
 
 class LedgerWait(BaseModel):
-    as_of: date
     lines: list[LedgerWaitLine] = Field(
         description="Those a day changes by `least` or more, the most first"
     )
@@ -137,9 +134,6 @@ class LedgerWait(BaseModel):
     next_income: float | None = Field(
         description="Next year's income, when another than this year's was typed and counts"
     )
-    bank_year: BankYear
-    bought_back: bb.Rule
-    not_modelled: list[str]
     warnings: list[str]
 
 
@@ -156,7 +150,6 @@ class _Waits:
         #: What a shekel of loss saves once a later gain uses it.
         rules = base.rules
         self.used = base.gains_rate if rules.set_off and rules.carry else 0.0
-        self.years = {y: self.base(y).year(y) for y in (year, year + 1)}
 
     def base(self, year: int) -> Taxed:
         return self.desk.base if year == self.desk.day.year else self.next_base
@@ -191,7 +184,7 @@ class _Waits:
         net = [
             adv.advances(
                 half_results(desk.ground, self.withholds, half.year, rows),
-                self.years[half.year].carried_in,
+                desk.base.year(half.year).carried_in,
                 self.own.advance_losses,
                 desk.base.rules,
             )[half.half - 1].net
@@ -361,7 +354,6 @@ def now_or_wait(
     if no_price:
         warnings.append(f"No price, not in the list: {', '.join(no_price)}")
     return LedgerWait(
-        as_of=desk.day,
         lines=sorted(
             lines,
             key=lambda x: (
@@ -377,8 +369,5 @@ def now_or_wait(
         rate_pct=rate,
         inflation_pct=own.wait_inflation_pct,
         next_income=own.next_income_ils if desk.base.income is not None else None,
-        bank_year=desk.bank,
-        bought_back=desk.ground.backs.rule,
-        not_modelled=not_modelled(desk.base),
         warnings=[*warnings, *no_cost(unknown)],
     )

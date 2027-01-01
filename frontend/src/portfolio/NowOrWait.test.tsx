@@ -60,7 +60,6 @@ const ADVANCE: LedgerWaitLine = {
   ],
 };
 const WAITS: LedgerWait = {
-  as_of: '2026-04-02',
   lines: [LOSS, ADVANCE],
   least: 100,
   max_days: 365,
@@ -68,9 +67,6 @@ const WAITS: LedgerWait = {
   rate_pct: 3.25,
   inflation_pct: 0,
   next_income: null,
-  bank_year: 'unknown',
-  bought_back: 'mark',
-  not_modelled: [],
   warnings: ['said already', 'new one'],
 };
 

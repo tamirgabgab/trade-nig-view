@@ -26430,11 +26430,6 @@ export interface components {
         /** LedgerWait */
         LedgerWait: {
             /**
-             * As Of
-             * Format: date
-             */
-            as_of: string;
-            /**
              * Lines
              * @description Those a day changes by `least` or more, the most first
              */
@@ -26466,18 +26461,6 @@ export interface components {
              * @description Next year's income, when another than this year's was typed and counts
              */
             next_income: number | null;
-            /**
-             * Bank Year
-             * @enum {string}
-             */
-            bank_year: "unknown" | "trade" | "settlement";
-            /**
-             * Bought Back
-             * @enum {string}
-             */
-            bought_back: "count" | "mark" | "exclude";
-            /** Not Modelled */
-            not_modelled: string[];
             /** Warnings */
             warnings: string[];
         };

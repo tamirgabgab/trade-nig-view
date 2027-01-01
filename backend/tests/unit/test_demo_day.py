@@ -198,6 +198,23 @@ def _tax_year() -> dict[str, tuple[int, Any]]:
     }
 
 
+def _wait() -> tuple[int, Any]:
+    """Now, or wait (TX3): a holding that saves 500 now and nothing in January."""
+
+    def side(tax: float) -> dict[str, float]:
+        return {"gross": SECRET_AMOUNT, "fee": 5.0, "tax": tax, "stays": SECRET_AMOUNT - 5.0 - tax}
+
+    line: dict[str, Any] = {
+        "account_id": 1,
+        "symbol": SECRET_SYMBOL,
+        "units": 5.0,
+        "now": side(500.0),
+        "now_refused": 1.0,
+        "days": [{"turn": "year", "later": side(200.0), "worth": 300.0}],
+    }
+    return 200, {"lines": [line], "next_income": None, "inflation_pct": 0.0}
+
+
 def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
     """A goal's odds, with the deposit it needs."""
     ends = {"low": 0.8 * SECRET_AMOUNT, "median": SECRET_AMOUNT, "high": 2 * SECRET_AMOUNT}
@@ -995,7 +1012,8 @@ def _good() -> dict[str, Any]:
         ),
         **_explanations(),
         **_tax_year(),
-        "/ledger/sale": (200, {"now": {"tax": 500.0}}),
+        "/ledger/wait": _wait(),
+        "/ledger/sale": (200, {"now": {"tax": 500.0}, "january": {"tax": 200.0}}),
         "/ledger/year-end": (
             200,
             {
@@ -2252,6 +2270,27 @@ CASES: list[tuple[str, Change, str, str]] = [
         "not in the year",
     ),
     ("2457 [TX2]", _set("/ledger/tax-year", "bank_year", to="trade"), "PASS", "answer: set"),
+    ("2466 [TX3]", _set("/ledger/wait", to=(422, {})), "SKIP", "dollar rate"),
+    ("2466 [TX3]", _set("/ledger/wait", "lines", to=[]), "PASS", "no day changes"),
+    (
+        "2466 [TX3]",
+        _set("/ledger/wait", "lines", 0, "days", 0, "worth", to=1.0),
+        "FAIL",
+        "difference of its two sides",
+    ),
+    (
+        "2466 [TX3]",
+        _set("/ledger/wait", "lines", 0, "days", 0, "turn", to="bought_back"),
+        "FAIL",  # held against what stays if the loss is refused
+        "difference of its two sides",
+    ),
+    (
+        "2466 [TX3]",
+        _set("/ledger/wait", "lines", 0, "days", 0, "later", "fee", to=9.0),
+        "FAIL",
+        "does not add up",
+    ),
+    ("2466 [TX3]", _set("/ledger/sale", "january", "tax", to=1.0), "FAIL", "the simulator's"),
     ("1789 [RM3]", _set("/ledger/tax-papers", to=(422, {})), "SKIP", "dollar rate"),
     ("1789 [RM3]", _set("/ledger/tax-papers", "tables", to=[]), "SKIP", "no Israeli tax withheld"),
     ("1789 [RM3]", _set(*PAPER_ROW, "adjusted", to=1.0), "FAIL", "A times B"),

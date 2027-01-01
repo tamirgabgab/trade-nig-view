@@ -60984,11 +60984,6 @@
       },
       "LedgerWait": {
         "properties": {
-          "as_of": {
-            "type": "string",
-            "format": "date",
-            "title": "As Of"
-          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/LedgerWaitLine"
@@ -61040,31 +61035,6 @@
             "title": "Next Income",
             "description": "Next year's income, when another than this year's was typed and counts"
           },
-          "bank_year": {
-            "type": "string",
-            "enum": [
-              "unknown",
-              "trade",
-              "settlement"
-            ],
-            "title": "Bank Year"
-          },
-          "bought_back": {
-            "type": "string",
-            "enum": [
-              "count",
-              "mark",
-              "exclude"
-            ],
-            "title": "Bought Back"
-          },
-          "not_modelled": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Not Modelled"
-          },
           "warnings": {
             "items": {
               "type": "string"
@@ -61075,7 +61045,6 @@
         },
         "type": "object",
         "required": [
-          "as_of",
           "lines",
           "least",
           "max_days",
@@ -61083,9 +61052,6 @@
           "rate_pct",
           "inflation_pct",
           "next_income",
-          "bank_year",
-          "bought_back",
-          "not_modelled",
           "warnings"
         ],
         "title": "LedgerWait"

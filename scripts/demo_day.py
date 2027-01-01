@@ -1248,6 +1248,44 @@ def _tax_year(api: Api) -> str:
     )
 
 
+def _now_or_wait(api: Api) -> str:
+    """Now, or wait (TX3): each amount is the difference of its two sides, and the first line's
+    tax is the simulator's, today and in January."""
+    status, view = api.answer("POST", "/ledger/wait", {})
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"Now, or wait: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    lines = view["lines"]
+    if not lines:
+        return "no day changes what a whole holding leaves by the smallest saving listed"
+    for x in lines:
+        for d in x["days"]:
+            side = d["later"]
+            left = side["gross"] - side["fee"] - side["tax"]
+            need(math.isclose(side["stays"], left, abs_tol=AGORA), "what stays does not add up")
+            now = x["now_refused"] if d["turn"] == "bought_back" else x["now"]["stays"]
+            need(
+                math.isclose(d["worth"], side["stays"] - now, abs_tol=AGORA),
+                "what waiting is worth is not the difference of its two sides",
+            )
+    one = lines[0]
+    body = {k: one[k] for k in ("account_id", "symbol", "units")}
+    status, sale = api.answer("POST", "/ledger/sale", body)
+    need(status < 400, f"A simulated sale: HTTP {status}")  # noqa: PLR2004 - as above
+    sides = [(one["now"], sale["now"])]
+    # Another income or an inflation typed for the later sale is not in the simulator's January.
+    if view["next_income"] is None and view["inflation_pct"] == 0:
+        sides += [(d["later"], sale["january"]) for d in one["days"] if d["turn"] == "year"]
+    need(
+        all(math.isclose(a["tax"], b["tax"], abs_tol=AGORA) for a, b in sides),
+        "a line's tax is not the simulator's",
+    )
+    return (
+        f"{len(lines)} holdings that waiting changes, each amount the difference of its sides; "
+        "a line's tax is the simulator's"
+    )
+
+
 def _tax_papers(api: Api) -> str:
     """Form 1325's columns agree with each other in every row, and each half-year with its rows."""
     status, view = api.answer("GET", "/ledger/tax-papers")
@@ -2933,6 +2971,7 @@ CHECKS: list[Check] = [
     Check("2399 [MG3]", "a mortgage repaid early, from every start in history", _mortgage_history),
     Check("2409 [MG4]", "a mortgage refinanced, today and in every month since 2013", _refinance),
     Check("2457 [TX2]", "The tax year: who takes its tax, and the last days to sell", _tax_year),
+    Check("2466 [TX3]", "Now, or wait: both sides of a sale, and the simulator", _now_or_wait),
 ]
 
 
