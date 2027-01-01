@@ -110,10 +110,15 @@ describe('App shell', () => {
     for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
   });
 
-  it('on the phone asks for no page that is not for it (PH1)', async () => {
+  it('on the phone has its own frame, and asks for no page that is not for it (PH1, PH2)', async () => {
     localStorage.setItem('chartlab.phone', '1');
     renderWithQuery(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Planner' }));
+    expect(await screen.findByRole('navigation', { name: 'Views' })).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: 'Drawing tools' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    act(() => {
+      useUiStore.getState().setView('planner'); // an old link
+    });
     expect(
       await screen.findByText('Planner is not on the phone. Open it on the computer.'),
     ).toBeInTheDocument();

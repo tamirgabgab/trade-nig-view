@@ -133,6 +133,7 @@ export function SymbolAlerts({ symbol, page }: { symbol: string; page: SymbolPag
       title="Alerts and watchers"
       actions={
         <Button
+          data-edits=""
           size="sm"
           onClick={() => {
             useUiStore.getState().openModal('alert', symbol);

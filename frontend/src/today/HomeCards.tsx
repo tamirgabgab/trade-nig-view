@@ -42,7 +42,7 @@ function Nothing({ children, label, go }: { children: string; label: string; go:
   return (
     <p className={styles.nothing}>
       {children}{' '}
-      <Button size="sm" onClick={go}>
+      <Button data-edits="" size="sm" onClick={go}>
         {label}
       </Button>
     </p>

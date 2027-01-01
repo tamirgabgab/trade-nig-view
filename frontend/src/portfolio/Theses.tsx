@@ -89,6 +89,7 @@ export function Theses() {
         </div>
       )}
       <Button
+        data-edits=""
         size="sm"
         onClick={() => {
           setWriting(true);

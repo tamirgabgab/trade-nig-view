@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { onPhone } from '../store/onPhone.ts';
 import { apiDelete, apiGet, apiPost, checked, type Schemas } from './client.ts';
 import { settled } from './settled.ts';
 
@@ -27,7 +28,8 @@ export const useInbox = (kind: InboxKind | 'all' = 'all') =>
         { signal },
       ),
     refetchInterval: POLL_MS,
-    refetchIntervalInBackground: true, // the title counts the unread while the window is hidden
+    // The title counts the unread while the window is hidden; a phone's battery matters more.
+    refetchIntervalInBackground: !onPhone(),
     refetchOnWindowFocus: true,
   });
 

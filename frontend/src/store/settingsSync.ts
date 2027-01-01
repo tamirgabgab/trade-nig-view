@@ -385,7 +385,6 @@ function adopt(doc: StoredSettings): void {
 
 /** Drop the mark once app.db holds the switch as this page does (an old document has no section). */
 function hideKnown(): void {
-  if (onPhone()) return; // the mark is all a phone has: app.db is never told (PH1)
   const { hide_amounts } = sanitizePrivacy(synced?.privacy);
   if (hide_amounts === useSettingsStore.getState().privacy.hide_amounts)
     localStorage.removeItem(HIDE_UNSAVED);
@@ -484,7 +483,9 @@ async function load(started: AppSettings): Promise<void> {
   adopt(got);
   const local = currentDocument();
   const changed = changedPaths(started, local);
-  if (localStorage.getItem(HIDE_UNSAVED) !== null) changed.push('privacy.hide_amounts');
+  // A phone hides and shows them by itself (PH2): the computer's switch is not its own.
+  if (onPhone() || localStorage.getItem(HIDE_UNSAVED) !== null)
+    changed.push('privacy.hide_amounts');
   if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
   markLoaded();
   // The news marks' switch this browser kept before DEF8 moves in once, as a change of its own.

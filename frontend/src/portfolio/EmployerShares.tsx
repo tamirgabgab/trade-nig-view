@@ -85,7 +85,7 @@ export function EmployerShares() {
                     </td>
                     <td>{formatDay(a.capital_from)}</td>
                     <td>
-                      <div className={styles.rowActions}>
+                      <div data-edits="" className={styles.rowActions}>
                         <Button
                           size="sm"
                           aria-label={`Edit ${awardName(a)}`}
@@ -126,7 +126,7 @@ export function EmployerShares() {
           </p>
         </>
       )}
-      <div className={styles.bar}>
+      <div data-edits="" className={styles.bar}>
         <Button
           size="sm"
           onClick={() => {

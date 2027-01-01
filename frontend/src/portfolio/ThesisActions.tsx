@@ -32,7 +32,7 @@ export function ThesisActions({
   const { symbol } = row;
   const now = row.versions[0];
   return (
-    <div className={styles.rowActions}>
+    <div data-edits="" className={styles.rowActions}>
       {now !== undefined && (
         <Button
           size="sm"

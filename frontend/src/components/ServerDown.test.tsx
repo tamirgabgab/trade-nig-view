@@ -9,6 +9,7 @@ import { ServerDown } from './ServerDown.tsx';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.removeItem('chartlab.phone');
 });
 
 /** A page's query that gave up (`retry: false`), as the ledger's are. */
@@ -98,4 +99,13 @@ it('a form says why it did not save, though the lists it refreshes wait for the 
   expect(await screen.findByText("ChartLab's server does not answer.")).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save note' })).toBeEnabled();
   client.clear();
+});
+
+it('on the phone says what can be wrong there, not to open the computer’s icon (PH2)', async () => {
+  localStorage.setItem('chartlab.phone', '1');
+  stubApi({ '/api/health': () => Promise.reject(new TypeError('Failed to fetch')) });
+  renderWithQuery(<ServerDown />);
+  const note = await screen.findByRole('alert');
+  expect(note).toHaveTextContent('The computer is off or asleep');
+  expect(note).not.toHaveTextContent('desktop icon');
 });

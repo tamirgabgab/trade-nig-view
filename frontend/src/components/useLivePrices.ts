@@ -5,11 +5,14 @@ import { useLiveFeed } from '../api/live.ts';
 import { useSymbols } from '../api/market.ts';
 import { activeWatchlist, useShownWatchlists } from '../api/watchlists.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { onPhone } from '../store/onPhone.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { shownCharts, useWorkspaceStore } from '../store/workspaceStore.ts';
 
 /** The backend's cap on one stream's symbols. */
 const MAX_SYMBOLS = 100;
+const NONE: string[] = [];
 
 /**
  * The page's live prices (A3): the active chart's symbol first, then the other charts' (G9), the
@@ -36,5 +39,7 @@ export function useLivePrices(): void {
     const ordered = new Set([chartSymbol, ...others, ...(listed ?? []), ...served]);
     return [...ordered].filter((s) => served.has(s)).slice(0, MAX_SYMBOLS);
   }, [chartSymbol, others, universe, lists, activeName]);
-  useLiveFeed(symbols);
+  // A phone's battery: only while its chart is on the screen (PH2).
+  const watched = useUiStore((s) => s.view === 'chart' || !onPhone());
+  useLiveFeed(watched ? symbols : NONE);
 }

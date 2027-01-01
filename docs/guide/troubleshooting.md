@@ -216,7 +216,7 @@ what does not fit (**Undo**, **Redo**, the theme, the shortcuts, fullscreen, the
 **More** menu (`⋯`) at the bar's right end, which shows only while something is in it. Widen the window to bring
 them back ([The top toolbar](learn:guide-chart#the-top-toolbar)); the keyboard shortcuts and the command palette
 work at any width. ChartLab is made for a desktop window of 850 px
-and wider; a phone is not supported.
+and wider; a [phone](learn:guide-phone) has a frame of its own.
 
 ### Notifications do not appear
 

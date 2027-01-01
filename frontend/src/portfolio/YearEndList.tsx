@@ -281,6 +281,7 @@ function Simulate({ row }: { row: LedgerHoldingKey }) {
   if (held === undefined) return null;
   return (
     <Button
+      data-edits=""
       size="sm"
       aria-label={`Simulate sale of ${row.symbol}`}
       onClick={() => {

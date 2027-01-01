@@ -22,6 +22,18 @@ import type {
 import { formatDay } from '../components/calendar.ts';
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
+import type { PageTab } from '../routes.ts';
+
+/** The tabs of the account chosen; the others are always of the whole portfolio. */
+export const BY_ACCOUNT: readonly PageTab<'portfolio'>[] = ['holdings', 'performance', 'decisions'];
+/** The tabs of more than two screens: their sections are in a row that stays (UI2). */
+export const LONG_TABS: readonly PageTab<'portfolio'>[] = [
+  'holdings',
+  'decisions',
+  'income',
+  'stress',
+  'risk',
+];
 
 /** What the performance is drawn against before another is typed. */
 export const DEFAULT_BENCHMARK = '^SP500TR';

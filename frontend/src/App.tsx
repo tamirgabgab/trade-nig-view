@@ -101,6 +101,13 @@ const WatchBoard = lazy(() =>
 const PortfolioPage = lazy(() =>
   import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
 );
+// The phone's frame and its portfolio (PH2): a chunk the computer never asks for.
+const PhoneFrame = lazy(() =>
+  import('./phone/PhoneFrame.tsx').then((m) => ({ default: m.PhoneFrame })),
+);
+const PhonePortfolio = lazy(() =>
+  import('./phone/PhonePortfolio.tsx').then((m) => ({ default: m.PhonePortfolio })),
+);
 const SaleDialog = lazy(() =>
   import('./portfolio/SaleDialog.tsx').then((m) => ({ default: m.SaleDialog })),
 );
@@ -299,6 +306,7 @@ export function App() {
         styles.shell,
         (results || equitySweep) && styles.withResults,
         learnColumn && styles.withLearn,
+        phone && styles.phone,
       ]
         .filter(Boolean)
         .join(' ')}
@@ -312,11 +320,19 @@ export function App() {
       }
     >
       <SkipLinks />
-      <TopToolbar className={styles.top} />
-      {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
-      <div className={styles.contents} inert={view !== 'chart'}>
-        <DrawingToolbar className={styles.left} />
-      </div>
+      {phone ? (
+        <Suspense fallback={null}>
+          <PhoneFrame />
+        </Suspense>
+      ) : (
+        <>
+          <TopToolbar className={styles.top} />
+          {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
+          <div className={styles.contents} inert={view !== 'chart'}>
+            <DrawingToolbar className={styles.left} />
+          </div>
+        </>
+      )}
       <ChartWorkspace className={styles.chart} loaded={charted} />
       {charted && (
         <div className={styles.contents} inert={view !== 'chart'}>
@@ -344,6 +360,8 @@ export function App() {
                   <p className={`${styles.planner} ${styles.loading}`}>
                     {VIEW_NAME[id]} is not on the phone. Open it on the computer.
                   </p>
+                ) : phone && id === 'portfolio' ? (
+                  <PhonePortfolio className={styles.planner} />
                 ) : (
                   <Page className={styles.planner} />
                 )}

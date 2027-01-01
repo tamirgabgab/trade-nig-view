@@ -19,6 +19,7 @@ export function SymbolNote({ symbol }: { symbol: string }) {
       actions={
         data !== undefined && (
           <Button
+            data-edits=""
             size="sm"
             onClick={() => {
               useUiStore.getState().openModal('symbolNote', symbol);

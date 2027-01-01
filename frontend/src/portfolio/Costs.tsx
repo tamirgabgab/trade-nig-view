@@ -13,6 +13,7 @@ import { formatPercent, rangeProblem } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -56,6 +57,7 @@ function Fee({ fund, onSave }: { fund: LedgerFund; onSave: (fee: number | null) 
   return (
     <NumberInput
       aria-label={`Yearly fee of ${fund.symbol}`}
+      disabled={onPhone()}
       unit="%"
       min={0}
       max={MOST}
@@ -169,6 +171,7 @@ function Funds({ funds }: { funds: LedgerFund[] }) {
       </table>
       {waiting.length > 0 && (
         <Button
+          data-edits=""
           disabled={save.isPending}
           onClick={() => {
             send(Object.fromEntries(waiting));

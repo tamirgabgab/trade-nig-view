@@ -33,32 +33,27 @@ import { Skeleton } from '../components/Skeleton.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import planner from '../planner/Planner.module.css';
-import { PAGE_TABS, usePageTab, type PageTab } from '../routes.ts';
+import { PAGE_TABS, usePageTab } from '../routes.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AccountDialog } from './AccountDialog.tsx';
-import { AllocationTab } from './AllocationTab.tsx';
+import { AccountSelect } from './AccountSelect.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
-import { DecisionsTab } from './DecisionsTab.tsx';
+import { CashTable } from './CashTable.tsx';
 import { EmployerShares } from './EmployerShares.tsx';
 import { Failed } from './Failed.tsx';
-import { GoalsTab } from './GoalsTab.tsx';
 import { HoldingsTable } from './HoldingsTable.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
-import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
 import { MonthDialog } from './MonthDialog.tsx';
-import { NetWorthTab } from './NetWorthTab.tsx';
-import { ACCOUNT_KINDS, BASKET_KINDS, money, transactionName } from './ledgerView.ts';
-import { PerformanceTab } from './PerformanceTab.tsx';
+import { BASKET_KINDS, BY_ACCOUNT, LONG_TABS, transactionName } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { PortfolioHeadline } from './PortfolioHeadline.tsx';
+import { PortfolioTab } from './PortfolioTab.tsx';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { PricesDialog } from './PricesDialog.tsx';
-import { RiskTab } from './RiskTab.tsx';
 import { SectionJumps } from './SectionJumps.tsx';
-import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { useSectionGo } from './useSectionGo.ts';
 import { Theses } from './Theses.tsx';
@@ -75,11 +70,6 @@ type Open =
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-/** The tabs of the account chosen; the others are always of the whole portfolio. */
-const BY_ACCOUNT: readonly PageTab<'portfolio'>[] = ['holdings', 'performance', 'decisions'];
-/** The tabs of more than two screens: their sections are in a row that stays (UI2). */
-const LONG: readonly PageTab<'portfolio'>[] = ['holdings', 'decisions', 'income', 'stress', 'risk'];
-
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
  *  only with XY16's switch on. Above the tabs, its value and what it made (QW4). The Holdings tab:
@@ -247,7 +237,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               }}
             />
             <div {...tabPanel('portfolio', tab)} className={styles.panel}>
-              {LONG.includes(tab) && (
+              {LONG_TABS.includes(tab) && (
                 <SectionJumps
                   key={tab}
                   tab={PAGE_TABS.portfolio.find(([id]) => id === tab)?.[1] ?? ''}
@@ -255,22 +245,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               )}
               {byAccount && (
                 <div className={styles.bar}>
-                  <label className={styles.field}>
-                    Account
-                    <select
-                      value={filter ?? ''}
-                      onChange={(e) => {
-                        setFilter(e.target.value === '' ? null : Number(e.target.value));
-                      }}
-                    >
-                      <option value="">All accounts</option>
-                      {list.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name} ({ACCOUNT_KINDS[a.kind]}, {a.currency})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <AccountSelect value={filter} accounts={list} onChange={setFilter} />
                   {chosen !== undefined && (
                     <>
                       <Button
@@ -312,22 +287,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   )}
                 </div>
               )}
-              {tab === 'performance' ? (
-                <PerformanceTab account={filter} accounts={list} />
-              ) : tab === 'decisions' ? (
-                <DecisionsTab account={filter} accounts={list} />
-              ) : tab === 'allocation' ? (
-                <AllocationTab accounts={list} />
-              ) : tab === 'risk' ? (
-                <RiskTab />
-              ) : tab === 'stress' ? (
-                <StressTab />
-              ) : tab === 'income' ? (
-                <IncomeTab />
-              ) : tab === 'worth' ? (
-                <NetWorthTab />
-              ) : tab === 'goals' ? (
-                <GoalsTab />
+              {tab !== 'holdings' ? (
+                <PortfolioTab tab={tab} account={filter} accounts={list} />
               ) : !read ? (
                 <Skeleton label="Reading your holdings…" />
               ) : (
@@ -410,36 +371,11 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   )}
 
                   {holdings.data !== undefined && (
-                    <section className={styles.section} aria-label="Cash and balances">
-                      <h2 className={styles.heading}>Cash and balances</h2>
-                      <table className={planner.table} aria-label="Cash and balances">
-                        <thead>
-                          <tr>
-                            <th scope="col">Account</th>
-                            <th scope="col">What</th>
-                            <th scope="col" className={styles.num}>
-                              Amount
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {shown(holdings.data.cash).map((c) => (
-                            <tr key={`${String(c.account_id)}-${c.currency}`}>
-                              <td>{named.get(c.account_id)?.name}</td>
-                              <td>Cash in {c.currency}</td>
-                              <td className={styles.num}>{money(c.amount, c.currency)}</td>
-                            </tr>
-                          ))}
-                          {shown(holdings.data.balances).map((b) => (
-                            <tr key={`b-${String(b.account_id)}`}>
-                              <td>{named.get(b.account_id)?.name}</td>
-                              <td>Balance on {formatDay(b.day)}</td>
-                              <td className={styles.num}>{money(b.amount, b.currency)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </section>
+                    <CashTable
+                      cash={shown(holdings.data.cash)}
+                      balances={shown(holdings.data.balances)}
+                      accountOf={(id) => named.get(id)?.name ?? ''}
+                    />
                   )}
 
                   {transactions.data !== undefined && (

@@ -214,7 +214,7 @@ export function SymbolSearchDialog() {
           </div>
         ) : (
           shown.mode === 'symbols' && (
-            <div className={styles.footer}>
+            <div data-edits="" className={styles.footer}>
               <button
                 type="button"
                 className={styles.footerButton}

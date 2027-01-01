@@ -41,7 +41,8 @@ which holds exactly what the width leaves out:
   **Rename…**, **Make a copy…**, **Open layout…**).
 
 **Notifications** and **Settings** always stay in the bar, and the shortcuts and the command palette still work. The other views keep
-all their buttons in the bar. The app is made for a desktop window of 850 px and wider; a phone is not supported.
+all their buttons in the bar. The app is made for a desktop window of 850 px and wider; a [phone](learn:guide-phone) has
+a frame of its own.
 
 ### Views
 

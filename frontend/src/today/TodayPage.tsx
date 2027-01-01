@@ -24,10 +24,11 @@ import planner from '../planner/Planner.module.css';
 import { halfText } from '../portfolio/ledgerView.ts';
 import { useBankChecksLeft } from '../portfolio/bankList.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 import type { TodayCard } from '../store/generalSettings.ts';
-import { CARD_TITLES, useTodayLayout } from './cards.ts';
+import { CARD_TITLES, DESK_CARDS, useTodayLayout } from './cards.ts';
 import { CustomizeDialog } from './CustomizeDialog.tsx';
 import { fillName } from './fillName.ts';
 import { ComingUp, EventRows, GoalsNow, PortfolioNow } from './HomeCards.tsx';
@@ -462,7 +463,9 @@ export function TodayPage({ className }: { className: string | undefined }) {
   const day = query.data;
   const [{ order, hidden }] = useTodayLayout();
   const [customize, setCustomize] = useState(false);
-  const shown = order.filter((card) => !hidden.includes(card));
+  const shown = order.filter(
+    (card) => !hidden.includes(card) && !(onPhone() && DESK_CARDS.includes(card)),
+  );
   const openCustomize = () => {
     setCustomize(true);
   };
@@ -485,6 +488,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
         </Button>
       )}
       <Button
+        data-edits=""
         disabled={day === undefined}
         title="Move the boundary to now: the next look shows only what changes after it"
         onClick={() => {
@@ -493,7 +497,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
       >
         Mark all as seen
       </Button>
-      <Button title="Choose the cards and their order" onClick={openCustomize}>
+      <Button data-edits="" title="Choose the cards and their order" onClick={openCustomize}>
         Customize
       </Button>
     </>
@@ -507,7 +511,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
           <AdvanceDue />
           <ThesesDue />
           <YearEnd />
-          {day !== undefined && hidden.includes('problems') && (
+          {day !== undefined && hidden.includes('problems') && !onPhone() && (
             <ProblemsLine problems={day.problems} />
           )}
           {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}

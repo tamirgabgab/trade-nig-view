@@ -489,6 +489,7 @@ function LastDays({ page }: { page: LedgerYearPage }) {
           '; elsewhere in Europe by weekdays alone, its holidays are not checked'}
         . A fund&apos;s order has its own hour and day.{' '}
         <Button
+          data-edits=""
           onClick={() => {
             useUiStore.getState().openSettingsSection('tax');
           }}

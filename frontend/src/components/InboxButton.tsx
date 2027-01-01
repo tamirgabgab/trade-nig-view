@@ -2,6 +2,7 @@ import { Bell } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { useInbox, useInboxActions, type InboxKind, type InboxMessage } from '../api/inbox.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
@@ -45,7 +46,7 @@ export function InboxButton() {
   const list = useInbox(open && data?.more ? kind : 'all').data ?? data;
   const messages = (list?.messages ?? []).filter((m) => kind === 'all' || m.kind === kind);
   const pick = (m: InboxMessage) => {
-    if (!m.read) read([m.id]);
+    if (!m.read && !onPhone()) read([m.id]);
     setOpen(false);
     if (m.link) goToLink(m.link);
   };
@@ -98,7 +99,7 @@ export function InboxButton() {
               </select>
             </label>
           </div>
-          <div className={styles.actions}>
+          <div data-edits="" className={styles.actions}>
             <Button
               size="sm"
               disabled={unread === 0}

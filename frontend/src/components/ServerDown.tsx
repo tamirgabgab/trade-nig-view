@@ -5,6 +5,7 @@ import { ServerDownError } from '../api/client.ts';
 import { useHealth } from '../api/health.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { saveNow } from '../store/layoutSync.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ServerDown.module.css';
@@ -35,7 +36,9 @@ export function ServerDown() {
             <EventTime time={Math.floor(dataUpdatedAt / 1000)} />.{' '}
           </>
         )}
-        If ChartLab is closed, open it from its desktop icon: the screen fills in by itself.
+        {onPhone()
+          ? 'The computer is off or asleep, or this phone is not connected to it: the screen fills in by itself.'
+          : 'If ChartLab is closed, open it from its desktop icon: the screen fills in by itself.'}
       </p>
       <Button
         onClick={() => {

@@ -1,4 +1,5 @@
 import type { ServiceRow } from '../api/status.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 
 const ui = () => useUiStore.getState();
@@ -28,5 +29,9 @@ const LINKS: Partial<Record<ServiceRow['id'], [string, () => void]>> = {
   board: ['Open watch board', page('board')],
 };
 
+/** The ones a phone has (PH2). */
+const ON_PHONE: readonly ServiceRow['id'][] = ['calendar', 'alerts', 'guard'];
+
 /** Where a service is seen or set: its button's words and what it does; null: nowhere of its own. */
-export const serviceLink = (id: ServiceRow['id']) => LINKS[id] ?? null;
+export const serviceLink = (id: ServiceRow['id']) =>
+  onPhone() && !ON_PHONE.includes(id) ? null : (LINKS[id] ?? null);

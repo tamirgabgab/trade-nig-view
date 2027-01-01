@@ -126,10 +126,11 @@ function Goal({
             {way ? 'Hide' : 'Show'} the way to {goal.name}
           </Button>
         )}
-        <Button size="sm" aria-label={`Edit ${goal.name}`} onClick={onEdit}>
+        <Button data-edits="" size="sm" aria-label={`Edit ${goal.name}`} onClick={onEdit}>
           Edit
         </Button>
         <IconButton
+          data-edits=""
           label={`Delete ${goal.name}`}
           icon={<Trash2 size={14} />}
           onClick={() => {
@@ -176,6 +177,7 @@ export function GoalsTab() {
           {data.goals.length === 0 && <p className={styles.note}>No goals yet.</p>}
           <div className={styles.bar}>
             <Button
+              data-edits=""
               size="sm"
               onClick={() => {
                 setOpen({ goal: null });
@@ -184,6 +186,7 @@ export function GoalsTab() {
               Add a goal
             </Button>
             <Button
+              data-edits=""
               size="sm"
               onClick={() => {
                 useUiStore.getState().openSettingsSection('portfolio');

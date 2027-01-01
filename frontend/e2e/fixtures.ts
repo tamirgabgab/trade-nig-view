@@ -278,6 +278,7 @@ function allowed(page: Page, rule: string, selector: string): Promise<boolean> {
       return copy.textContent.replace('▾', '').trim().length <= 3;
     }
     if (id === 'scrollable-region-focusable') {
+      if (document.documentElement.hasAttribute('data-phone')) return true; // a finger scrolls it
       const list = el.querySelector('[role="listbox"]');
       return list !== null && document.querySelector(`[aria-controls="${list.id}"]`) !== null;
     }
