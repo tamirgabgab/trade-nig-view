@@ -1092,7 +1092,8 @@ test('the phone', async ({ page, baseURL }) => {
   // Its chart (PH3), with an average and the RSI.
   await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await page.getByRole('button', { name: 'Indicators' }).click();
-  for (const name of [/^EMA 20/, /^EMA 50/, /^RSI/]) await page.getByRole('checkbox', { name }).check();
+  for (const name of [/^EMA 20/, /^EMA 50/, /^RSI/])
+    await page.getByRole('checkbox', { name }).check();
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('list', { name: /^RSI.* pane$/ }).waitFor();
   await page.waitForLoadState('networkidle');

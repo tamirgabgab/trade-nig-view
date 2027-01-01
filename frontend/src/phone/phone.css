@@ -19,9 +19,8 @@
   min-width: 0;
 }
 
-/* A target is 48px high. One inside a sentence is as high as its line, and what has a height of its
-   own (a map's tiles) keeps it. */
-:root[data-phone] :is(button, summary):not(p *, [style*='height'] *) {
+/* A target is 48px high; one inside a sentence is as high as its line. */
+:root[data-phone] :is(button, summary):not(p *) {
   min-height: 48px;
 }
 
