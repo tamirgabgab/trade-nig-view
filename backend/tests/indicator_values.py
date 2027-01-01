@@ -159,7 +159,7 @@ def numbers(spec: IndicatorSpec) -> Values:
 @cache
 def recorded() -> dict[str, tuple[int, Values]]:
     """Each indicator's version and numbers, as written last."""
-    return {k: (v, w) for k, (v, w) in json.loads(PATH.read_text(encoding="utf-8")).items()}
+    return json.loads(PATH.read_text(encoding="utf-8"))
 
 
 def record() -> None:

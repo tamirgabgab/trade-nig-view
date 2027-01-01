@@ -37,8 +37,8 @@ from tests.snapshots import near
 FOLDER = Path(__file__).parent / "fixtures" / "engine"
 E2E_DATA = Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "data"
 #: What is pinned of a response: its numbers, so that a field a round adds moves nothing here.
-PINNED = ("trades", "equity", "decisions", "open_at_end", "strategy", "sides",
-          "buy_and_hold", "hindsight")  # fmt: skip
+PINNED = ("trades", "equity", "decisions", "open_at_end", "strategy", "sides", "buy_and_hold",
+          "hindsight")  # fmt: skip
 
 
 def _atr(value: float) -> dict[str, Any]:
@@ -208,7 +208,7 @@ def _account(app: FastAPI, body: dict[str, Any]) -> dict[str, Any]:
         "strategy": asdict(ran.metrics),
         "buy_and_hold": asdict(ran.held_metrics),
     }
-    return json.loads(json.dumps(found))
+    return json.loads(json.dumps(found))  # as it is read back
 
 
 def numbers(data: Path) -> dict[str, dict[str, Any]]:
