@@ -62,19 +62,19 @@ export function NumberField({
   useHeldSubmit(input);
   const bounds = { min, max, above };
   const empty = (typed: string) => typed.trim() === '';
+  /** Half a number ("-", "1e"): the input gives it as empty, and in an empty field tells no one. */
+  const half = () => input.current?.validity.badInput === true;
   const check = (typed: string) => {
     if (!empty(typed)) return rangeProblem(Number(typed), bounds);
-    // Half a number ("-", "1e") reads as empty too, and is no wish to clear it.
-    const cleared = onClear !== undefined && input.current?.validity.badInput !== true;
-    return cleared ? null : rangeProblem(Number.NaN, bounds);
+    return onClear !== undefined && !half() ? null : rangeProblem(Number.NaN, bounds);
   };
 
   /** Takes what is typed, if it fits; false when it is refused. */
   const commit = (): boolean => {
-    if (draft === null) return true;
-    const why = check(draft);
+    const why = draft === null && !half() ? null : check(draft ?? '');
     setProblem(why);
     if (why !== null) return false;
+    if (draft === null) return true;
     if (empty(draft)) onClear?.();
     else onCommit(Number(draft));
     setDraft(null);
@@ -104,8 +104,9 @@ export function NumberField({
           if (event.key === 'Enter') {
             // Taken, a form is sent as usual: flushSync first, so its onSubmit sees the value.
             if (!flushSync(commit)) event.preventDefault();
-          } else if (event.key === 'Escape' && draft !== null) {
+          } else if (event.key === 'Escape' && (draft !== null || half())) {
             event.stopPropagation(); // undo the typing, not close a dialog
+            if (half()) event.currentTarget.value = ''; // React sees no change from empty to empty
             setDraft(null);
             setProblem(null);
           }

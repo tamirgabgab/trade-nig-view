@@ -166,7 +166,8 @@ class LedgerIfSold(BaseModel):
 
 
 class Desk:
-    """The portfolio today with what a sale of any of its holdings needs (``day``: ``Today``'s)."""
+    """The portfolio today with what a sale of any of its holdings needs (``day``: ``Today``'s;
+    ``today``: one already read, for the same ledger by other settings)."""
 
     def __init__(
         self,
@@ -176,8 +177,10 @@ class Desk:
         macro: Macro,
         settings: Settings,
         day: date | None = None,
+        *,
+        today: Today | None = None,
     ) -> None:
-        self.today = Today(store, universe, service, macro, day)
+        self.today = today or Today(store, universe, service, macro, day)
         ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
         self.indexes = ix
         self.ground = taxed(self.today, store, settings, ix)

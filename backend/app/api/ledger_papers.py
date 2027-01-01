@@ -34,6 +34,7 @@ from app.api.ledger_allocation import (
 from app.api.ledger_performance import engine_accounts
 from app.data.issuers import Country
 from app.ledger import advance as adv
+from app.ledger import bought_back as bb
 from app.ledger import form1324, tax
 from app.ledger.advance import HalfNo
 from app.ledger.bought_back import AGORA
@@ -167,14 +168,14 @@ def _names(symbols: set[str]) -> str:
     return ", ".join(sorted(symbols))
 
 
-def _unused_loss(ground: Ground, accounts: set[int], half: adv.Half) -> float:
+def _unused_loss(
+    base: tax.Taxed, rows: list[tuple[bb.Row, tax.Sold]], accounts: set[int], half: adv.Half
+) -> float:
     """What each of ``accounts`` had not set off itself from January to the end of ``half``."""
-    base, total = ground.base, 0.0
-    first = date(half.year, 1, 1)
-    taxable = [r for r in ground.rows if not r.exempt]
+    total, first = 0.0, date(half.year, 1, 1)
     for a in accounts:
         year = YearResults()
-        for r, (day, value, abroad) in zip(taxable, ground.recorded.sold, strict=True):
+        for r, (day, value, abroad) in rows:
             if r.piece.account_id == a and first <= day <= half.end and value is not None:
                 year.add(value, abroad)
         paid = [d.paid for d in base.dividends if d.account_id == a and first <= d.day <= half.end]
@@ -183,17 +184,22 @@ def _unused_loss(ground: Ground, accounts: set[int], half: adv.Half) -> float:
 
 
 def half_results(
-    ground: Ground, withholds: Mapping[int, bool], year: int, sold: Iterable[tuple[date, float]]
+    ground: Ground,
+    withholds: Mapping[int, bool],
+    year: int,
+    more: Iterable[tuple[bb.Row, tax.Sold]] = (),
 ) -> list[adv.Results]:
-    """The two half-years of ``year``, with what the accounts with no tax withheld ``sold`` in it:
-    each sale's day and taxable shekels."""
-    sold = list(sold)
-    others = {a for r in ground.rows if not r.exempt and withholds[a := r.piece.account_id]}
+    """The two half-years of ``year`` for the accounts with no tax withheld, ``more`` sold as
+    well: each piece and what it is to the tax."""
+    taxable = [r for r in ground.rows if not r.exempt]
+    rows = [*zip(taxable, ground.recorded.sold, strict=True), *more]
+    sold = [(d, v or 0.0) for r, (d, v, _) in rows if not withholds[r.piece.account_id]]
+    others = {a for r, _ in rows if withholds[a := r.piece.account_id]}
     return [
         adv.Results(
             sum(max(v, 0.0) for day, v in sold if adv.half_of(day) == h),
             sum(max(-v, 0.0) for day, v in sold if adv.half_of(day) == h),
-            _unused_loss(ground, others, h),
+            _unused_loss(ground.base, rows, others, h),
         )
         for h in (adv.Half(year, 1), adv.Half(year, 2))
     ]
@@ -369,8 +375,7 @@ def tax_papers(
     )
     halves = [adv.Half(chosen, 1), adv.Half(chosen, 2)]
     sellers = {r.piece.account_id for r in rows}
-    sold = [(x.row.piece.day, x.value or 0.0) for x in lines]
-    results = half_results(ground, withholds, chosen, sold)
+    results = half_results(ground, withholds, chosen)
     base = ground.base
     of_year = next((y for y in base.years(chosen) if y.year == chosen), None)
     carried = 0.0 if of_year is None else of_year.carried_in

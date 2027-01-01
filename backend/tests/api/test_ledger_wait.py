@@ -191,10 +191,12 @@ def test_the_advance_of_the_two_sides(
     assert (half["worth"], half["put_off"]) == (pytest.approx(0, abs=0.005), 0)
 
 
-def test_a_banks_loss_is_in_no_advance(rich_client: TestClient) -> None:
+@pytest.mark.parametrize(("how", "taxed"), [("guidance", 30_000), ("lenient", 10_000)])
+def test_a_banks_loss_that_counts_again(rich_client: TestClient, how: str, taxed: float) -> None:
     """Under "Not counted", selling the units that replaced a loss lets it count again. The loss is
-    of an account with tax withheld, so the broker's advance is on its own gain alone."""
-    tax_settings(rich_client, bought_back="exclude", tax_base="nominal", wait_rate_pct=4)
+    of an account with tax withheld, so only "lenient" takes it off the broker's advance, which is
+    what the tax papers say once the sale is made."""
+    tax_settings(rich_client, bought_back="exclude", advance_losses=how, wait_rate_pct=4)
     bank, broker = account(rich_client, "Bank"), account(rich_client, "Broker")
     put(rich_client, f"accounts/{broker}/terms", {"tax_withheld": False})
     add(rich_client, bank, "2025-02-03", "buy", symbol="DOWN", units=100, amount=80_000)
@@ -204,7 +206,10 @@ def test_a_banks_loss_is_in_no_advance(rich_client: TestClient) -> None:
     key = {"account_id": broker, "symbol": "DOWN"}
     (line,) = _wait(rich_client, holding=key)["lines"]
     assert line["now"]["tax"] == pytest.approx(0.25 * (30_000 - 20_000))  # the year has both
-    assert line["now"]["advance"] == pytest.approx(0.25 * 30_000)
+    assert line["now"]["advance"] == pytest.approx(0.25 * taxed)
+    add(rich_client, broker, "2026-11-24", "sell", symbol="DOWN", units=100, amount=60_000)
+    papers = rich_client.get("/api/ledger/tax-papers?year=2026").json()
+    assert papers["halves"][1]["advance"] == pytest.approx(line["now"]["advance"])
 
 
 def test_the_bank_of_israels_rate_or_none(

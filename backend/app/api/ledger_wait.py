@@ -24,9 +24,9 @@ from app.errors import DataUnavailableError
 from app.ledger import advance as adv
 from app.ledger import book, wait
 from app.ledger.book import Currency
-from app.ledger.bought_back import AGORA, Row
+from app.ledger.bought_back import AGORA
 from app.ledger.sale import Sale, Seller
-from app.ledger.tax import Income, Sold, Taxed
+from app.ledger.tax import Income, Taxed
 from app.models.settings import PortfolioSettings
 from app.planner.refinance_history import boi_rate
 
@@ -181,28 +181,14 @@ class _Waits:
         law, half = self.law, adv.half_of(day)
         seller = law.sellers[key]
         counted = law.counted([(seller, self.sale(seller, units, price, day))], day)
-        rows = [r for r in law.ground.rows if not r.exempt]
-
-        def own(rows: list[Row], sold: list[Sold]) -> list[tuple[date, float]]:
-            """Those of the accounts with no tax withheld."""
-            return [
-                (on, value)
-                for r, (on, value, _) in zip(rows, sold, strict=True)
-                if value is not None and not self.withholds[r.piece.account_id]
-            ]
-
-        before = own(rows, law.ground.recorded.sold)
-        more = own(counted.of, counted.without if refused else counted.sold)
-        carried = law.base.year(half.year).carried_in
-        nets = [
-            adv.advances(
-                half_results(law.ground, self.withholds, half.year, sold),
-                carried,
-                self.own.advance_losses,
-                law.base.rules,
-            )[half.half - 1].net
-            for sold in (before, [*before, *more])
-        ]
+        sold = counted.without if refused else counted.sold
+        nets: list[float] = []
+        for more in ([], list(zip(counted.of, sold, strict=True))):
+            base = replace(law.base, pieces=[*law.base.pieces, *(s for _, s in more)])
+            results = half_results(law.ground, self.withholds, half.year, more)
+            carried = base.year(half.year).carried_in
+            halves = adv.advances(results, carried, self.own.advance_losses, base.rules)
+            nets.append(halves[half.half - 1].net)
         return (nets[1] - nets[0]) * law.base.gains_rate
 
     def turns(
@@ -346,7 +332,7 @@ def now_or_wait(
     if advances and own.tax_base != "law":
         by_law = own.model_copy(update={"tax_base": "law"})
         by_law = settings.model_copy(update={"portfolio": by_law})
-        law = Desk(store, universe, service, macro, by_law)
+        law = Desk(store, universe, service, macro, by_law, today=desk.today)
     waits = _Waits(desk, law, own, None if rate is None else rate / 100)
     keys, least = list(desk.sellers), own.min_saving_ils
     if body.holding is not None:
