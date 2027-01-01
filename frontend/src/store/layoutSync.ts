@@ -11,6 +11,7 @@ import { useChartStore, type ChartSettings } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
 import { pendingRange, useLayoutStore } from './layoutStore.ts';
+import { onPhone } from './onPhone.ts';
 import { useReplayStore } from './replayStore.ts';
 import { useUiStore } from './uiStore.ts';
 import {
@@ -239,6 +240,7 @@ async function saveOnce(keepalive: boolean): Promise<void> {
 
 /** Save the open layout now (one save at a time; a change meanwhile saves again after it). */
 export function saveNow(keepalive = false): Promise<void> {
+  if (onPhone()) return Promise.resolve(); // the computer's layouts stay as it left them (PH1)
   window.clearTimeout(timer);
   keepaliveWanted ||= keepalive;
   const shown = own || useUiStore.getState().view === 'chart';
@@ -264,6 +266,10 @@ export function saveNow(keepalive = false): Promise<void> {
 
 /** Save the open layout now and say so (Ctrl+S, the menu). */
 export function saveLayoutNow(): void {
+  if (onPhone()) {
+    useUiStore.getState().showToast('Layouts are saved on the computer');
+    return;
+  }
   if (!loaded) {
     useUiStore.getState().showToast('The layout is not loaded yet; it saves once it is');
     return;

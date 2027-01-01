@@ -37,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.removeItem('chartlab.phone');
 });
 
 describe('App shell', () => {
@@ -107,6 +108,18 @@ describe('App shell', () => {
       useUiStore.getState().setView('chart');
     });
     for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
+  });
+
+  it('on the phone asks for no page that is not for it (PH1)', async () => {
+    localStorage.setItem('chartlab.phone', '1');
+    renderWithQuery(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Planner' }));
+    expect(
+      await screen.findByText('Planner is not on the phone. Open it on the computer.'),
+    ).toBeInTheDocument();
+    act(() => {
+      useUiStore.getState().setView('chart'); // the address too: the next test starts from it
+    });
   });
 
   it('gives every button an accessible name', () => {

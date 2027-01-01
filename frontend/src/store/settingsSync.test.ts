@@ -105,6 +105,7 @@ beforeEach(() => {
 
 afterEach(() => {
   stop();
+  localStorage.removeItem('chartlab.phone');
 });
 
 describe('settings sync (DEF0)', () => {
@@ -257,6 +258,22 @@ describe('settings sync (DEF0)', () => {
     expect(server.puts).toHaveLength(0); // still waiting SAVE_DELAY_MS
     await savedNow();
     expect(server.settings.appearance.theme).toBe('paper');
+  });
+
+  it('on the phone nothing is saved, and amounts hidden there stay hidden after a reload (PH1)', async () => {
+    localStorage.setItem('chartlab.phone', '1');
+    const server = backend(1);
+    stop = startSettingsSync();
+    await whenSettingsLoaded();
+    useThemeStore.getState().setTheme('paper');
+    const { privacy, set } = useSettingsStore.getState();
+    set({ privacy: { ...privacy, hide_amounts: true } });
+    await savedNow();
+    stop();
+    stop = startSettingsSync();
+    await savedNow();
+    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+    expect(server.puts).toHaveLength(0);
   });
 
   it('retries an unreachable backend, and a change made meanwhile wins and is saved', async () => {

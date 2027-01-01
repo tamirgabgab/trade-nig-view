@@ -49,24 +49,15 @@ for (const seed of ['seed_flow', 'seed_news']) {
 
 const child = spawn(
   'uv',
-  [
-    'run',
-    'python',
-    '-m',
-    'uvicorn',
-    '--factory',
-    'app.main:create_app',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    port,
-  ],
+  ['run', 'python', '-m', 'serve_e2e'], // the tests' port and, after it, the phone's (PH1)
   {
     cwd: backend,
     stdio: 'inherit',
     shell: process.platform === 'win32',
     env: {
       ...process.env,
+      PYTHONPATH: [backend, data].join(delimiter),
+      E2E_BACKEND_PORT: port,
       OFFLINE: '1',
       FIXTURES_DIR: data,
       UNIVERSE_FILE: join(data, 'universe.toml'),

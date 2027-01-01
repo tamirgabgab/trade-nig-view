@@ -6948,6 +6948,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phone State */
+        get: operations["phone_state_api_phone_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Code
+         * @description A code for five minutes; the one before it is dead.
+         */
+        post: operations["new_code_api_phone_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/phone/paired/{phone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect */
+        delete: operations["disconnect_api_phone_paired__phone_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expressions/check": {
         parameters: {
             query?: never;
@@ -31151,6 +31205,23 @@ export interface components {
              */
             rho: (number | null)[];
         };
+        /** PairedPhone */
+        PairedPhone: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Paired
+             * @description UTC epoch seconds
+             */
+            paired: number;
+            /**
+             * Seen
+             * @description UTC epoch seconds
+             */
+            seen: number;
+        };
         /** PaperAccountIn */
         PaperAccountIn: {
             profile: components["schemas"]["ProfileId"];
@@ -32032,6 +32103,33 @@ export interface components {
              * @description About how many of the starts do not overlap (`starts` alone)
              */
             separate: number | null;
+        };
+        /** PhoneCode */
+        PhoneCode: {
+            /** Digits */
+            digits: string;
+            /**
+             * Expires
+             * @description UTC epoch seconds
+             */
+            expires: number;
+        };
+        /** PhoneState */
+        PhoneState: {
+            /**
+             * Address
+             * @description The computer's name on the private network; null: not set up yet
+             */
+            address: string | null;
+            /**
+             * Open
+             * @description This process answers the phone
+             */
+            open: boolean;
+            /** @description The code a phone may type now */
+            code: components["schemas"]["PhoneCode"] | null;
+            /** Phones */
+            phones: components["schemas"]["PairedPhone"][];
         };
         /** PickListOut */
         PickListOut: {
@@ -58975,6 +59073,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_state_api_phone_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneState"];
+                };
+            };
+        };
+    };
+    new_code_api_phone_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneState"];
+                };
+            };
+        };
+    };
+    disconnect_api_phone_paired__phone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneState"];
+                };
             };
             /** @description Validation Error */
             422: {

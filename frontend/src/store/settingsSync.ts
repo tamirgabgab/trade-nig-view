@@ -29,6 +29,7 @@ import {
   type ToolsDoc,
 } from './toolsSettings.ts';
 import { takeOldMarks } from './newsStore.ts';
+import { onPhone } from './onPhone.ts';
 import { sanitizePrivacy } from './privacySettings.ts';
 import { NOTIFICATION_DEFAULTS, sanitizeNotifications } from './notificationSettings.ts';
 import { sanitizePortfolio } from './portfolioSettings.ts';
@@ -405,6 +406,7 @@ const REFUSABLE = ['my_defaults.indicators', 'my_defaults.drawings', 'tools.'];
 async function save(keepalive = false): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (revision === null || synced === null) return; // not loaded (offline): the local copy
+    if (onPhone()) return; // what is changed there stays there (PH1)
     const local = currentDocument();
     const paths = changedPaths(synced, local);
     if (paths.length === 0) {

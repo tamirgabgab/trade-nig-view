@@ -30,6 +30,7 @@ export const SECTIONS = [
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['privacy', 'Keys & privacy'],
+  ['phone', 'Phone'],
   ['about', 'About'],
 ] as const;
 export type Section = (typeof SECTIONS)[number][0];
@@ -653,6 +654,9 @@ export const INDEX: readonly Entry[] = [
   ['What leaves the machine', 'privacy'],
   ['Let Claude read my real portfolio', 'privacy', 'privacy.portfolio_tools'],
   ['Log level', 'privacy', 'privacy.log_level'],
+
+  ['Show a code', 'phone'],
+  ['Paired phones', 'phone'],
 
   ['Versions', 'about'],
   ['Data folder', 'about'],

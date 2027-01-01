@@ -57,6 +57,7 @@ import { IndicatorsDrawingsSettings } from './IndicatorsDrawingsSettings.tsx';
 import { MarketDataSettings } from './MarketDataSettings.tsx';
 import { NotificationsSettings } from './NotificationsSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
+import { PhoneSettings } from './PhoneSettings.tsx';
 import { PlannerSettings } from './PlannerSettings.tsx';
 import { EquitySettings } from './EquitySettings.tsx';
 import styles from './SettingsDialog.module.css';
@@ -426,6 +427,8 @@ export function SettingsDialog() {
             <TaxSettings />
           ) : section === 'privacy' ? (
             <PrivacySettings />
+          ) : section === 'phone' ? (
+            <PhoneSettings />
           ) : section === 'storage' ? (
             <>
               <DataSettings />

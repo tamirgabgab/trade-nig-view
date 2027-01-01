@@ -59,13 +59,14 @@ import { useChartStore } from './store/chartStore.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { useFadedView } from './components/useFadedView.ts';
-import { startRouter } from './routes.ts';
+import { startRouter, VIEW_NAME } from './routes.ts';
 import { useDemoStore } from './store/demoStore.ts';
 import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { holdWhileVisible } from './store/notify.ts';
+import { onPhone, PHONE_VIEWS } from './store/onPhone.ts';
 import { startSettingsSync } from './store/settingsSync.ts';
 import { useIndicatorPicks } from './store/indicatorPicksStore.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
@@ -199,6 +200,7 @@ export function App() {
   // The view shown, behind the store's by one cross-fade (UT2).
   const view = useFadedView();
   const demoOpen = useDemoStore((s) => s.open);
+  const phone = onPhone();
   const chatOver = useUiStore((s) => s.chatOver);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
@@ -338,7 +340,13 @@ export function App() {
                   </p>
                 }
               >
-                <Page className={styles.planner} />
+                {phone && !PHONE_VIEWS.has(id) ? (
+                  <p className={`${styles.planner} ${styles.loading}`}>
+                    {VIEW_NAME[id]} is not on the phone. Open it on the computer.
+                  </p>
+                ) : (
+                  <Page className={styles.planner} />
+                )}
               </Suspense>
             </LazyBoundary>
           </Activity>
