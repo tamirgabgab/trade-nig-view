@@ -7,7 +7,7 @@
 - **Safety, unchanged** (CLAUDE.md §10): the ledger is personal. No Claude tool reads the new page, with the switch of Settings › Keys & privacy on either (ADR 0310).
 
 Contents: [what exists](#what-exists-do-not-build-it-again) · [what is worth building](#what-is-worth-building-and-what-is-not) · [the formulas](#the-formulas-and-their-proofs) ·
-[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · answers ([TX1 and TX2](#the-answers-for-tx1-and-tx2), [TX3](#the-answers-for-tx3)) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
+[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · answers ([TX1 and TX2](#the-answers-for-tx1-and-tx2), [TX3](#the-answers-for-tx3), [TX4](#the-answers-for-tx4)) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
 
 ## What exists: do not build it again
 
@@ -147,6 +147,20 @@ Asked and answered on 2027-01-01.
 - The CPI's publication is not a day of the table: an index nobody knows cannot be computed. The inflation until the later day is typed.
 - Past 1 July the advance itself may differ and not only its date, when a loss of the first half covers the gain there. Both are then said, and no interest is counted.
 - The day a loss is no longer near a buy is held against today's sale with that loss refused, as the year's tax is the same when it is counted.
+
+## The answers for TX4
+
+Asked and answered on 2027-01-01.
+
+| Question | Answer |
+|---|---|
+| The learn page? | One new page, short, with the example worked out and no exercises |
+| The example's account? | Only one with tax withheld by its bank. The advance and the set-off between accounts are explained without an example |
+| An amount the review finds wrong? | Corrected at once, when it contradicts the law or what the screen itself says, with the value before and after in the ADR and in the summary |
+| The paragraph under **Now, or wait**, once there is a learn page? | No change on the screen: the page is in Learn and linked from the guide |
+
+An amount that other pages show too (the year's tax itself, the tax papers, the Planner) is measured and asked about: those were approved in their own phases, and the
+question was of this one's.
 
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:
