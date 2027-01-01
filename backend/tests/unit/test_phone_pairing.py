@@ -105,6 +105,42 @@ def test_disconnect_is_at_once_and_stays_after_a_restart(tmp_path: Path, clock: 
     assert again.who(two) is not None
 
 
+def test_a_file_that_was_removed_forgets_every_phone_at_once(tmp_path: Path, clock: Clock) -> None:
+    # phone-setup --remove while ChartLab runs: no phone of its memory comes back.
+    phones = Phones(tmp_path, clock=clock)
+    key = _paired(phones)
+    (tmp_path / "paired.json").unlink()
+    clock.now += pairing.SEEN_S
+    assert phones.who(key) is None
+    assert phones.all() == []
+    assert not (tmp_path / "paired.json").exists()
+    assert phones.who(_paired(phones)) is not None
+
+
+def test_a_write_that_fails_changes_nothing(
+    tmp_path: Path, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    phones = Phones(tmp_path, clock=clock)
+    key = _paired(phones)
+    gone = phones.all()[0].id
+    digits = phones.start().digits
+
+    def held(*_: object) -> None:
+        raise PermissionError(13, "The file is in use")
+
+    with monkeypatch.context() as m:
+        m.setattr(pairing.os, "replace", held)
+        with pytest.raises(PermissionError):
+            phones.disconnect(gone)
+        with pytest.raises(PermissionError):
+            phones.pair(digits, "Android")
+    # Still paired, and said so: a second Disconnect works. The code was not used up.
+    assert phones.who(key) is not None
+    assert phones.disconnect(gone)
+    assert Phones(tmp_path, clock=clock).all() == []
+    assert phones.pair(digits, "Android") is not None
+
+
 def test_a_broken_file_opens_nothing(tmp_path: Path, clock: Clock) -> None:
     (tmp_path / "paired.json").write_text('[{"id": "x"', "utf-8")
     assert Phones(tmp_path, clock=clock).all() == []

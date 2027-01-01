@@ -385,6 +385,7 @@ function adopt(doc: StoredSettings): void {
 
 /** Drop the mark once app.db holds the switch as this page does (an old document has no section). */
 function hideKnown(): void {
+  if (onPhone()) return; // the mark is all a phone has: app.db is never told (PH1)
   const { hide_amounts } = sanitizePrivacy(synced?.privacy);
   if (hide_amounts === useSettingsStore.getState().privacy.hide_amounts)
     localStorage.removeItem(HIDE_UNSAVED);

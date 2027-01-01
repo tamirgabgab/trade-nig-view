@@ -273,6 +273,14 @@ describe('settings sync (DEF0)', () => {
     stop = startSettingsSync();
     await savedNow();
     expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+    // Hidden on the computer too for a while, then shown there again: still hidden here.
+    for (const hide_amounts of [true, false]) {
+      server.settings = { ...appDefaults(), privacy: { ...appDefaults().privacy, hide_amounts } };
+      stop();
+      stop = startSettingsSync();
+      await savedNow();
+      expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+    }
     expect(server.puts).toHaveLength(0);
   });
 

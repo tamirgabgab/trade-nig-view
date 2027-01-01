@@ -26,13 +26,14 @@ notification centre alone, not on Telegram; the address is scanned as a QR code.
   and only while one is on the screen. Every refusal is the same answer, whether the code was wrong, used, old or never asked for.
 - The right code gives 256 random bits in a cookie: `__Host-` (HTTPS, this name alone), `HttpOnly`, `Secure`, `SameSite=Strict`. The computer
   keeps its SHA-256 in `data/phone/paired.json`. A slow hash adds nothing to a key that cannot be guessed.
-- It is a file and not a table: a backup that is restored must not bring back a phone that was disconnected.
+- It is a file and not a table: a backup that is restored must not bring back a phone that was disconnected. The file is written before the
+  app's own list changes, and one that was removed (`phone-setup -Remove`) forgets every phone at once, in a ChartLab that runs too.
 - **Disconnect** refuses the next request and ends a stream that is open (live prices).
 - `SameSite=Strict` holds the key back from the first page when another app opened it (the camera). The pairing page asks the server once
   from itself, which sends the key, and goes on to the app.
 
 ### 3. A closed list
-- 72 `GET`s and three `POST`s that compute from their body and keep nothing (`/indicators/compute`, `/ledger/net-worth`, `/ledger/year-end`),
+- 73 `GET`s and four `POST`s that compute from their body and keep nothing (`/indicators/compute`, `/planner/equity-compare`, `/ledger/net-worth`, `/ledger/year-end`),
   by method and path. Anything else is a 403, and so is a new route until it is written there.
 - The path that is matched is the router's own. The URL's would be cut at a `#` or `?` sent as `%23` or `%3F`, and could be read as a listed path
   while the router answers another.

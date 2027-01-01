@@ -21,6 +21,7 @@ const PAGES = [
   ['portfolio/holdings', 'Portfolio'],
   ['portfolio/income-tax', 'Portfolio'],
   ['portfolio/net-worth', 'Portfolio'],
+  ['chart', 'Chart'],
   ['markets', 'Markets'],
   ['calendar', 'Calendar'],
   ['day', 'Day'],
@@ -122,7 +123,8 @@ test('a phone paired once reads ChartLab and changes nothing (PH1)', async ({ pa
       for (const [hash, name] of PAGES) {
         refused = [];
         await page.goto(`${door}/#/${hash}`);
-        await expect(page.getByRole('region', { name, exact: true }).first()).toBeVisible();
+        const shown = page.getByRole('region', { name, exact: true });
+        await expect(shown.or(page.getByRole('main', { name, exact: true })).first()).toBeVisible();
         await page.waitForLoadState('networkidle');
         await expect(page.getByText('Not on the phone: open ChartLab')).toHaveCount(0);
         expect(refused.filter((r) => !NOT_MISSED.includes(r))).toEqual([]);

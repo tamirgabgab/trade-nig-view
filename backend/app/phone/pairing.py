@@ -93,21 +93,25 @@ class Phones:
             logger.warning("%s could not be read: every phone has to be paired again", self._path)
             return []
 
-    def _write(self) -> None:
+    def _save(self, phones: list[Phone]) -> None:
+        """``phones`` from now on: on the disk first, so a write that failed changed nothing."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         new = self._path.with_suffix(".new")
-        new.write_bytes(_FILE.dump_json(self._phones, indent=1))
+        new.write_bytes(_FILE.dump_json(phones, indent=1))
         os.replace(new, self._path)
-        self._written = self._clock()
+        self._phones, self._written = phones, self._clock()
 
-    def _forget_idle(self) -> None:
+    def _forget(self) -> None:
+        """Leave out the phones unused for too long, and all of them once the file is gone (the
+        setup script's ``--remove``, while ChartLab runs)."""
         last = self._clock() - IDLE_S
-        self._phones = [p for p in self._phones if p.seen >= last]
+        there = self._path.exists()
+        self._phones = [p for p in self._phones if there and p.seen >= last]
 
     def all(self) -> list[Phone]:
         """The paired phones, the last one seen first."""
         with self._lock:
-            self._forget_idle()
+            self._forget()
             return sorted(self._phones, key=lambda p: -p.seen)
 
     def start(self) -> Code:
@@ -139,14 +143,13 @@ class Phones:
                 event: tuple[Event, str] = ("refused", f"{code.expires:.0f}")
                 key = None
             else:
-                self._code = None
                 key, now = secrets.token_urlsafe(32), self._clock()
                 phone = Phone(
                     id=secrets.token_hex(8), name=name, key=_hash(key), paired=now, seen=now
                 )
-                self._forget_idle()
-                self._phones = [*self._phones, phone]
-                self._write()
+                self._forget()
+                self._save([*self._phones, phone])
+                self._code = None
                 event = ("paired", phone.id)
         if self._said is not None:
             self._said(*event, name)
@@ -158,14 +161,14 @@ class Phones:
             return None
         hashed = _hash(key)
         with self._lock:
-            self._forget_idle()
+            self._forget()
             phone = next((p for p in self._phones if hmac.compare_digest(p.key, hashed)), None)
             if phone is None:
                 return None
             phone.seen = self._clock()
             if phone.seen - self._written >= SEEN_S:
                 try:
-                    self._write()
+                    self._save(self._phones)
                 except OSError:  # only "last seen" is late
                     logger.warning("%s could not be written", self._path)
             return phone
@@ -180,6 +183,5 @@ class Phones:
             kept = [p for p in self._phones if p.id != phone_id]
             if len(kept) == len(self._phones):
                 return False
-            self._phones = kept
-            self._write()
+            self._save(kept)
             return True

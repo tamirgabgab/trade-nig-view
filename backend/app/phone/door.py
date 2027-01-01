@@ -84,6 +84,7 @@ _GET = (
     "/templates",
     "/watchlists",
     "/watchlists/holdings",
+    "/screens/values",
     "/data-quality/actions",
     # The portfolio
     "/ledger/accounts",
@@ -124,7 +125,12 @@ _GET = (
     "/planner/scenarios/{name}",
 )
 #: ``POST``s that compute an answer from their body and keep nothing.
-_COMPUTED = ("/indicators/compute", "/ledger/net-worth", "/ledger/year-end")
+_COMPUTED = (
+    "/indicators/compute",
+    "/planner/equity-compare",
+    "/ledger/net-worth",
+    "/ledger/year-end",
+)
 
 READS: tuple[tuple[str, str], ...] = (
     *(("GET", f"/api{path}") for path in _GET),

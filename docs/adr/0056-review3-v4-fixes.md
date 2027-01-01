@@ -111,8 +111,8 @@ The user decided (2026-11-29):
   20 runs on one profile reach 100,000.
 
 ## Consequences
-- A page served by another host, or a tool that sends another `Origin`, cannot change anything. Opening the app from
-  another device needs its name in `CHARTLAB_ALLOWED_HOSTS`.
+- A page served by another host, or a tool that sends another `Origin`, cannot change anything. Another device
+  opens the app by the phone's door alone (ADR 0320), never by its name in `CHARTLAB_ALLOWED_HOSTS`.
 - The 500s the fuzz found are 422s with a message, or 400s.
 - Some form maximums are refused by the memory limit: a 5,000-world, 100-year withdraw simulation, or a sweep of more
   than about 120 points on 5m bars. The message names what to lower.

@@ -64,7 +64,11 @@ def command(exe: str) -> Tailscale:
     def run(*arguments: str, show: bool = False) -> str:
         """Its output; ``show``: on the screen instead, as it may ask for something there."""
         done = subprocess.run(  # noqa: S603 - Tailscale's own program and fixed arguments
-            [exe, *arguments], stdout=None if show else subprocess.PIPE, text=True, check=False
+            [exe, *arguments],
+            stdout=None if show else subprocess.PIPE,
+            encoding="utf-8",  # a name in Hebrew, on a Windows whose own page is not UTF-8
+            errors="replace",
+            check=False,
         )
         if done.returncode != 0:
             raise Stop(f"tailscale {' '.join(arguments)} failed (its words are above).")

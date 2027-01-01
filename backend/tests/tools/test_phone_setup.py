@@ -178,6 +178,16 @@ def test_remove_ends_what_it_began_and_nothing_else(
     assert script.remove(None, tmp_path) == script.OPEN_AGAIN
 
 
+def test_a_name_in_hebrew_is_read_on_any_windows(script: ModuleType) -> None:
+    alef = "import sys; sys.stdout.buffer.write(bytes([0xD7, 0x90]))"  # no byte of cp1252
+    assert script.command(sys.executable)("-c", alef) == "\u05d0"
+
+
+def test_a_command_that_fails_stops_it(script: ModuleType) -> None:
+    with pytest.raises(script.Stop, match="failed"):
+        script.command(sys.executable)("-c", "raise SystemExit(3)")
+
+
 def test_without_tailscale_it_says_where_to_get_it(
     script: ModuleType,
     tmp_path: Path,
