@@ -16,11 +16,13 @@ the gain since it was bought.
 - `src/phone/` replaces the top bar and the drawing tools with a row above every view and a bar under it. The pages inside are the same
   components on the same endpoints, so a number on the phone is the computer's by construction. Only the holdings are laid out anew, two lines
   each, from the same cells of the same rows (`holdingRows`); the portfolio's tabs moved to a file both pages use.
-- The frame, its styles and its start are chunks that the computer never asks for.
+- The frame and the portfolio are chunks that the computer never asks for. What starts the phone and its sizes are about 2 kB of the code that both
+  load: as a chunk of its own, a connection lost at that moment left an empty page with nothing to press.
 
 ### 2. Sizes by one stylesheet
-- `phone.css` works under `:root[data-phone]`: every button is at least 48 px high, except a word inside a sentence; a table wider than the
-  screen scrolls by itself, its first column staying; a dialog never widens the page.
+- `phone.css` works under `:root[data-phone]`: every button is at least 48 px high, except a word inside a sentence, the chart's own controls
+  (PH3) and a map's tiles, whose heights say something. A table wider than the screen scrolls by itself, its rows' names staying, and its header does
+  not cover its first line; one that always fits (the calendar's month) is left as it is. A dialog never widens the page.
 - **One pixel past the screen shrinks the whole app**: Android widens the layout to what overflows, and every view after it stays small. So the
   chart's row of ranges scrolls, and the walkthrough measures every view.
 
@@ -41,15 +43,16 @@ the gain since it was bought.
 ### 6. Fewer bytes and less battery
 - Answers at the door are compressed, a third of the bytes over a phone's network; the computer's two ports are as they were, and a stream is
   never held back.
-- Live prices run only while the chart is on the screen, and the notifications are not polled while the app is hidden.
+- Live prices run only while the chart is on the screen, and are forgotten when it is left, so no view calls an old price live. The notifications are
+  not polled while the app is hidden.
 
 ## Checked
 - On the E2E data, in a browser that is told it is a phone: installable by Chrome's own check; amounts hidden at the opening and after a reload;
   the bar, More and Back; the holdings' values against the computer's table; no button that edits on any of the nine tabs.
 - At 360, 390 and 412 px: Today and the four tabs have nothing wider than the screen and no target under 48 px, and pass the accessibility
   rules; at 360 px the other views are not wider than the screen.
-- The first load of the computer's page: 1,676 kB after and 1,672 kB before (541 and 538 compressed), for the marks and the checks of where it runs. The
-  phone's own files are not in it.
+- The first load of the computer's page: 1,677 kB after and 1,672 kB before (541 and 538 compressed), for the sizes, the marks and the checks of
+  where it runs. The phone's frame and portfolio are not in it.
 - **Not checked here:** a real installation on Android, and the app in a hand. Those are the demo's steps.
 
 ## Left for later
