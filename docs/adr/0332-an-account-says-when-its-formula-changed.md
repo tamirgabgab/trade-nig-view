@@ -35,7 +35,8 @@ block). The expression language is held by expressions that use each of its func
 ## Limits
 - An account from before this round takes its versions from its next run, with no mark: what it was computed with until then is not known.
 - Once marked, always marked: its record is of two formulas. A new account has one.
-- The mark says that the code changed, not that a decision did. The counts say that, of the run that took the change: a bar made final in the same run is counted with it.
+- The mark says that the code changed, not that a decision did. The counts say that, of the run that took the change: a bar made final, or a dividend that rescaled the history, in the same run is
+  counted with it.
 - Not held: one bar that moves by less than some millionths of itself, a combination of choices that no recording has, another benchmark symbol, and a strategy's own Python code (its file is in the
   hash). The other limits are ADR 0331's.
 - `version` is raised by hand. CI says when; what moved is for the round's ADR.
