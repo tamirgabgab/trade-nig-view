@@ -24,20 +24,24 @@ raised so far (`hurst`, `hv`, `opening_range`, `stoch_rsi`), but only a saved ch
   week's and a month's rhythm. An indicator that moved moves the runs that read it (EMA, ATR): the command then says so, and leaves to the round whether the engine did too.
 
 ## What is recorded of an indicator
-Each of the 87, read as an account reads it, on 800 daily and 800 5-minute bars of the test data: at its defaults, with shorter lengths, and with each choice and switch
-the other way. An output is kept as, for each block of 50 bars, how many values it has and their weighted sum. The tolerance is the golden tests' (1e-9 of the block). The expression
-language is held by expressions that use each of its functions.
+Each of the 87, read as an account reads it, on 800 daily and 800 5-minute bars of the test data: at its defaults, with shorter lengths, and with every other option of
+each choice and switch. An output is kept as, for each block of 100 bars, how many values it has and their weighted sum. The tolerance is the golden tests' (1e-9 of the
+block). The expression language is held by expressions that use each of its functions.
+
+- **An addition is no move.** A new option, output or function fails only until the command records it, under the same version: no account's numbers changed.
+- **An expression does not move with what it reads.** It gives other numbers when its RSI does, and the RSI's new version says so to the accounts that read it. Only a
+  change of the language itself needs a version of `expr` and `expr_price`.
 
 ## Limits
 - An account from before this round takes its versions from its next run, with no mark: what it was computed with until then is not known.
 - Once marked, always marked: its record is of two formulas. A new account has one.
 - The mark says that the code changed, not that a decision did. The counts say that, of the run that took the change: a bar made final in the same run is counted with it.
-- Not held: one bar that moves by less than some millionths of itself, a combination of choices that no recording has, and a strategy's own Python code (its file is in the
+- Not held: one bar that moves by less than some millionths of itself, a combination of choices that no recording has, another benchmark symbol, and a strategy's own Python code (its file is in the
   hash). The other limits are ADR 0331's.
 - `version` is raised by hand. CI says when; what moved is for the round's ADR.
 
 ## Tests
 `tests/api/test_versions.py` (the journal's row once, the hash unmoved, the engine, an account from before, a retired one, no Claude tool), `tests/golden/test_indicator_versions.py`
-(every indicator, every output with a value, one bar that moves), `tests/api/test_engine_snapshot.py` (the accounts take every limit, weighting and rhythm),
+(every indicator, every output with a value, one bar that moves, an average wherever it is chosen, an expression, an addition), `tests/api/test_engine_snapshot.py` (the accounts take every limit, weighting and rhythm),
 `AccountDetail.test.tsx`, `AgentsHome.test.tsx`, `AgentsPage.test.tsx`. Checked by hand: MACD's formula and the engine's slippage changed without a version, and each
 test failed with the name of what to raise.

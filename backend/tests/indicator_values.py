@@ -5,17 +5,18 @@ the same one: ``tests/golden/test_indicator_versions.py`` compares them with
 ``fixtures/indicators.json``. A round that moves them on purpose raises the spec's ``version`` and
 runs ``scripts/engine_snapshot.py --write``.
 
-Each indicator is read as an account reads it (``IndicatorSource``), at its defaults, at shorter
-lengths (ADR 0252's change moved no bar at the defaults) and at every other kind of each choice. An
-output is kept as the number of its values in each block of ``BLOCK`` bars and their weighted sum,
-so that a value that comes or goes in any bar moves its block, and so does one that moves by some
-millionths of itself (the rounding the golden tests allow, over a block).
+Each indicator is read as an account reads it (``IndicatorSource``): a reading is a frame and the
+parameters, at its defaults, at shorter lengths (ADR 0252's change moved no bar at the defaults) and
+at every other option of each choice. An output is kept as the number of its values in each block
+of ``BLOCK`` bars and their weighted sum, so that a value that comes or goes in any bar moves its
+block, and so does one that moves by some millionths of itself (the rounding the golden tests
+allow, over a block).
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from functools import cache
 from pathlib import Path
@@ -25,7 +26,7 @@ import numpy as np
 from app.backtest.signals import IndicatorSource
 from app.data.universe import Universe
 from app.indicators.catalog import CATALOG
-from app.indicators.registry import IndicatorSpec, ParamValue
+from app.indicators.registry import IndicatorSpec, InvalidParamsError, ParamValue
 from app.models.bars import BarFrame, FloatArray, Interval
 from tests.golden.harness import ATOL, RTOL, golden_frames
 from tests.golden.test_golden_bands_oscillators import hourly_frame
@@ -33,10 +34,8 @@ from tests.golden.test_golden_bands_oscillators import hourly_frame
 PATH = Path(__file__).parent / "fixtures" / "indicators.json"
 E2E = Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "data"
 AAPL = next(i for i in Universe.load(E2E / "universe.toml").symbols if i.symbol == "AAPL")
-BLOCK = 50
+BLOCK = 100
 BARS = 800  # the newest: past the longest default window (500 bars and 21 more)
-#: A choice of more options than these has its last one only; the averages' are all in ``ma``.
-FEW = 6
 
 #: Every function of the expression language, and the names of a bar.
 EXPRESSIONS = (
@@ -68,10 +67,13 @@ EXPRESSIONS = (
 Values = dict[str, dict[str, list[list[float]]]]  # of a variant, each output's blocks
 
 
+_daily = cache(golden_frames)
+
+
 @cache
 def _frames() -> dict[str, tuple[Interval, BarFrame]]:
     """Daily bars and 5m bars, with the columns an indicator may read beside the prices."""
-    daily = golden_frames()["data/AAPL"]
+    daily = _daily()["data/AAPL"]
     found = {
         "1D": (Interval.D1, daily),
         "5m": (Interval.MIN5, hourly_frame(E2E / "5m" / "AAPL.csv")),
@@ -91,7 +93,7 @@ def _frames() -> dict[str, tuple[Interval, BarFrame]]:
 
 def _variants(spec: IndicatorSpec, frame: BarFrame) -> Iterator[dict[str, ParamValue]]:
     """Its defaults; every number lower (two equal ones apart); and from there each choice another
-    way, with what switches it on."""
+    way, with what switches it on (one other benchmark: a symbol is no formula)."""
     yield {}
     params = {p.name: p for p in spec.params}
     short: dict[str, ParamValue] = {}
@@ -117,8 +119,7 @@ def _variants(spec: IndicatorSpec, frame: BarFrame) -> Iterator[dict[str, ParamV
             yield on | {p.name: not p.default}
         elif p.options:
             others = [o for o in p.options if o != p.default]
-            few = len(others) <= FEW or spec.id == "ma"
-            yield from (on | {p.name: o} for o in (others if few else others[-1:]))
+            yield from (on | {p.name: o} for o in others[-1 if p.name == "benchmark" else 0 :])
 
 
 def _blocks(x: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray]:
@@ -129,31 +130,38 @@ def _blocks(x: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray]:
     return tuple(np.add.reduceat(v, starts) for v in (there * 1.0, terms, np.abs(terms)))  # type: ignore[return-value]
 
 
-def _outputs(spec: IndicatorSpec) -> Iterator[tuple[str, str, FloatArray]]:
-    """Each output of each variant on each frame: its variant, its name and its values."""
-    daily = golden_frames()
-    for name, (interval, frame) in _frames().items():
+def _readings(spec: IndicatorSpec) -> list[str]:
+    return [
+        f"{name} {json.dumps(params, sort_keys=True)}"
+        for name, (_, frame) in _frames().items()
+        for params in _variants(spec, frame)
+    ]
 
-        def peers(symbol: str, _: Interval) -> BarFrame:
-            return daily.get(f"data/{symbol}", daily["data/SPY"])
 
-        source = IndicatorSource(
-            frame, interval, lambda _: BarFrame.empty(), [],
-            AAPL,
-            peers if interval is Interval.D1 else None,
-        )  # fmt: skip
-        for params in _variants(spec, frame):
-            at = f"{name} {json.dumps(params, sort_keys=True)}"
-            for output, values in source(spec.id, None, params).items():
-                yield at, output, values
+def _read(spec: IndicatorSpec, at: str) -> tuple[Mapping[str, FloatArray], list[str]]:
+    """The outputs of a reading, and the other indicators an expression of it reads."""
+    name, _, text = at.partition(" ")
+    interval, frame = _frames()[name]
+
+    def peers(symbol: str, _: Interval) -> BarFrame:
+        return _daily().get(f"data/{symbol}", _daily()["data/SPY"])
+
+    source = IndicatorSource(
+        frame, interval, lambda _: BarFrame.empty(), [],
+        AAPL,
+        peers if interval is Interval.D1 else None,
+    )  # fmt: skip
+    return source(spec.id, None, json.loads(text)), sorted(source.used - {spec.id})
 
 
 def numbers(spec: IndicatorSpec) -> Values:
-    out: Values = {}
-    for at, output, values in _outputs(spec):
-        count, total, _ = _blocks(values)
-        out.setdefault(at, {})[output] = [count.tolist(), total.tolist()]
-    return out
+    return {
+        at: {
+            output: [part.tolist() for part in _blocks(values)[:2]]
+            for output, values in _read(spec, at)[0].items()
+        }
+        for at in _readings(spec)
+    }
 
 
 @cache
@@ -171,19 +179,35 @@ def record() -> None:
     PATH.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
 
 
+def unrecorded(spec: IndicatorSpec) -> list[str]:
+    """Its readings with nothing recorded, or not every output: an addition, which moves nothing."""
+    _, before = recorded().get(spec.id, (0, {}))
+    names = {output.name for output in spec.outputs}
+    return [at for at in _readings(spec) if not names <= before.get(at, {}).keys()]
+
+
 def moved(spec: IndicatorSpec) -> str | None:
-    """The first output whose numbers are not the recorded ones (None: none moved): a value that
-    came or went, or one further than the golden tests allow."""
-    before = recorded().get(spec.id, (0, {}))[1]
-    seen: dict[str, set[str]] = {}
-    for at, output, values in _outputs(spec):
-        seen.setdefault(at, set()).add(output)
-        was = before.get(at, {}).get(output)
-        if was is None:
-            return f"{at}: {output} is not recorded"
-        count, total, size = _blocks(values)
-        same = len(was[0]) == len(count) and (count == was[0]).all()
-        if not same or (np.abs(total - was[1]) > RTOL * size + ATOL * BLOCK).any():
-            return f"{at}: {output}"
-    gone = [at for at, outputs in before.items() if seen.get(at) != set(outputs)]
-    return f"{gone[0]}: no longer computed" if gone else None
+    """The first recorded output whose numbers are others now (None: none): a value that came or
+    went, or one further than the golden tests allow. An expression that reads an indicator which
+    changed moves with it, and is no change of its own."""
+    for at, outputs in recorded()[spec.id][1].items():
+        try:
+            now, inner = _read(spec, at)
+        except InvalidParamsError:
+            return f"{at}: no longer accepted"
+        for output, was in outputs.items():
+            if (output not in now or _differs(now[output], was)) and not any(map(_changed, inner)):
+                return f"{at}: {output}"
+    return None
+
+
+def _differs(values: FloatArray, was: list[list[float]]) -> bool:
+    count, total, size = _blocks(values)
+    if count.tolist() != was[0]:
+        return True
+    return bool((np.abs(total - was[1]) > RTOL * size + ATOL * BLOCK).any())
+
+
+def _changed(spec_id: str) -> bool:
+    spec = CATALOG[spec_id]
+    return spec.version != recorded()[spec_id][0] or moved(spec) is not None

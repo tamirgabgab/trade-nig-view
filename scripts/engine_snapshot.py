@@ -39,6 +39,10 @@ def main() -> None:
     rows = engine_runs.moved({k: v for k, v in now.items() if engine_runs.recorded(k)})
     indicators = {k: at for k in known if (at := indicator_values.moved(CATALOG[k]))}
     print("\n".join([*rows, *(f"- {k}: {at}" for k, at in indicators.items())]) or "Nothing moved.")
+    added = [k for k in now if not engine_runs.recorded(k)]
+    added += [k for k, s in CATALOG.items() if indicator_values.unrecorded(s)]
+    if added:
+        print(f"Not recorded yet, wholly or in part: {', '.join(added)}.")
 
     same = [k for k in indicators if known[k][0] == CATALOG[k].version]
     # An indicator that the runs read moves them with it: only the round knows if the engine did.
@@ -55,7 +59,7 @@ def main() -> None:
         engine_runs.record(now)
         indicator_values.record()
         print("Recorded, with any field added since. A table above goes in the round's ADR.")
-    elif rows or indicators:
+    elif rows or indicators or added:
         print("Nothing written: --write records the new numbers.")
 
 
