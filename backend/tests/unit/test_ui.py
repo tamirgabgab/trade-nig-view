@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import errno
+import os
 import socket
 import subprocess
 from collections.abc import Iterator
@@ -212,3 +213,43 @@ def test_the_page_listens_on_this_machine_only() -> None:
     finally:
         for s in sockets:
             s.close()
+
+
+def _phone_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A data folder of the test's own; the port's variable is put back after it."""
+    monkeypatch.setenv("CHARTLAB_PHONE_PORT", "")
+    monkeypatch.delenv("CHARTLAB_PHONE_PORT")
+    settings = Settings(chartlab_data_dir=tmp_path)
+    monkeypatch.setattr(serve, "get_settings", lambda: settings)
+    (tmp_path / "phone").mkdir()
+    return tmp_path / "phone" / "address.txt"
+
+
+def test_the_phones_port_opens_only_once_it_was_set_up_and_on_this_machine_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    address = _phone_data(tmp_path, monkeypatch)
+    assert serve.phone_sockets(0) == []
+    assert "CHARTLAB_PHONE_PORT" not in os.environ
+    address.write_text("desk.tail0000.ts.net\n", "utf-8")
+    (sock,) = serve.phone_sockets(0)
+    try:
+        assert sock.getsockname()[0] == "127.0.0.1"
+        assert os.environ["CHARTLAB_PHONE_PORT"] == "0"
+    finally:
+        sock.close()
+
+
+def test_a_taken_phone_port_leaves_the_door_shut(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _phone_data(tmp_path, monkeypatch).write_text("desk.tail0000.ts.net\n", "utf-8")
+    taken = serve.bind("127.0.0.1", 0)
+    taken.listen()
+    port = taken.getsockname()[1]
+    try:
+        assert serve.phone_sockets(port) == []
+        assert "CHARTLAB_PHONE_PORT" not in os.environ
+        assert f"port {port} is taken" in capsys.readouterr().err
+    finally:
+        taken.close()

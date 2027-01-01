@@ -70,6 +70,7 @@ _GET = (
     "/markets/macro/history",
     "/symbol-page",
     "/accounts/fills",
+    "/backtest/runs",
     "/news",
     "/wall",
     # The chart
@@ -115,6 +116,9 @@ _GET = (
     "/ledger/transactions",
     "/ledger/var",
     "/marks",
+    # The Planner's apartment in the net worth
+    "/planner/scenarios",
+    "/planner/scenarios/{name}",
 )
 #: ``POST``s that compute an answer from their body and keep nothing.
 _COMPUTED = ("/indicators/compute", "/ledger/net-worth", "/ledger/year-end")
