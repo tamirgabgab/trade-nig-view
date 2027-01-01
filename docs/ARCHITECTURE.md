@@ -291,7 +291,8 @@ publishes `replay.cutoff`, the time its cursor bar ends; the other charts show o
   run, run to a cursor (a moment): each sleeve on the bars closed by then (`close_times`), its signals on those bars
   only, the engine deciding at its last close too; the account is `portfolio.combine` at 1/N on the sleeves' close
   moments, sold at the cursor. Each run appends to an append-only journal what became known since the last run, and
-  says when what it computes again before that differs (`diverged`: late or gone events).
+  says when what it computes again before that differs (`diverged`: late or gone events). Each series is read from
+  the bar its first run began at (`frozen.firsts`, AG9, ADR 0330), not by count as a backtest's.
 - **Priced entry orders** (AG1a, ADR 0088): a strategy's `entry` order (market, limit, stop, stop-limit,
   limit-on-open or -close) with a time in force; the engine fills it only when a bar trades through its price,
   counts the expired and cancelled ones, and adds a break-even stop and a scale-out. The market order is the

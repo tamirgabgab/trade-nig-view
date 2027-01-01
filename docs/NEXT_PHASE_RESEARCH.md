@@ -61,7 +61,7 @@ red after about 50 minutes because the gates run in sequence, and 3 were real fa
    a standing test over all 259 (no 500, problem+json on every error, no key in a response). M. Needs —. Read.
 6. **Frozen means frozen.** An agent's hash holds neither the indicators' versions nor the bar window by date
    (PHASE5_REVIEW "Open" 3 and 4): a later indicator fix changes what a frozen agent would have done. S to M.
-   Needs —. Read.
+   Needs —. Read. (Open 3 is done: ADR 0330, 2027-01-01. Open 4 is not.)
 
 Kept out: one ledger of golden numbers with waivers in place of the 92 `*_before.json` fixtures (5.3 MB, 16 RECORD
 switches), and a weekly real-data lane for the skipped tests. Both are housekeeping that can ride with proposal 2.

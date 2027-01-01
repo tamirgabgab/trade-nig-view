@@ -331,7 +331,7 @@ class SyntheticSource(DataProvider, Protocol):
 
 
 #: Every bar of a leg: a pair is joined first, then cut to the request's window.
-_ALL_BARS = 10**9
+ALL_BARS = 10**9
 
 
 class BarService:
@@ -926,7 +926,7 @@ class BarService:
                 leg_interval,
                 adjusted=adjusted,
                 until=until,
-                limit=_ALL_BARS,
+                limit=ALL_BARS,
             )
             for leg in (a_info, b_info)
         )

@@ -27,6 +27,11 @@ from the next close. A live account's bars a year (the borrow's, a volatility's)
 year before its start: the engine's own estimate, over the bars traded, would move every past
 bar's borrow with each new bar, and a fill's units with it.
 
+**The first bars (AG9, ADR 0330).** Each series a sleeve reads (its decision bars, a longer
+interval's, another symbol's) starts at the bar its agent's first run read first (``firsts``),
+whatever came since: by count, the newest 250,000 would leave the first bars traded behind one day,
+and older bars downloaded later would move every indicator's start. Daily bars come whole.
+
 **Weights and limits (AG4, ADR 0094).** The account weighs its sleeves by the definition's
 ``weighting`` (``definition``; risk parity's :math:`\sigma` the sleeve's HAR forecast a year at the
 close before the entry, none yet: no allocation; ERC and HRP from the covariance of the
@@ -160,6 +165,7 @@ class AgentRun:
     limits: Limits | None  # AG4's
     killed: int | None  # the kill switch's close (AG4)
     data_until: date  # the latest of its strategies': in-sample to it (``Frozen``)
+    firsts: dict[str, int]  # each series' first bar, by "SYMBOL interval"
     trend: TrendState | None = None  # a trend portfolio's (BT4): it has no sleeves
 
 
@@ -174,17 +180,19 @@ def run_sleeve(
     paused: Sequence[Span] | None = None,
     killed: int | None = None,
     spreads: Mapping[str, SpreadCurve | None] | None = None,
+    firsts: dict[str, int] | None = None,
 ) -> SleeveRun | None:
     """``frozen`` on ``symbol`` to ``cursor`` (``live``: now, with the newest bars, provisional
     ones too), for an ``account``: its first session traded, its capital and costs; ``paused``:
     a live account's pauses (AG2; not None: its bars a year are the year's before its start);
     ``killed``: the kill switch's close (AG4: nothing held from it); ``spreads``: the agent's
-    frozen spread curves (AG8; None: the tables' now)."""
+    frozen spread curves (AG8; None: the tables' now); ``firsts``: its series' first bars, those
+    it reads first added (None: the newest bars, by count)."""
     service, files, profiles = deps
     first, costs = account
     profile = PROFILES[frozen.strategy.profile]
     until = None if live else session_of(service.resolve(symbol), cursor)
-    bars, source = source_of(symbol, profile, interval, until, service)
+    bars, source = source_of(symbol, profile, interval, until, service, firsts=firsts)
     info, iv = bars.symbol, source.interval
     closes = close_times(bars.frame.time, iv, info)
     n = int(np.searchsorted(closes, cursor, side="right"))
@@ -289,11 +297,14 @@ def run_agent(
     paused: Sequence[Span] | None = None,
     killed: int | None = None,
     spreads: Spreads = None,
+    firsts: Mapping[str, int] | None = None,
 ) -> AgentRun:
     """The agent to ``cursor`` (module docstring); ``frozen``: its strategies, in the
     definition's order; ``paused``: a live account's pauses (``run_sleeve``); ``killed``: its
     journaled kill switch (none: found here, when its limits have one); ``spreads``: its frozen
-    spread curves (``definition``; None: an agent started before AG8 reads the tables now)."""
+    spread curves (``definition``; None: an agent started before AG8 reads the tables now);
+    ``firsts``: its series' first bars as its runs before read them (none yet: this one's, in
+    the result)."""
     if definition.trend is not None:
         ran = run_trend(definition, cursor, live, service, paused or ())
         return AgentRun(
@@ -306,9 +317,11 @@ def run_agent(
             None,
             None,
             definition.trend.until,
+            {},
             ran.state,
         )
     deps = (service, files, profiles)
+    read = dict(firsts or {})
     curves = (
         None
         if spreads is None
@@ -321,7 +334,9 @@ def run_agent(
 
     def sleeves_to(killed: int | None) -> tuple[list[AgentStrategy], list[SleeveRun]]:
         runs = [
-            run_sleeve(f, symbol, s.interval, first, cursor, live, deps, paused, killed, curves)
+            run_sleeve(
+                f, symbol, s.interval, first, cursor, live, deps, paused, killed, curves, read
+            )
             for s, f in zip(definition.strategies, frozen, strict=True)
             for symbol in s.symbols
         ]
@@ -374,6 +389,7 @@ def run_agent(
         limits,
         killed,
         until,
+        read,
     )
 
 

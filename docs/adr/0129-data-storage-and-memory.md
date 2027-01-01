@@ -3,7 +3,7 @@
 - Status: Accepted (2026-12-06). Round DEF5 of `docs/DEF_PLAN.md`; the user's answers are in "Answers
   (2026-12-06, before DEF5)". Builds on ADR 0040 (Alpaca's market data only), ADR 0091 (backups), ADR 0105 (numbers
   on screen), ADR 0119 (the settings document), ADR 0121 (dates and currency) and ADR 0123 (Ask before). Numbered
-  0129 because DT8, run in parallel, took 0128.
+  0129 because DT8, run in parallel, took 0128. Amended by ADR 0330: an account keeps its first bars, not a count.
 
 ## Context
 The provider chain, the cache times, the Bank of Israel's refresh, the backfill's depth, Offline, the backups and the

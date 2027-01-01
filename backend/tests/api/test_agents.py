@@ -19,13 +19,15 @@ from hypothesis import strategies as st
 from app.agent import runner
 from app.agent.runner import cursor_of
 from app.api import agents as agents_api
+from app.api.strategies import source_of
 from app.api.trials import counted
 from app.backtest.market import close_times
+from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.data import bar_service
 from app.data.adjust import dividend_adjust
 from app.data.spread_profile import Column, SpreadCurve, SpreadProfiles
-from app.models.bars import SECONDS_PER_DAY, BarFrame
+from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 from tests.api.test_strategies import SMA_CROSS
@@ -232,6 +234,69 @@ def test_a_run_appends_what_became_known_and_a_look_back_nothing(saved: TestClie
     # The full run's events are the two runs' together.
     whole = _run(saved, _agent(saved, _single(["AAPL", "SPY"])))
     assert _events(whole["appended"]) == _events(rows)
+
+
+def first_reads(monkeypatch: pytest.MonkeyPatch, limit: int) -> None:
+    """An agent's first read of a series takes its newest ``limit`` bars, not 250,000."""
+    real = source_of
+
+    def newest(*a: Any, **k: Any) -> Any:
+        return real(*a, **k, limit=limit)
+
+    monkeypatch.setattr(runner, "source_of", newest)
+
+
+@pytest.mark.parametrize("later", [300, 3_000], ids=["the window moves on", "older bars arrive"])
+def test_an_agents_bars_start_where_its_first_run_read_them(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, later: int
+) -> None:
+    """AG9: the OBV counts from the first bar it reads, so a first bar that moves changes every
+    decision; and a window that moves past the agent's start takes its first trades with it."""
+    above, below = SMA_CROSS["long"]["entry"][0], SMA_CROSS["short"]["entry"][0]
+    # Between AAPL's OBV from the first read's bar (163M to 606M at its crosses) and from 3,000
+    # bars back (835M and up): a first bar that moved lets every cross in.
+    obv = {"left": {"indicator": 1, "output": "obv"}, "op": "gt", "right": {"value": 400e6}}
+    indicators: list[Any] = [{"id": "sma", "params": {"length": 5}}, {"id": "obv", "params": {}}]
+    sides: dict[str, Any] = {
+        "long": {"entry": [[*above, obv]], "exit": [below]},
+        "short": {"entry": []},
+    }
+    _save(api, "cross", SMA_CROSS | {"indicators": indicators} | sides)
+    agent = _agent(api, _single(["AAPL"]))  # 505 sessions, first read from 300 bars
+    first_reads(monkeypatch, 300)
+    first = _run(api, agent, "2020-06-30")
+    assert len([r for r in first["appended"] if r["kind"] == "fill"]) > 2
+    hashed = api.get(f"/api/agents/{agent}").json()["hash"]
+    first_reads(monkeypatch, later)
+    whole = _run(api, agent)
+    assert whole["diverged"] is False
+    n = len(first["time"])
+    assert whole["time"][:n] == first["time"]
+    assert whole["equity"][: n - 1] == first["equity"][:-1]  # the last: before the sale
+    assert whole["trades"][0]["entry_time"] == first["trades"][0]["entry_time"]
+    assert api.get(f"/api/agents/{agent}/run").json()["equity"] == whole["equity"]
+    assert api.get(f"/api/agents/{agent}").json()["hash"] == hashed
+
+
+def test_every_series_an_agent_reads_keeps_its_own_first_bar(api: TestClient) -> None:
+    """Its decision bars, a longer interval's and another symbol's (AG9)."""
+    service = _state(api).bar_service
+    firsts: dict[str, int] = {}
+    profile = next(p for p in PROFILES.values() if p.id == "swing")
+
+    def read(limit: int, kept: dict[str, int] | None) -> list[int]:
+        bars, source = source_of("AAPL", profile, None, None, service, limit=limit, firsts=kept)
+        source("corr_vs", Interval.D1, {"benchmark": "SPY"})
+        return [int(t) for t in bars.frame.time]
+
+    times = read(50, firsts)
+    assert sorted(firsts) == ["AAPL 1D", "AAPL 1h", "SPY 1D"]
+    assert firsts["AAPL 1h"] == times[0]
+    kept = dict(firsts)
+    for limit in (20, 200):
+        assert read(limit, firsts) == times
+        assert firsts == kept
+        assert len(read(limit, None)) == limit  # a backtest's: by count, as before
 
 
 def test_a_strategy_that_peeks_ahead_is_refused_before_it_starts(saved: TestClient) -> None:

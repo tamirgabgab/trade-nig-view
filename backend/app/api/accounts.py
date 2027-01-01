@@ -69,7 +69,6 @@ from app.agent.definition import (
     AgentStrategy,
     Frozen,
     Shekels,
-    Spreads,
     TrendPlan,
     Weighting,
 )
@@ -88,6 +87,7 @@ from app.api.agents import (
     PendingOut,
     PositionOut,
     RiskOut,
+    Started,
     TrendNow,
     advance,
     clock,
@@ -309,12 +309,12 @@ def _usd_ils(macro: MacroService) -> MacroSeries:
     return macro.get(USD_ILS_BOI).data
 
 
-Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen], Spreads]
+Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen], Started]
 
 
 def _account(desk: Desk, agent_id: str) -> Account:
-    """Its name, definition, shekels, journal, frozen strategies and spread curves (frozen at its
-    start)."""
+    """Its name, definition, shekels, journal, frozen strategies and the rest of its frozen block
+    (its spread curves and first bars)."""
     found = desk.store.get(agent_id)
     definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
     started = None if found is None else started_of(found[1])
@@ -322,7 +322,7 @@ def _account(desk: Desk, agent_id: str) -> Account:
         raise AgentNotFoundError(f"No account {agent_id!r}")
     rows = desk.journal.rows(agent_id)
     name = str(found[1]["name"])
-    return name, definition, definition.account, rows, started.strategies, started.spreads
+    return name, definition, definition.account, rows, started.strategies, started
 
 
 def _summary(
@@ -838,7 +838,7 @@ def get_account(
     """The account at its last run, in shekels, with the session's provisional layer."""
     series = _series(macro)
     summary = _summary(desk, agent_id, series, now)
-    _, definition, shekels, rows, frozen, spreads = _account(desk, agent_id)
+    _, definition, shekels, rows, frozen, started = _account(desk, agent_id)
     seqs = [r.seq for r in rows if r.kind in ("order", "fill") and late(r, _wall(r))]
     empty = PaperAccountView(
         **summary.model_dump(),
@@ -869,7 +869,8 @@ def get_account(
         desk.profiles,
         pauses(rows),
         killed_at(rows),
-        spreads,
+        started.spreads,
+        started.firsts,
     )
     out = run_response(ran, [], diverged=False)
     retired = summary.status == "retired"
@@ -923,7 +924,7 @@ def account_factors(
     """The account's factor exposure (QB5, ``app.api.relations.exposure``): its equity in
     dollars (before the shekel's rate, which is not a factor), its last value each New York day."""
     summary = _summary(desk, agent_id, _series(macro), now)
-    _, definition, _, rows, frozen, spreads = _account(desk, agent_id)
+    _, definition, _, rows, frozen, started = _account(desk, agent_id)
     if summary.cursor is None:
         raise AccountStateError(f"{agent_id} has not run yet")
     ran = run_agent(
@@ -936,7 +937,8 @@ def account_factors(
         desk.profiles,
         pauses(rows),
         killed_at(rows),
-        spreads,
+        started.spreads,
+        started.firsts,
     )
     out = run_response(ran, [], diverged=False)
     times = np.asarray(out.time, dtype=np.int64)
@@ -1155,7 +1157,7 @@ RECENT_S = 4 * 86_400  # the closed trades a book keeps: today's, wherever its c
 def account_book(desk: Desk, agent_id: str) -> Book | None:
     """The account's dollars and positions at its last run (nothing written); None before its
     first run or once retired."""
-    name, definition, _, rows, frozen, spreads = _account(desk, agent_id)
+    name, definition, _, rows, frozen, started = _account(desk, agent_id)
     runs = [r for r in rows if r.kind == "run"]
     if not runs or runs[-1].known_at is None or retired_at(rows) is not None:
         return None
@@ -1169,7 +1171,8 @@ def account_book(desk: Desk, agent_id: str) -> Book | None:
         desk.profiles,
         pauses(rows),
         killed_at(rows),
-        spreads,
+        started.spreads,
+        started.firsts,
     )
     equity = float(ran.account.equity[-1])
     held: list[BookPosition] = []

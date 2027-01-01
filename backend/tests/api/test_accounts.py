@@ -31,6 +31,7 @@ from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError
 from app.macro.series import MacroSeries
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from tests.api.test_agents import first_reads
 from tests.api.test_strategies import SMA_CROSS
 
 MODEL = "Position — v1 · long+short"
@@ -199,6 +200,54 @@ def test_a_new_account_runs_bar_by_bar_as_one_run_and_a_restart_takes_nothing_tw
     )
     np.testing.assert_allclose(view["curve"][-1], last * view["rate"], rtol=RTOL)
     assert len(view["curve"]) == len(view["held"]) == len(view["time"])
+
+
+def test_an_account_from_before_keeps_its_first_bars_from_its_next_run_on(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG9: an account opened before has none saved. Showing it saves nothing; its next run saves
+    them beside its hash, and every view and the reconciliation read from them."""
+    first_reads(monkeypatch, 30)
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    agents = _state(api).agents
+
+    def saved() -> dict[str, int]:
+        return agents.get(account)[1]["frozen"]["firsts"]
+
+    def step(close: int) -> None:
+        clock.now = _at(close + acc.FINAL_S)
+        assert service.step().accounts == 1
+
+    step(closes[0])
+    assert sorted(saved()) == ["AAPL 1D", "MSFT 1D", "SPY 1D"]
+    revision, document, *_ = agents.get(account)
+    hashed = document["frozen"].pop("hash")
+    agents.put(account, revision, document | {"frozen": {
+        "hash": hashed, "strategies": document["frozen"]["strategies"],
+    }})  # fmt: skip
+    assert api.get(f"/api/accounts/{account}").status_code == 200
+    assert "firsts" not in agents.get(account)[1]["frozen"]
+    step(closes[1])
+    kept = saved()
+    # A window of 2 bars: by count nothing but the last two sessions would be left.
+    first_reads(monkeypatch, 2)
+    for close in closes[2:]:
+        step(close)
+    assert saved() == kept
+    assert agents.get(account)[1]["frozen"]["hash"] == hashed
+    rows = _journal(api, account)
+    runs = [r["detail"] for r in rows if r["kind"] == "run"]
+    assert all((d["late"], d["gone"]) == (0, []) for d in runs)
+    view = api.get(f"/api/accounts/{account}").json()
+    assert len(view["curve"]) == len(closes)
+    np.testing.assert_allclose(view["equity"], runs[-1]["equity"] * view["rate"], rtol=RTOL)
+    book = accounts_api.account_book(service._desk, account)  # pyright: ignore[reportPrivateUsage]
+    assert book is not None
+    assert book.equity == runs[-1]["equity"]
+    clock.now = _at(closes[-1] + 3 * 3600)
+    assert api.post(f"/api/agents/{account}/reconcile").json()["differences"] == []
 
 
 def test_swing_decides_at_each_close_on_the_newest_bars_never_on_one_still_open(

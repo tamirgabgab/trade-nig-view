@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
@@ -26,7 +26,7 @@ from app.backtest.python_loader import MODULE, PythonStrategies, python_signals
 from app.backtest.research import last_days
 from app.backtest.signals import IndicatorSource, Signals, bar_days, rule_signals
 from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
-from app.data.bar_service import BarService, BarsResult
+from app.data.bar_service import ALL_BARS, BarService, BarsResult
 from app.errors import ChartLabError
 from app.indicators.registry import ParamValue
 from app.models.bars import SECONDS_PER_DAY, IntArray, Interval, ts_to_iso_dates
@@ -440,9 +440,12 @@ def source_of(
     until: date | None,
     service: BarService,
     limit: int = HISTORY_LIMIT,
+    firsts: dict[str, int] | None = None,
 ) -> tuple[BarsResult, IndicatorSource]:
     """``profile``'s newest ``limit`` decision bars of ``symbol`` (``interval``, null: the
-    profile's first) up to ``until``, and the indicator source on them."""
+    profile's first) up to ``until``, and the indicator source on them. ``firsts``: an agent's
+    series, each (``"SYMBOL interval"``) from its first bar's time on, whatever its count; a
+    series not in it yet is read by ``limit`` and added."""
     interval = interval or profile.decision_intervals[0]
     if interval not in profile.decision_intervals:
         allowed = ", ".join(profile.decision_intervals)
@@ -453,17 +456,25 @@ def source_of(
     # to its decision intervals (tested); an equal one is the decision bars (1M context, 1M bars).
     context = profile.context_for(interval)
 
-    def bars(iv: Interval) -> BarsResult:
-        return service.get_bars(symbol, iv, until=until, limit=limit)
+    def bars(name: str, iv: Interval) -> BarsResult:
+        key = f"{name} {iv}"
+        first = None if firsts is None else firsts.get(key)
+        read = service.get_bars(name, iv, until=until, limit=limit if first is None else ALL_BARS)
+        if first is not None:
+            at = int(np.searchsorted(read.frame.time, first))
+            return replace(read, frame=read.frame.take(slice(at, None)))
+        if firsts is not None and len(read.frame):
+            firsts[key] = int(read.frame.time[0])
+        return read
 
-    result = bars(interval)
+    result = bars(symbol, interval)
     return result, IndicatorSource(
         result.frame,
         interval,
-        lambda iv: bars(iv).frame,
+        lambda iv: bars(symbol, iv).frame,
         context,
         result.symbol,
-        lambda other, iv: service.get_bars(other, iv, until=until, limit=limit).frame,
+        lambda other, iv: bars(other, iv).frame,
     )
 
 

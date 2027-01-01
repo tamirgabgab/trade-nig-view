@@ -130,12 +130,15 @@ class AgentIn(BaseModel):
     )
 
 
-class _Started(BaseModel):
+class Started(BaseModel):
     """A started agent's ``frozen`` block."""
 
     hash: str
     strategies: list[Frozen]
     spreads: dict[str, FrozenSpread | None] | None = None  # AG8: by symbol (definition)
+    #: Each series' first bar as its first run read it (AG9, ``runner``). Not in the hash: an agent
+    #: started before gets them at its next run.
+    firsts: dict[str, int] = {}
 
 
 class AgentOut(BaseModel):
@@ -272,9 +275,9 @@ def variant_key(definition: AgentDefinition) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:24]
 
 
-def started_of(document: Document) -> _Started | None:
+def started_of(document: Document) -> Started | None:
     block = document.get("frozen")
-    return None if block is None else _Started.model_validate(block)
+    return None if block is None else Started.model_validate(block)
 
 
 def _out(name: str, revision: int, document: Document) -> AgentOut:
@@ -566,7 +569,7 @@ def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetim
     spreads = _spreads(definition, frozen, desk)
     hashed = digest(definition, frozen, spreads)
     agent_id = f"{now:%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
-    block = _Started(hash=hashed, strategies=frozen, spreads=spreads)
+    block = Started(hash=hashed, strategies=frozen, spreads=spreads)
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         "name": name,
@@ -600,13 +603,16 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     cursor = _cursor(definition, at, now)
     live = definition.mode == "forward"
     deps = desk.service, desk.files, desk.profiles
-    ran = run_agent(definition, frozen, cursor, live, *deps, *_controls(definition, rows), spreads)
+    firsts = {} if started is None else started.firsts
+    controls = _controls(definition, rows)
+    ran = run_agent(definition, frozen, cursor, live, *deps, *controls, spreads, firsts)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
     diverged = bool(late or gone)
+    later = last is None or cursor > last
     seen: list[SeenBar] = []
-    if last is None or cursor > last:
+    if later:
         equity = float(ran.account.equity[-1])
         detail: dict[str, object] = {
             "equity": equity,
@@ -622,9 +628,10 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
         appended.append(JournalRow(kind="run", known_at=cursor, detail=detail))
     else:  # a look back writes nothing
         appended = []
-    if started is None:  # the first run: frozen from now on
-        block = _Started(hash=hashed, strategies=frozen, spreads=spreads).model_dump(mode="json")
-        desk.store.put(agent_id, revision, document | {"frozen": block})
+    # Frozen at the first run; its first bars then too, or at the next (an agent from before AG9).
+    if started is None or (later and ran.firsts != firsts):
+        block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=ran.firsts)
+        desk.store.put(agent_id, revision, document | {"frozen": block.model_dump(mode="json")})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         start: dict[str, object] = {"hash": hashed}
         if document.get("origin") is not None:  # the chat's variant (XY11): what it changes
@@ -663,8 +670,9 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
         for symbol in s.symbols:
             service.history(service.resolve(symbol), interval.base, fresh_after=cursor + FINAL_S)
     deps = service, desk.files, desk.profiles
+    controls = _controls(definition, rows)
     ran = run_agent(
-        definition, frozen, cursor, False, *deps, *_controls(definition, rows), started.spreads
+        definition, frozen, cursor, False, *deps, *controls, started.spreads, started.firsts
     )
     held = desk.journal.report(agent_id)
     tape = desk.tape
@@ -756,6 +764,7 @@ def last_run(desk: Desk, agent_id: str) -> tuple[AgentDefinition, AgentRun]:
         desk.profiles,
         *_controls(definition, rows),
         started.spreads,
+        started.firsts,
     )
     return definition, ran
 
