@@ -1,13 +1,13 @@
 # Phase TX — The tax page of the whole year (plan)
 
-- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). TX3 and TX4 are planned, and their questions are asked before them.
+- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). TX3: its questions were [answered](#the-answers-for-tx3) on 2027-01-01. TX4 is planned.
 - Asked for by the user on 2026-12-30: not only a list at the year's end, but at any moment what a loss would take off this year's tax, what it costs to put a sale off, what
   is lost on 31 December, and the last safe day of each kind of security; each with its whole sum, and with "what if I do nothing". The user will build it in spare time, so this plan stands alone.
 - **An estimate, not tax advice.** The page says so at its top, as Income & tax does. It recommends no sale, names no replacement and writes nothing.
 - **Safety, unchanged** (CLAUDE.md §10): the ledger is personal. No Claude tool reads the new page, with the switch of Settings › Keys & privacy on either (ADR 0310).
 
 Contents: [what exists](#what-exists-do-not-build-it-again) · [what is worth building](#what-is-worth-building-and-what-is-not) · [the formulas](#the-formulas-and-their-proofs) ·
-[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · [answers](#the-answers-for-tx1-and-tx2) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
+[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · answers ([TX1 and TX2](#the-answers-for-tx1-and-tx2), [TX3](#the-answers-for-tx3)) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
 
 ## What exists: do not build it again
 
@@ -123,6 +123,25 @@ Asked and answered on 2026-12-31.
 
 **Section 92(b), read on 2026-12-31** ([the Ordinance's text on Wikisource](https://he.wikisource.org/wiki/%D7%A4%D7%A7%D7%95%D7%93%D7%AA_%D7%9E%D7%A1_%D7%94%D7%9B%D7%A0%D7%A1%D7%94)): what a year could not set off is set against capital gains only,
 in the years after it one after another, with no last year named, provided a return was filed for the year of the loss. So a carried loss does not expire, and the return is the condition.
+
+## The answers for TX3
+
+Asked and answered on 2027-01-01.
+
+| Question | Answer |
+|---|---|
+| Where? | A table in **The tax year**, after **Until 31 December**: only holdings that waiting changes by the **Smallest saving listed** or more; a click on a row opens its details |
+| Which days? | The next day of each kind, no further than a number of days the user sets in Settings › Tax, 365 at first |
+| A different income next year? | An optional field in Settings › Tax; empty: the same income as this year's. It moves **Now, or wait** alone, and no amount that exists |
+| A holding at a loss, in January? | Both ends, as in TX2: with no later gains waiting costs all of this year's saving, and with enough of them only the time |
+| What is a put-off advance worth? | The Bank of Israel's last rate, with a field beside it for another. On a line of its own, and not in what stays |
+| How many units? | The whole holding in the table; the details take fewer units |
+| On which past is the fall counted? | All the daily closes the app has, with the first day and the number of periods; too short a past says so |
+| The next CPI of a shekel holding? | By a yearly inflation the user types. Empty: today's index is held, and the page says so |
+
+**What the questions corrected above:**
+- *What stays* of Simulate sale leaves a loss's saving out, so the two sides of a loss looked the same. Here both sides have it in.
+- Waiting may lose. The price then has to **rise** by so much, and the closed form has the later year's rate on the margin in it: none at all for a loss that nothing uses.
 
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:
