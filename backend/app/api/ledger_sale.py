@@ -16,7 +16,7 @@ from typing import Self
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
+from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
 from app.api.ledger_allocation import (
     Bars,
     Macro,
@@ -33,7 +33,7 @@ from app.ledger import book
 from app.ledger import bought_back as bb
 from app.ledger.book import Currency
 from app.ledger.sale import Sale, Seller, units_for
-from app.ledger.year_end import safe_day, settle_days
+from app.ledger.tax_dates import BankYear, Venue, last_days, venue_of
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -128,7 +128,10 @@ class LedgerSale(BaseModel):
         "marked, or not counted (Settings > Tax)"
     )
     bought_back_days: int
-    late: bool = Field(description="A sale today may settle only in January")
+    late: bool = Field(
+        description="By the bank's answer in Settings > Tax, or while it is not known, a sale "
+        "today may be in the next year's report"
+    )
     not_modelled: list[str]
     warnings: list[str]
 
@@ -180,6 +183,7 @@ class Desk:
         self.ground = taxed(self.today, store, settings, ix)
         self.base = self.ground.base
         self.day = self.today.day
+        self.bank: BankYear = settings.portfolio.bank_year
         lots = book.run(self.today.txns, self.today.market.rate).holdings
         self.terms = self.today.terms
         #: The holdings of the accounts that trade, in the ledger's order.
@@ -193,6 +197,15 @@ class Desk:
                 self.sellers[key] = Seller(
                     held, self.terms[key[0]], ix, self.day, self.today.rate, whole
                 )
+
+    def venue(self, key: tuple[int, str]) -> Venue:
+        """Where the holding ``key`` is sold."""
+        info = symbol_info(self.today.universe, key[1])
+        return venue_of(key[1], info, self.sellers[key].currency)
+
+    def last_day(self, key: tuple[int, str]) -> date:
+        """The last day whose sale of ``key`` is in this year, by the bank's answer."""
+        return last_days(self.venue(key), self.day.year).by(self.bank)
 
     def counted(self, sales: Iterable[tuple[Seller, Sale]], day: date) -> bb.Counted:
         """The sales' pieces for the tax of ``day``'s year, all sold on it: none of an exempt
@@ -413,7 +426,7 @@ def try_sale(
         others=others,
         bought_back=desk.ground.backs.rule,
         bought_back_days=desk.ground.backs.days,
-        late=desk.day > safe_day(desk.day.year, settle_days(symbol, desk.day.year)),
+        late=desk.day > desk.last_day(key),
         not_modelled=not_modelled(desk.base),
         warnings=warnings,
     )

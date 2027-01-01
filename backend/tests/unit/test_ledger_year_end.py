@@ -16,7 +16,7 @@ from app.ledger import bought_back as bb
 from app.ledger.allocation import Terms
 from app.ledger.book import Kind, Piece, Txn, normalize
 from app.ledger.sale import Seller
-from app.ledger.year_end import days_left, losing_lots, safe_day, saved, settle_days
+from app.ledger.year_end import days_left, losing_lots, saved
 from app.planner.capital_gains import LAW, LENIENT, STRICT, LossRules
 
 DAY = date(2026, 6, 15)
@@ -339,39 +339,7 @@ def test_a_holding_all_up_or_all_down_has_no_lots_apart(
     assert losing_lots(seller, seller.sell(seller.held.units, 20)) is None
 
 
-# The year's last days
-
-
-@pytest.mark.parametrize(
-    ("year", "month", "day"),
-    [
-        (2022, 12, 29),  # 31 December is a Saturday: Friday settles in January
-        (2026, 12, 30),  # a Thursday
-        (2027, 12, 30),  # a Friday
-        (2028, 12, 28),  # a Sunday
-        (2029, 12, 28),  # a Monday: the Friday before
-    ],
-)
-def test_the_last_day_that_settles_inside_the_year(year: int, month: int, day: int) -> None:
-    assert safe_day(year) == date(year, month, day)
-
-
-@pytest.mark.parametrize(
-    ("symbol", "year", "day"),
-    [
-        ("CSPX.L", 2026, 29),  # two business days: Tuesday, Wednesday, Thursday the 31st
-        ("VWCE.DE", 2026, 29),
-        ("cspx.l", 2023, 27),  # 31 December is a Sunday
-        ("CSPX.L", 2027, 30),  # one day from 11 October 2027
-        ("AAPL", 2026, 30),
-        ("TEVA.TA", 2026, 30),
-        ("BRK.B", 2026, 30),  # a class of shares, not an exchange
-    ],
-)
-def test_a_sale_in_europe_settles_a_day_later_until_october_2027(
-    symbol: str, year: int, day: int
-) -> None:
-    assert safe_day(year, settle_days(symbol, year)) == date(year, 12, day)
+# The days left
 
 
 def test_the_days_left() -> None:

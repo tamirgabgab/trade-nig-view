@@ -3,6 +3,7 @@ written in the ledger, why a holding that is down saves nothing, and a loss boug
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 
@@ -12,7 +13,8 @@ from fastapi.testclient import TestClient
 
 from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
-from app.ledger.year_end import days_left, safe_day, settle_days
+from app.ledger.tax_dates import last_days
+from app.ledger.year_end import days_left
 from app.planner.data import FxSeries
 
 NOW = datetime.now(UTC)
@@ -53,7 +55,9 @@ def _hold(
     """100 units bought for ``cost`` in all, and worth ``price`` each today (typed)."""
     row = {"units": 100, "amount": cost, **buy}
     _add(client, account, OLD, kind="buy", symbol=symbol, **row)
-    typed = client.put(f"/api/ledger/prices/{symbol}", json={"day": str(TODAY), "price": price})
+    typed = client.put(
+        f"/api/ledger/prices/{symbol}", json={"day": str(israel_today()), "price": price}
+    )
     assert typed.status_code < 300, typed.text
 
 
@@ -128,22 +132,65 @@ def test_each_line_is_the_simulators_sale_of_all_of_it(client: TestClient, accou
     assert got["nothing"] == []  # WIN is up: not in either
     assert (got["as_of"], got["year"]) == (str(TODAY), TODAY.year)
     assert got["days_left"] == days_left(TODAY)
-    assert got["safe_day"] == str(safe_day(TODAY.year))
-    assert got["late"] is _sale(client, account, "WIN")["late"] is (safe_day(TODAY.year) < TODAY)
+    safe = last_days("new_york", TODAY.year).safe
+    assert (got["safe_day"], got["late"]) == (str(safe), safe < TODAY)
 
 
-def test_a_holding_of_london_has_an_earlier_last_day_of_its_own(
-    client: TestClient, account: int
+@pytest.fixture
+def last_days_of_2026(monkeypatch: pytest.MonkeyPatch) -> Callable[[int], None]:
+    """Moves the app's day to one of December 2026, a Thursday the 31st."""
+    return lambda day: _clock(monkeypatch, datetime(2026, 12, day, 9, tzinfo=UTC))
+
+
+def test_a_holding_has_its_own_exchanges_last_day(
+    client: TestClient, last_days_of_2026: Callable[[int], None]
 ) -> None:
-    assert _list(client)["slow"] is None
-    _hold(client, account, "CSPX.L", 20_000, 80)
-    slow = settle_days("CSPX.L", TODAY.year)
-    day = safe_day(TODAY.year, slow)
+    last_days_of_2026(1)
+    _settings(client, tax_base="nominal")
+    a = _account(client)
+    _add(client, a, "2025-01-02", kind="deposit", amount=500_000)
+    for symbol in ("LOSSA", "TEVA.TA", "CSPX.L"):
+        _hold(client, a, symbol, 20_000, 80)
+
+    def late(day: int) -> dict[str, bool]:
+        last_days_of_2026(day)
+        return {s: _sale(client, a, s)["late"] for s in ("LOSSA", "TEVA.TA", "CSPX.L")}
+
     got = _list(client)
-    expected = {"symbols": ["CSPX.L"], "safe_day": str(day), "late": day < TODAY}
-    assert got["slow"] == (expected if slow > 1 else None)
-    assert got["safe_day"] == str(safe_day(TODAY.year))  # the others' stays
-    assert _sale(client, account, "CSPX.L")["late"] is (day < TODAY)
+    assert (got["safe_day"], got["late"]) == ("2026-12-30", False)
+    assert got["slow"] == {"symbols": ["CSPX.L"], "safe_day": "2026-12-29", "late": False}
+    assert late(29) == {"LOSSA": False, "TEVA.TA": False, "CSPX.L": False}
+    assert late(30) == {"LOSSA": False, "TEVA.TA": False, "CSPX.L": True}
+    assert _list(client)["slow"]["late"] is True
+    assert late(31) == {"LOSSA": True, "TEVA.TA": True, "CSPX.L": True}
+
+
+@pytest.mark.parametrize(
+    ("bank", "safe", "slow", "late"),
+    [("unknown", "30", "29", True), ("settlement", "30", "29", True), ("trade", "31", None, False)],
+)
+def test_the_banks_answer_moves_the_dates_and_no_amount(
+    client: TestClient,
+    last_days_of_2026: Callable[[int], None],
+    bank: str,
+    safe: str,
+    slow: str | None,
+    late: bool,
+) -> None:
+    last_days_of_2026(31)
+    a = _account(client)
+    _add(client, a, "2025-01-02", kind="deposit", amount=500_000)
+    _add(client, a, OLD, kind="buy", symbol="DONE", units=100, amount=10_000)
+    _add(client, a, "2026-12-31", kind="sell", symbol="DONE", units=100, amount=30_000)
+    _hold(client, a, "CSPX.L", 20_000, 80)
+    dates = ("safe_day", "slow", "late")
+    before = {k: v for k, v in _list(client).items() if k not in dates}, _years(client)
+    _settings(client, bank_year=bank)
+    got = _list(client)
+    assert (got["safe_day"], got["late"]) == (f"2026-12-{safe}", late)
+    assert (got["slow"] and got["slow"]["safe_day"]) == (slow and f"2026-12-{slow}")
+    assert _sale(client, a, "CSPX.L")["late"] is late
+    assert ({k: v for k, v in got.items() if k not in dates}, _years(client)) == before
 
 
 def test_the_joint_saving_is_the_ledgers_own_once_all_are_written(

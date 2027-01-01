@@ -7,6 +7,8 @@
   XTAE builds from 4.13.4 and only counts a series' unpriced days (:func:`open_days`, AB4,
   ADR 0178) and names the calendar's days off (:func:`tase_days_off`, DH3, ADR 0293):
   ``sessions("tase")`` stays as it was, so nothing that reads it changes.
+  The days around a year's end, for a sale's tax year, are XTAE's, XNYS's and XLON's
+  (:func:`year_end_sessions`, TX1, ADR 0310).
 * ``weekdays``: Monday to Friday, for 24-hour markets (futures, forex) and synthetic symbols.
 * ``always``: every day, for a market that never closes (crypto, E5): a day is a UTC day.
 
@@ -92,6 +94,16 @@ def tel_aviv_days() -> IntArray:
     """XTAE's session days (Tel Aviv's holidays and the 2026 switch to Monday to Friday)."""
     stamps: np.ndarray = _tel_aviv().sessions.to_numpy()
     return stamps.astype("datetime64[D]").astype(np.int64)
+
+
+@cache
+def year_end_sessions(exchange: Literal["XNYS", "XTAE", "XLON"], year: int) -> tuple[date, ...]:
+    """The sessions of December of ``year`` and of the January after it, by the exchange's own
+    holidays. Asked for by their dates, so they do not end a year from today as the rest do."""
+    import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    found = xc.get_calendar(exchange, start=f"{year}-12-01", end=f"{year + 1}-01-31")
+    return tuple(d.date() for d in found.sessions)
 
 
 def open_days(info: SymbolInfo) -> IntArray | None:

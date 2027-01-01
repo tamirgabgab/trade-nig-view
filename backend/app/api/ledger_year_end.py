@@ -20,7 +20,8 @@ from app.ledger import bought_back as bb
 from app.ledger.bought_back import AGORA
 from app.ledger.sale import Sale, Seller
 from app.ledger.tax import Sold
-from app.ledger.year_end import Saved, days_left, losing_lots, safe_day, saved, settle_days
+from app.ledger.tax_dates import last_days
+from app.ledger.year_end import Saved, days_left, losing_lots, saved
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -88,13 +89,17 @@ class LedgerYearEndTogether(BaseModel):
     loss: float
     fees: float
     saving: float = Field(description="Not the lines' sum: they share the year's gains")
+    dividends: float = Field(
+        description="Of `saving`, the dividends' tax it returns: a loss carried on is set against "
+        "later gains only"
+    )
     used: float = Field(description="Of the loss, what the year uses")
     left: float = Field(description="The rest: carried on, or not counted (`carries`)")
     saving_without: float = Field(description="`saving` if no loss at risk counted")
 
 
 class LedgerYearEndSlow(BaseModel):
-    """The listed symbols of an exchange whose sales take two business days to settle."""
+    """The listed symbols with an earlier last day than `safe_day`, and the earliest of them."""
 
     symbols: list[str]
     safe_day: date
@@ -105,8 +110,11 @@ class LedgerYearEnd(BaseModel):
     as_of: date
     year: int
     days_left: int = Field(description="Until 31 December")
-    safe_day: date = Field(description="The last day whose sale also settles inside the year")
-    late: bool = Field(description="It is past: a sale today may settle only in January")
+    safe_day: date = Field(
+        description="New York's last day whose sale is in the year by the bank's answer in "
+        "Settings > Tax; not known: whose sale also settles inside the year"
+    )
+    late: bool = Field(description="It is past: a sale today may be in the next year's report")
     slow: LedgerYearEndSlow | None = Field(description="Those with an earlier `safe_day`")
     min_saving: float = Field(description="A smaller saving is not a line (Settings > Tax)")
     carries: bool = Field(description="A loss nothing used goes on to later years")
@@ -263,15 +271,18 @@ def year_end(
         )
     if no_price:
         warnings.append(f"No price, not in the list: {', '.join(no_price)}")
-    slow = sorted({x.symbol for x in (*lines, *nothing) if settle_days(x.symbol, year) > 1})
-    earlier = safe_day(year, 2)
+    safe = last_days("new_york", year).by(desk.bank)
+    ends = {x.symbol: desk.last_day((x.account_id, x.symbol)) for x in (*lines, *nothing)}
+    slow = {symbol: end for symbol, end in ends.items() if end < safe}
     return LedgerYearEnd(
         as_of=desk.day,
         year=year,
         days_left=days_left(desk.day),
-        safe_day=safe_day(year),
-        late=desk.day > safe_day(year),
-        slow=LedgerYearEndSlow(symbols=slow, safe_day=earlier, late=desk.day > earlier)
+        safe_day=safe,
+        late=desk.day > safe,
+        slow=LedgerYearEndSlow(
+            symbols=sorted(slow), safe_day=min(slow.values()), late=desk.day > min(slow.values())
+        )
         if slow
         else None,
         min_saving=least,
@@ -285,6 +296,7 @@ def year_end(
             loss=joint.loss,
             fees=sum(sale.fee_ils for _, sale in picked),
             saving=joint.saving,
+            dividends=joint.dividends,
             used=joint.used,
             left=joint.left,
             saving_without=saved(desk.base, year, counted.without).saving,

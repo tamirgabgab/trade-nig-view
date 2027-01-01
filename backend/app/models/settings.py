@@ -1899,6 +1899,9 @@ class PortfolioSettings(BaseModel):
     bought_back: Literal["count", "mark", "exclude"] | None = None
     #: The days before and after the sale: the user's caution, the law names none.
     bought_back_days: int = Field(default=7, ge=0, le=60)
+    #: How the bank counts a sale of a year's last days, as the user was told by it (TX1): by the
+    #: trade's day or by the settlement's. Dates and warnings only: no amount moves with it.
+    bank_year: Literal["unknown", "trade", "settlement"] = "unknown"
     #: The year-end list leaves out a sale that saves less than this many shekels of tax.
     min_saving_ils: float = Field(default=100.0, ge=0, le=1_000_000)
     #: The losses the half-year advance counts (RM3): by the Tax Authority's guidance those not

@@ -11,11 +11,7 @@ carried on, or not counted, by Settings > Tax.
 not the oldest, selling them alone needs a proof to the assessing officer of which lot was sold
 (regulation 5 of 2002): their saving is said as a note, never in a total.
 
-**The year's last days.** No official text was found on whether the trade's day or the settlement's
-decides a sale's year. The ledger goes by the trade's; the last day that is safe by both is
-:math:`n` weekdays before the year's last one, with a settlement of :math:`n` business days: one in
-New York and Tel Aviv, and two in London, the EU and Switzerland for a trade before 2027-10-11, when
-they move to one (the FCA's "About T+1 settlement", read 2026-12-30).
+**The year's last days** are :mod:`app.ledger.tax_dates`'s.
 """
 
 from __future__ import annotations
@@ -26,30 +22,6 @@ from datetime import date, timedelta
 
 from app.ledger.sale import Sale, Seller
 from app.ledger.tax import Sold, Taxed
-
-#: The first day that is not a weekday (``date.weekday``).
-_SATURDAY = 5
-
-
-#: London, the EU and Switzerland settle in one business day from this trade day, in two before it.
-EUROPE_ONE_DAY = date(2027, 10, 11)
-#: Yahoo's suffixes of their exchanges.
-_EUROPE = frozenset(
-    ["L", "IR", "DE", "PA", "AS", "BR", "LS", "MI", "MC", "VI", "HE", "ST", "CO", "SW"]
-)
-
-
-def settle_days(symbol: str, year: int) -> int:
-    """The business days a sale of ``symbol`` at the end of ``year`` takes to settle."""
-    suffix = symbol.upper().rpartition(".")[2] if "." in symbol else ""
-    return 2 if suffix in _EUROPE and date(year, 12, 31) < EUROPE_ONE_DAY else 1
-
-
-def safe_day(year: int, settle: int = 1) -> date:
-    """The last day whose sale also settles inside ``year``, ``settle`` business days after it
-    (module docstring)."""
-    weekdays = [d for n in range(9) if (d := date(year, 12, 31 - n)).weekday() < _SATURDAY]
-    return weekdays[settle]
 
 
 def days_left(day: date) -> int:
@@ -63,6 +35,8 @@ class Saved:
 
     loss: float
     saving: float
+    #: Of the saving, the dividends' tax it returns.
+    dividends: float
     used: float
     #: What nothing uses by the year's end.
     left: float
@@ -71,7 +45,7 @@ class Saved:
 def saved(base: Taxed, year: int, sold: Sequence[Sold]) -> Saved:
     got = base.added(year, sold)
     loss = -sum(v for _, v, _ in sold if v is not None)
-    return Saved(loss, -got.tax, loss - got.left, got.left)
+    return Saved(loss, -got.tax, -got.dividends, loss - got.left, got.left)
 
 
 @dataclass(frozen=True, slots=True)
