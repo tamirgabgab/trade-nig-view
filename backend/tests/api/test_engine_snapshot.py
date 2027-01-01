@@ -54,12 +54,15 @@ def test_no_pinned_number_moved(ran: Ran) -> None:
 
 
 def test_the_smallest_move_is_a_row_of_its_run(ran: Ran) -> None:
-    day, coin = deepcopy(ran[0]["day"]), deepcopy(ran[0]["coin_day"])
-    day["equity"][-1] *= 1 + 1e-11
-    coin["trades"].pop()
-    _, _, *rows = moved(ran[0] | {"day": day, "coin_day": coin})  # under a header of two lines
-    runs_moved = [(row.split(" | ")[0], row.split(" | ")[-1].partition("[")[0]) for row in rows]
-    assert runs_moved == [("| day", "equity"), ("| coin_day", "trades")]
+    now = deepcopy(ran[0])
+    now["day"]["equity"][-1] *= 1 + 1e-11
+    now["coin_day"]["trades"].pop()
+    del now["coin_swing"]["strategy"]["sharpe"]
+    now["day_exits"]["strategy"]["a_later_rounds_field"] = 1.5  # no number moved
+    _, _, *rows = moved(now)  # under a header of two lines
+    places = [(row.split(" | ")[0], row.split(" | ")[-1].partition("[")[0]) for row in rows]
+    assert places[:2] == [("| day", "equity"), ("| coin_day", "trades")]
+    assert [row.endswith("-> gone |") for row in rows] == [False, False, True]
 
 
 def test_the_golden_model_gives_the_same_runs(ran: Ran) -> None:

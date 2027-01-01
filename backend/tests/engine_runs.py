@@ -160,10 +160,11 @@ def record(now: dict[str, dict[str, Any]]) -> None:
 
 
 def _first(got: Any, want: Any, at: str) -> str | None:
-    """Where ``got`` first differs from ``want`` by more than ``near`` allows; None: nowhere."""
+    """Where ``got`` first differs from the recorded ``want`` by more than ``near`` allows (None:
+    nowhere). A field that was not recorded is no difference: a round may add one."""
     parts: Iterable[tuple[str, Any, Any]]
     if type(got) is type(want) is dict:
-        parts = ((f"{at}.{key}", got.get(key), want.get(key)) for key in got | want)
+        parts = ((f"{at}.{key}", got.get(key, "gone"), want[key]) for key in want)
     elif type(got) is type(want) is list:
         pairs: Iterable[tuple[Any, Any]] = zip_longest(got, want)
         parts = ((f"{at}[{i}]", *pair) for i, pair in enumerate(pairs))
