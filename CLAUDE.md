@@ -206,6 +206,9 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
        real data) is written in `HANDOFF.md` ("דמו שממתין לסוף"), in Hebrew: **at most 5 steps a round**, numbered
        after the last, in the form the demo centre reads (`2219. **[ידני]** [ES7] ...`, DC1, ADR 0276). The user marks
        steps there and pastes its report; a step it says passed is closed, a failed one is fixed.
+       **One place for them (user's decision 2027-01-01):** every round's steps go in the list "הבדיקות שלך במקום אחד" at the
+       top of that section, under the screen they are about. The user does them all at once, when they choose; do not ask for
+       them after each round, and do not hold the next round for them, but say so when it builds on one not done yet.
      At the end of a **phase**: one demo, in Hebrew: its videos (`scripts/demo-videos <phase>`), the demo day and
      those steps; STOP and wait for the user's approval. A step that is closed (by a test that asserts it, or by
      the user) moves as it is to `docs/history/demo-archive.md`, with what closed it.
