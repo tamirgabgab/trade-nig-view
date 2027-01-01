@@ -14,7 +14,7 @@ The same page counted the surtax in what the loss saves today, so the two sides 
 itself (`Taxed.added`): the gains' rate, and the surtax with next year's income of Settings › Tax. "Just enough" gains is the one size that needs
 no guess. $S(-L) = -S(L)$.
 
-| 100,000 of gains this year; 100 units that cost ₪60,000, at ₪200; yearly income | Waiting is worth, no later gain | With later gains, before | With later gains, now | The price for it, before | now |
+| A sale in 2026; 100,000 of gains this year; 100 units that cost ₪60,000, at ₪200; yearly income | Waiting is worth, no later gain | With later gains, before | With later gains, now | The price for it, before | now |
 |---|---|---|---|---|---|
 | not typed | −₪10,000.00 | ₪0.00 | ₪0.00 | ₪200.00 | ₪200.00 |
 | ₪600,000 | −₪10,000.00 | ₪0.00 | ₪0.00 | ₪200.00 | ₪200.00 |
