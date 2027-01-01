@@ -71,8 +71,8 @@ A property of the tests was wrong too: "together never costs more" without losse
 - **Safety:** `app.db` is byte for byte the same before and after both routes; no Claude tool or skill names them. Some fifty bad requests: no server error.
 
 ## Left, and why
-- **The user's to decide:** the yearly income is one number, true from the year that runs, so each 1 January the year that ended loses its surtax
-  everywhere (Tax by year, too), while it is still owed. It is a rule of RM1 in an engine that other pages share, so it was said and not changed.
+- **The user's to decide, and decided on 2027-01-01 ([ADR 0313](adr/0313-an-income-of-its-own-for-each-year.md), TX5):** the yearly income was one number, true
+  from the year that runs, so each 1 January the year that ended lost its surtax everywhere (Tax by year, too), while it was still owed.
 - **Not verified, and not changed:** the exchanges' own pages are not reachable from the cloud, and what follows rests on search summaries.
   - **The rest of Europe on 31 December**, by weekdays alone: Xetra and others are said to be closed then. It matters to a bank that counts by the trade, and it is
     the unsafe side: the last day shown would be one too late. The page says that Europe's holidays are not checked.

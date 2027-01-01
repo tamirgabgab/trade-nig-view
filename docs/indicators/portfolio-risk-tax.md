@@ -101,8 +101,8 @@ $$
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
 | $Y$ | the year's tax on the real portfolio | ₪ |
-| $S$ | the surtax the portfolio's capital income adds; 0 while no yearly income is typed | ₪ |
-| $W$ | **Yearly income besides the portfolio** (Settings › Tax) | ₪ a year |
+| $S$ | the surtax the portfolio's capital income adds to the year; 0 while the year has no income typed | ₪ |
+| $W$ | the year's income besides the portfolio (Settings › Tax): typed for it, or the last typed before it | ₪ a year |
 | $K$ | the portfolio's capital income of the year: what is left taxable and the dividends no loss was set against | ₪ |
 | $H$ | the surtax's yearly threshold | ₪721,560 in 2025 to 2027 |
 | $P$ | the sale's proceeds less its fee | ₪ |
@@ -257,7 +257,7 @@ An account valued by its balances has the same line with its basket's management
 - **A loss bought back:** within 7 days before or after the sale; counted and marked (By the law), counted (Lenient) or
   not counted (Strict).
 - **The year-end list** shows a saving of at least ₪100 that is above the sale's fee.
-- **The surtax:** not counted until a yearly income is typed (Settings › Tax), and then for this year only.
+- **The surtax:** not counted until an income is typed (Settings › Tax), and then from its year on, an empty year by the last one before it.
 - **The day's VaR** leaves out a holding whose prices you typed, or whose prices stopped, and names it. The **Hybrid**
   estimator of Settings › Quant is Ledoit-Wolf here, since a day in shekels has no high or low.
 - **VaR level:** 95 % (Settings › Portfolio, 80 to 99.9).
@@ -400,8 +400,8 @@ No row of the ledger shows it, and your return is after it.
 - A hedge's cost (the gap between the two interest rates, a hedged fund's fee) is not counted.
 - A simulated sale is at one price: no spread and no move while selling. January's is at today's price, dollar rate
   and index, with no dividends assumed.
-- The surtax's yearly income is one number for this year; earlier years have none. Its arithmetic is the Tax
-  Authority's booklet and yearly guide, not the statute's text.
+- The surtax of a year is only as right as the income typed for it: a year left empty takes the last one before it. Its
+  arithmetic is the Tax Authority's booklet and yearly guide, not the statute's text.
 - The costs are not all of them: the spread between the buying and the selling price is not known, a fund's fee is read as
   today's in the earlier years too, and a Tel Aviv fund's variable fee is left out. The commissions and fees in the profit of
   Decisions are the same shekels, not more.

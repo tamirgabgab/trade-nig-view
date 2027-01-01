@@ -200,7 +200,7 @@ export function IncomeTab() {
 }
 
 function TaxYears({ data }: { data: LedgerIncome }) {
-  // Counted only with the yearly income of Settings › Tax, and only for this year.
+  // Counted only in a year with an income in Settings › Tax.
   const surtax = data.years.some((y) => typeof y.surtax === 'number');
   const risk = data.years.some((y) => y.at_risk > 0 || y.more_without > 0);
   const advances = data.years.some((y) => y.advance_paid > 0);
@@ -333,7 +333,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
           : 'Nominal: the gain before any index.'}{' '}
         {lossesSentence(data.losses)}{' '}
         {surtax &&
-          'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
+          'The surtax is what the portfolio adds to each year’s, on top of its income in Settings › Tax; it is not in the estimated tax. '}
         {risk &&
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
         {owed &&

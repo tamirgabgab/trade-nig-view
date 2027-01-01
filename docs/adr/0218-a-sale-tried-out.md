@@ -1,6 +1,6 @@
 # ADR 0218 — A sale tried out, and the portfolio if sold today
 
-- Status: Accepted (2026-12-22)
+- Status: Accepted (2026-12-22); the surtax's income is one for each year since [ADR 0313](0313-an-income-of-its-own-for-each-year.md)
 - Round: RM1 of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-22, before RM1)"). Extends ADR 0194 (the real
   portfolio's tax and plan) and ADR 0216 (a year's losses). **Numbers move by the user's decision**: the rebalancing
   plan's tax. `app.db` stays at schema version 10.

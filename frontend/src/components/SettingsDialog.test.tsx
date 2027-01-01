@@ -141,7 +141,7 @@ describe('SettingsDialog (DEF0)', () => {
     const mine = { gains_tax_pct: 30, losses: LOSS_MODES.lenient };
     const tax = {
       tax_base: 'nominal',
-      yearly_income_ils: 300_000,
+      incomes_ils: { 2026: 300_000 },
       bought_back: 'exclude',
       bought_back_days: 30,
       min_saving_ils: 500,

@@ -8,7 +8,7 @@ import { israelToday, taxYear } from './ledgerSeed.ts';
  * Phase TX's demo: one tax year on a page (TX2), who takes its tax, what could still lower it,
  * what 31 December ends, and the last day to sell by exchange with the bank's answer (TX1); and a
  * sale today beside one on the next day that changes its tax (TX3); and the learn page that works
- * one year out by hand (TX4).
+ * one year out by hand (TX4); and an income of its own for each year (TX5).
  * `scripts/demo-videos TX` records it. It makes its own ledger and holds on any day of the year.
  */
 
@@ -142,13 +142,13 @@ test('one tax year on a page, and the last day to sell in it (TX1, TX2)', async 
     await demoStep(
       page,
       '2454',
-      'With a yearly income in Settings › Tax: how much is left until the surtax',
+      'With an income of this year in Settings › Tax: how much is left until the surtax',
       async () => {
         await expect(tax.getByText(/left until the surtax/)).toHaveCount(0);
         await region.getByRole('button', { name: 'Change tax rules' }).click();
         const income = page
           .getByRole('dialog', { name: 'Settings' })
-          .getByLabel('Yearly income besides the portfolio');
+          .getByLabel(`Income in ${year}`);
         await income.fill('300000');
         await income.blur();
         await page.keyboard.press('Escape');
@@ -292,8 +292,8 @@ test('a sale now, or on the next day that changes its tax (TX3)', async ({ page 
         await region.getByRole('button', { name: 'Change tax rules' }).click();
         const settings = page.getByRole('dialog', { name: 'Settings' });
         for (const [label, typed] of [
-          ['Yearly income besides the portfolio', '1000000'],
-          ['Income next year', '0'],
+          [`Income in ${taxYear()}`, '1000000'],
+          [`Income in ${taxYear() + 1}`, '0'],
         ] as const) {
           const field = settings.getByLabel(label);
           await field.fill(typed);
@@ -304,6 +304,76 @@ test('a sale now, or on the next day that changes its tax (TX3)', async ({ page 
         await expect(gain.getByRole('cell').nth(1)).toHaveText(/^\+₪/);
         await expect(gain.getByRole('cell').nth(2)).toHaveText(/^\$[\d,.]+ \(−/);
         await expect(tax.getByText('₪0.00 of income next year')).toBeVisible();
+      },
+    );
+  } finally {
+    await clearLedger(page);
+  }
+});
+
+test('a year that is over keeps its surtax (TX5)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  const [year, last] = [taxYear(), taxYear() - 1];
+  const bank = await open(page, 'Bank', true);
+  const add = adder(page);
+  const usd = { currency: 'USD', day: `${last}-01-06` };
+  const row = { ...usd, symbol: 'AAPL', units: 1_000 };
+  try {
+    await add(bank, { kind: 'deposit', ...usd, amount: 5_000 });
+    await add(bank, { kind: 'buy', ...row, price: 5 });
+    await add(bank, { kind: 'sell', ...row, price: 60, day: `${last}-03-03` });
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const tax = region.getByRole('region', { name: 'The tax year' });
+    const due = tax.getByRole('row', { name: /The year's tax/ }).getByRole('cell');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    const type = async (income: number, typed: string) => {
+      const field = settings.getByLabel(`Income in ${income}`);
+      await field.fill(typed);
+      await field.press('Enter');
+      await page.keyboard.press('Escape');
+      await expect(settings).toBeHidden();
+    };
+    let without = 0;
+
+    await demoStep(
+      page,
+      '2471',
+      'The tax year › last year: no income is typed for it, and its button opens Settings › Tax, where its income adds the surtax',
+      async () => {
+        await tax.getByRole('combobox', { name: 'Year' }).selectOption(String(last));
+        await expect(tax.getByText(`no income is typed for ${last}`)).toBeVisible();
+        without = shekels(await due.textContent());
+        await tax.getByRole('button', { name: `Type your income of ${last}` }).click();
+        await type(last, '1000000');
+        await expect(tax.getByText(`the surtax, with your income of ${last}`)).toBeVisible();
+        await expect.poll(async () => shekels(await due.textContent())).toBeGreaterThan(without);
+      },
+    );
+
+    await demoStep(
+      page,
+      '2472',
+      'This year takes last year’s income until it has its own, and typing it moves nothing of last year',
+      async () => {
+        const surtaxed = await due.textContent();
+        await tax.getByRole('combobox', { name: 'Year' }).selectOption(String(year));
+        await expect(
+          tax.getByText(`the surtax, with your income of ${last}`).first(),
+        ).toBeVisible();
+        await tax.getByRole('button', { name: `Type your income of ${year}` }).click();
+        await expect(settings.getByLabel(`Income in ${year}`)).toHaveAttribute(
+          'placeholder',
+          `As in ${last}`,
+        );
+        await type(year, '300000');
+        await expect(
+          tax.getByText(`the surtax, with your income of ${year}`).first(),
+        ).toBeVisible();
+        await tax.getByRole('combobox', { name: 'Year' }).selectOption(String(last));
+        await expect(due).toHaveText(surtaxed ?? '');
       },
     );
   } finally {

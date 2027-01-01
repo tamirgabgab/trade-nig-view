@@ -51,7 +51,7 @@ $$
 |---|---|---|
 | $L$ | the loss that the sale's year does not use | ₪ |
 | $\tau$ | the gains' tax rate | 25 % |
-| $S$ | the tax a later gain of $L$ would pay. The surtax is in it only when you typed a yearly income: 3 % of what passes the threshold, and 2 % more where gains alone do | ₪ |
+| $S$ | the tax a later gain of $L$ would pay. The surtax is in it only when you typed an income: 3 % of what passes the threshold, and 2 % more where gains alone do | ₪ |
 
 ### The price that leaves the same
 

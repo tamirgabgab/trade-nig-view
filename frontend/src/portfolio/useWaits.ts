@@ -12,7 +12,6 @@ export function useWaits(holding: LedgerHoldingKey | null = null, units: number 
     ...useTaxKey(),
     own.min_saving_ils,
     own.max_wait_days,
-    own.next_income_ils,
     own.wait_rate_pct,
     own.wait_inflation_pct,
     own.advance_losses,

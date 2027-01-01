@@ -1299,6 +1299,7 @@ Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build i
 - [x] TX2 — The year so far, who takes its tax, what could still lower it, and what 31 December ends (ADR 0310, with TX1)
 - [x] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may move meanwhile (ADR 0311)
 - [x] TX4 — The close: a learn page with an example worked by hand, a review that corrected what a loss carried on saves (the surtax in it) and the sentences it contradicted, the guide, one demo (ADR 0312, `docs/TX_REVIEW.md`)
+- [x] TX5 — After the close, by the user's decision: an income of its own for each year, so a year that is over keeps its surtax (ADR 0313)
 
 ### Phase PH — ChartLab on the phone (from 2027-01-01)
 Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app on Android, from outside the home too, to look and not to change. Four rounds; no number moves.

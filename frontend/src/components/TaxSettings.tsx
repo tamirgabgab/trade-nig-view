@@ -3,6 +3,9 @@ import {
   ADVANCE_LOSSES,
   BANK_YEARS,
   BOUGHT_BACK,
+  FIRST_INCOME_YEAR,
+  INCOME_RANGE,
+  incomeYear,
   PORTFOLIO_RANGES,
   TAX_BASES,
 } from '../store/portfolioSettings.ts';
@@ -20,6 +23,7 @@ import { NumberField } from './NumberField.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
+import { useNow } from './useNow.ts';
 import { WaitFields } from './WaitFields.tsx';
 
 const RATES = [
@@ -58,7 +62,7 @@ const HINTS: Record<LossMode, string> = {
 /**
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
- * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
+ * income of each year the surtax needs (RM1, TX5), what a tax year does with its losses: strict, by the law or
  * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
  * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), what
  * Now, or wait takes for the later sale (TX3), and the half-year advance's losses and its reminder
@@ -69,6 +73,9 @@ export function TaxSettings() {
   const portfolio = useSettingsStore((s) => s.portfolio);
   const set = useSettingsStore((s) => s.set);
   const losses = planner.losses;
+  const incomes = portfolio.incomes_ils;
+  const next = useNow(60_000).getFullYear() + 1;
+  const years = Array.from({ length: next - FIRST_INCOME_YEAR + 1 }, (_, i) => next - i);
   const mode = lossMode(losses);
   const setLosses = (next: LossRules) => {
     set({ planner: { ...planner, losses: next } });
@@ -136,24 +143,37 @@ export function TaxSettings() {
       <fieldset className={styles.group}>
         <legend className={panel.label}>Surtax</legend>
         <div className={styles.fields}>
-          <NumberField
-            label="Yearly income besides the portfolio"
-            unit="₪"
-            kind="money"
-            value={portfolio.yearly_income_ils}
-            min={PORTFOLIO_RANGES.yearly_income_ils[0]}
-            max={PORTFOLIO_RANGES.yearly_income_ils[1]}
-            step={10_000}
-            onCommit={(yearly_income_ils) => {
-              set({ portfolio: { ...portfolio, yearly_income_ils } });
-            }}
-          />
+          {years.map((year) => {
+            const from = incomeYear(incomes, year);
+            return (
+              <NumberField
+                key={year}
+                label={`Income in ${year}`}
+                unit="₪"
+                kind="money"
+                placeholder={from === null ? 'Not counted' : `As in ${from}`}
+                value={incomes[year] ?? null}
+                min={INCOME_RANGE[0]}
+                max={INCOME_RANGE[1]}
+                step={10_000}
+                onClear={() => {
+                  const rest = Object.entries(incomes).filter(([y]) => y !== String(year));
+                  set({ portfolio: { ...portfolio, incomes_ils: Object.fromEntries(rest) } });
+                }}
+                onCommit={(v) => {
+                  set({ portfolio: { ...portfolio, incomes_ils: { ...incomes, [year]: v } } });
+                }}
+              />
+            );
+          })}
         </div>
         <p className={styles.hint}>
-          This year’s taxable income without the real portfolio: a salary, rent, other capital
-          income. With it, this year’s tax and a simulated sale count the surtax: 3% above the
-          yearly threshold (₪721,560 until 2027), and 2% more on capital income that is itself above
-          it. 0: the surtax is not counted.
+          Your taxable income of each year without the real portfolio: a salary, rent, other capital
+          income. With it, the year’s tax and a simulated sale count the surtax: 3% above the yearly
+          threshold (₪721,560 from 2024 to 2027), and from 2025 2% more on capital income that is
+          itself above it. An empty year takes the last one typed before it; 0 is a year with no
+          other income. Next year’s moves Portfolio › Income &amp; tax › Now, or wait alone until
+          the year begins, and only once this year has an income.
         </p>
       </fieldset>
       <fieldset className={styles.group}>
@@ -305,30 +325,13 @@ export function TaxSettings() {
               set({ portfolio: { ...portfolio, max_wait_days: Math.round(days) } });
             }}
           />
-          <NumberField
-            label="Income next year"
-            unit="₪"
-            kind="money"
-            placeholder="As this year’s"
-            value={portfolio.next_income_ils}
-            min={PORTFOLIO_RANGES.next_income_ils[0]}
-            max={PORTFOLIO_RANGES.next_income_ils[1]}
-            step={10_000}
-            onClear={() => {
-              set({ portfolio: { ...portfolio, next_income_ils: null } });
-            }}
-            onCommit={(next_income_ils) => {
-              set({ portfolio: { ...portfolio, next_income_ils } });
-            }}
-          />
           <WaitFields advance />
         </div>
         <p className={styles.hint}>
-          For Portfolio › Income &amp; tax › Now, or wait alone: no other amount moves with them.
-          Next year’s income counts for the surtax when this year’s is typed above; empty, it is the
-          same. The rate is what the money of an advance put off half a year earns; empty, the Bank
-          of Israel’s last one. The inflation raises a shekel holding’s cost until the later sale;
-          0: today’s index.
+          For Portfolio › Income &amp; tax › Now, or wait alone: no other amount moves with them,
+          nor with next year’s income above. The rate is what the money of an advance put off half a
+          year earns; empty, the Bank of Israel’s last one. The inflation raises a shekel holding’s
+          cost until the later sale; 0: today’s index.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

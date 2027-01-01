@@ -626,8 +626,9 @@ export function saveBackupDir(dir: string | null): Promise<void> {
  *  DEF3 has the heatmap on or off: on is "normal"; one before ER3 (`version` under 4) saved the
  *  default accent as blue: the theme's own; one before BT1 (under 5) saved the default rate as 0:
  *  the new default; one before BT5 (under 6) opens Agents on its new Home; one before
- *  WV6 (under 7) keeps notifications a year, not 30 days. As the backend's
- *  `settings_v1_to_v2` to `settings_v6_to_v7` move a saved document. */
+ *  WV6 (under 7) keeps notifications a year, not 30 days; one before TX5 has one yearly income:
+ *  2026's, and next year's: 2028's. As the backend's `settings_v1_to_v2` to `settings_v7_to_v8`
+ *  move a saved document. */
 function upgrade(doc: Record<string, unknown>, version: unknown): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
@@ -665,6 +666,12 @@ function upgrade(doc: Record<string, unknown>, version: unknown): Record<string,
   const inbox = out['notifications'];
   if (typeof version === 'number' && version < 7 && isRecord(inbox) && inbox['inbox_days'] === 30) {
     out = { ...out, notifications: { ...inbox, inbox_days: NOTIFICATION_DEFAULTS.inbox_days } };
+  }
+  const own = out['portfolio'];
+  if (isRecord(own) && ('yearly_income_ils' in own || 'next_income_ils' in own)) {
+    const { yearly_income_ils: first, next_income_ils: next, ...rest } = own;
+    const incomes = { ...(first ? { 2026: first } : {}), ...(next == null ? {} : { 2028: next }) };
+    out = { ...out, portfolio: { ...rest, incomes_ils: incomes } };
   }
   return out;
 }

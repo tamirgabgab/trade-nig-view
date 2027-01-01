@@ -54,6 +54,7 @@ const PAGE: LedgerYearPage = {
   free_gain: 1800,
   free_gain_abroad: 2300,
   surtax_room: { threshold: 721_560, income: 600_000, capital: 4000, left: 117_560 },
+  income: { amount: 600_000, since: 2026 },
   bank_year: 'unknown',
   venues: [
     { venue: 'new_york', symbols: ['AAPL', 'SPY'], days: DAYS },
@@ -234,11 +235,12 @@ test('above the threshold, and a loss that only a gain’s first shekel takes ba
   );
   expect(screen.getByText(/^A gain would be taxed from its first shekel/)).toBeVisible();
   unmount();
-  // Nothing is unused, and no yearly income is typed.
+  // Nothing is unused, and no income is typed.
   pages = {
     '': {
       ...PAGE,
       surtax_room: null,
+      income: null,
       unused_own: 0,
       unused_carried: 0,
       free_gain: 0,
@@ -248,6 +250,21 @@ test('above the threshold, and a loss that only a gain’s first shekel takes ba
   renderWithQuery(<TaxYear />);
   expect(await screen.findByText('No loss is waiting to be used.')).toBeVisible();
   expect(screen.queryByText(/^A gain|surtax, 3%/)).toBeNull();
+});
+
+test('which year’s income the surtax is counted with, and where a year of none is typed (TX5)', async () => {
+  const { unmount } = renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/and the surtax, with your income of 2026/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Type your income/ })).toBeNull();
+  unmount();
+  pages = { '': { ...PAGE, income: { amount: 600_000, since: 2024 } } };
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/and the surtax, with your income of 2024/)).toBeVisible();
+  expect(screen.getByText(/left until the surtax/)).toHaveTextContent(
+    'with your income of 2024 in Settings › Tax',
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Type your income of 2026' }));
+  expect(useUiStore.getState()).toMatchObject({ modal: 'settings', settingsSection: 'tax' });
 });
 
 test('the last day to sell follows the bank’s answer, and a fund’s is the bank’s to say', async () => {
@@ -281,7 +298,7 @@ test('a year that is over is a summary; its late sales are named; a year that fa
     { account: 'Bank', symbol: '5113022', day: '2025-12-15', settles: null },
   ];
   const closed = { surtax_room: null, free_gain: null, free_gain_abroad: null, venues: [], turned };
-  pages['2025'] = { ...PAGE, ...closed, year: 2025 };
+  pages['2025'] = { ...PAGE, ...closed, income: null, year: 2025 };
   renderWithQuery(<TaxYear />);
   const year = await screen.findByLabelText('Year');
   await userEvent.selectOptions(year, '2025');
@@ -295,7 +312,7 @@ test('a year that is over is a summary; its late sales are named; a year that fa
   expect(screen.getByText(/2025’s losses were not used/)).toHaveTextContent(
     'With a yearly return filed for 2025, they go on',
   );
-  expect(screen.getByText(/without the surtax, which is counted/)).toBeVisible();
+  expect(screen.getByText(/without the surtax: no income is typed for 2025/)).toBeVisible();
   expect(screen.getByText(/^Sold in 2025, to settle in 2026/)).toHaveTextContent('ask your bank');
   expect(screen.getByText(/^AAPL in Bank/)).toHaveTextContent('settlement on 02/01/2026');
   expect(screen.getByText(/^A mutual fund, or .* settles by its own terms/)).toBeVisible();

@@ -249,7 +249,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
     await demoStep(
       page,
       '1748',
-      'Settings › Tax: a yearly income above the threshold adds the surtax to the year and the sale',
+      'Settings › Tax: an income of this year above the threshold adds the surtax to the year and the sale',
       async () => {
         await region.getByRole('tab', { name: 'Income & tax' }).click();
         const years = region.getByRole('table', { name: 'Tax years' });
@@ -257,7 +257,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
         await region.getByRole('button', { name: 'Change tax rules' }).click();
         const income = page
           .getByRole('dialog', { name: 'Settings' })
-          .getByLabel('Yearly income besides the portfolio');
+          .getByLabel(`Income in ${taxYear()}`);
         await income.fill('900000');
         await income.press('Enter');
         await page.keyboard.press('Escape');

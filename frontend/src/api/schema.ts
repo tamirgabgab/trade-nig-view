@@ -23132,14 +23132,14 @@ export interface components {
             capital: number;
             /**
              * Tax
-             * @description Section 102's, on top of the yearly income and of the whole portfolio's sale
+             * @description Section 102's, on top of the year's income and of the whole portfolio's sale
              */
             tax: number;
             /** After Tax */
             after_tax: number;
             /**
              * Income Known
-             * @description A yearly income is typed (Settings > Tax); without one the work income is taxed at the top rate
+             * @description This year has an income (Settings > Tax); without one the work income is taxed at the top rate
              */
             income_known: boolean;
             /** Exposure */
@@ -23521,7 +23521,7 @@ export interface components {
             employer: number;
             /**
              * Income Known
-             * @description A yearly income is typed, for the surtax
+             * @description This year has an income typed, for the surtax
              */
             income_known: boolean;
             /** Warnings */
@@ -25727,7 +25727,7 @@ export interface components {
             threshold: number;
             /**
              * Income
-             * @description The yearly income of Settings > Tax
+             * @description The year's income of Settings > Tax
              */
             income: number;
             /**
@@ -26921,6 +26921,16 @@ export interface components {
              */
             saving_without: number;
         };
+        /** LedgerYearIncome */
+        LedgerYearIncome: {
+            /** Amount */
+            amount: number;
+            /**
+             * Since
+             * @description The year it was typed for: this one, or the last before it
+             */
+            since: number;
+        };
         /** LedgerYearPage */
         LedgerYearPage: {
             /**
@@ -26970,8 +26980,10 @@ export interface components {
              * @description The same, a gain from abroad
              */
             free_gain_abroad: number | null;
-            /** @description null: no yearly income in Settings > Tax, or the year is over */
+            /** @description null: no income for the year in Settings > Tax, or the year is over */
             surtax_room: components["schemas"]["LedgerSurtaxRoom"] | null;
+            /** @description What the surtax counts the year with; null: none is typed up to it */
+            income: components["schemas"]["LedgerYearIncome"] | null;
             /**
              * Bank Year
              * @description What the bank counts a sale by (Settings > Tax)
@@ -33112,11 +33124,10 @@ export interface components {
              * @enum {string}
              */
             tax_base: "law" | "nominal";
-            /**
-             * Yearly Income Ils
-             * @default 0
-             */
-            yearly_income_ils: number;
+            /** Incomes Ils */
+            incomes_ils?: {
+                [key: string]: number;
+            };
             /**
              * Interest Usd Tax Pct
              * @default 25
@@ -33150,8 +33161,6 @@ export interface components {
              * @default 365
              */
             max_wait_days: number;
-            /** Next Income Ils */
-            next_income_ils?: number | null;
             /** Wait Rate Pct */
             wait_rate_pct?: number | null;
             /**

@@ -1,4 +1,4 @@
-import { PORTFOLIO_DEFAULTS, sanitizePortfolio } from './portfolioSettings.ts';
+import { incomeYear, PORTFOLIO_DEFAULTS, sanitizePortfolio } from './portfolioSettings.ts';
 
 test('a stored Portfolio section keeps its valid values and drops the rest', () => {
   expect(sanitizePortfolio(undefined)).toEqual(PORTFOLIO_DEFAULTS);
@@ -55,12 +55,26 @@ test('the half-year report: an unknown loss mode and a part of a day fall back (
   );
 });
 
-test('Now, or wait: an empty income and rate stay empty, and 0 is not empty (TX3)', () => {
-  const mine = { next_income_ils: 0, wait_rate_pct: 0, max_wait_days: 30, wait_inflation_pct: -1 };
+test('Now, or wait: an empty rate stays empty, and 0 is not empty (TX3)', () => {
+  const mine = { wait_rate_pct: 0, max_wait_days: 30, wait_inflation_pct: -1 };
   expect(sanitizePortfolio(mine)).toEqual({ ...PORTFOLIO_DEFAULTS, ...mine });
-  const wrong = { next_income_ils: -1, wait_rate_pct: '4', max_wait_days: 366 };
+  const wrong = { wait_rate_pct: '4', max_wait_days: 366 };
   expect(sanitizePortfolio(wrong)).toEqual(PORTFOLIO_DEFAULTS);
-  expect(PORTFOLIO_DEFAULTS).toMatchObject({ next_income_ils: null, wait_rate_pct: null });
+  expect(PORTFOLIO_DEFAULTS).toMatchObject({ wait_rate_pct: null });
+});
+
+test('an income of a year the tables have, and the year each one is counted with (TX5)', () => {
+  const incomes = { 2024: 300_000, 2026: 0 };
+  const wrong = { 2021: 1, 2101: 1, now: 1, 2025: -1, 2027: '5' };
+  expect(sanitizePortfolio({ incomes_ils: { ...incomes, ...wrong } }).incomes_ils).toEqual(incomes);
+  expect(sanitizePortfolio({ incomes_ils: 700_000 }).incomes_ils).toEqual({});
+  expect([2023, 2024, 2025, 2026, 2030].map((year) => incomeYear(incomes, year))).toEqual([
+    null,
+    2024,
+    2024,
+    2026,
+    2026,
+  ]);
 });
 
 test('what the bank counts a late sale by: not known, unless it is one of the two (TX1)', () => {

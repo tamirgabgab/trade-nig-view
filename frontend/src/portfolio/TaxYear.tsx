@@ -141,7 +141,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
 
 /** What the year's tax is made of. */
 function Made({ page }: { page: LedgerYearPage }) {
-  const { of, year } = page;
+  const { of, year, income } = page;
   const rows = [
     ['Gains', of.gains, { number: 'year_gains', year }],
     ['Losses', of.losses, { number: 'year_losses', year }],
@@ -180,10 +180,20 @@ function Made({ page }: { page: LedgerYearPage }) {
       </div>
       <p className={styles.note}>
         With what the dividends{some(of.interest) && ' and the interest'} still owe or get back
-        {page.as_of.startsWith(String(year))
-          ? ', and the surtax when it is counted'
-          : ', and without the surtax, which is counted for the running year alone'}
-        . <GoTo section="Tax by year">See every step by year</GoTo>
+        {income === null
+          ? `, and without the surtax: no income is typed for ${year}`
+          : `, and the surtax, with your income of ${income.since}`}
+        . <GoTo section="Tax by year">See every step by year</GoTo>{' '}
+        {income?.since !== year && (
+          <Button
+            data-edits=""
+            onClick={() => {
+              useUiStore.getState().openSettingsSection('tax');
+            }}
+          >
+            Type your income of {year}
+          </Button>
+        )}
       </p>
       {of.unknown > 0 && (
         <p className={styles.warning}>
@@ -401,7 +411,7 @@ function Unused({ page, done = false }: { page: LedgerYearPage; done?: boolean }
 
 /** What the year still has room for, and what 31 December ends. */
 function Ends({ page }: { page: LedgerYearPage }) {
-  const { free_gain: free, free_gain_abroad: abroad, surtax_room: room } = page;
+  const { free_gain: free, free_gain_abroad: abroad, surtax_room: room, income } = page;
   const set_off = useSettingsStore((s) => s.planner.losses.set_off);
   const waiting = set_off && (some(page.unused_own) || some(page.unused_carried));
   return (
@@ -433,15 +443,15 @@ function Ends({ page }: { page: LedgerYearPage }) {
             )}
           </li>
         )}
-        {room !== null && (
+        {room !== null && income !== null && (
           <li>
-            <Explained of={surtaxFact(room)} value={room.left}>
+            <Explained of={surtaxFact(room, income.since)} value={room.left}>
               <strong>{ils(Math.abs(room.left))}</strong>
             </Explained>{' '}
             {room.left > 0
               ? 'of income left until the surtax, 3% of what is above'
               : 'above the threshold of the surtax, which is 3% of it: above'}{' '}
-            {ils(room.threshold)} a year, with the income in Settings › Tax.
+            {ils(room.threshold)} a year, with your income of {income.since} in Settings › Tax.
             {room.capital > room.threshold &&
               ' The gains, dividends and interest pass it alone, and pay 2% more of what is above it.'}
           </li>

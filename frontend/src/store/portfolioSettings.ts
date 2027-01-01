@@ -4,8 +4,8 @@ import type { Sort } from '../components/columns.ts';
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the real portfolio's smallest trade and the
  * largest fee share a planned trade may pay, the VaR's level and the warnings' thresholds; and,
- * shown in Settings › Tax, the capital gain's base (by the law or nominal), the yearly income for
- * the surtax, the tax on interest from cash (RM11), what a loss bought back is to the tax and
+ * shown in Settings › Tax, the capital gain's base (by the law or nominal), each year's income for
+ * the surtax (TX5), the tax on interest from cash (RM11), what a loss bought back is to the tax and
  * within how many days, the smallest saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
@@ -30,8 +30,10 @@ export type AdvanceLosses = PortfolioSettings['advance_losses'];
 export type BankYear = PortfolioSettings['bank_year'];
 export type ReportPart = PortfolioSettings['report_parts'][number];
 export type GuardRule = PortfolioSettings['guard_rules'][number];
-/** Empty until typed: then today's own is used (this year's income, the Bank of Israel's rate). */
-type MayBeEmpty = 'next_income_ils' | 'wait_rate_pct';
+/** Empty until typed: then today's own is used (the Bank of Israel's rate). */
+type MayBeEmpty = 'wait_rate_pct';
+/** A year's income besides the portfolio, in shekels, by the year. */
+export type Incomes = PortfolioSettings['incomes_ils'];
 type Numeric = Exclude<
   keyof PortfolioSettings,
   | 'tax_base'
@@ -41,6 +43,7 @@ type Numeric = Exclude<
   | 'guard_rules'
   | 'guard_telegram'
   | 'holdings'
+  | 'incomes_ils'
   | 'report_parts'
   | MayBeEmpty
 >;
@@ -91,14 +94,13 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   min_trade_ils: 1000,
   max_fee_pct: 1,
   tax_base: 'law',
-  yearly_income_ils: 0,
+  incomes_ils: {},
   interest_usd_tax_pct: 25,
   interest_ils_tax_pct: 15,
   bought_back: null,
   bought_back_days: 7,
   min_saving_ils: 100,
   max_wait_days: 365,
-  next_income_ils: null,
   wait_rate_pct: null,
   wait_inflation_pct: 0,
   advance_losses: 'guidance',
@@ -130,13 +132,11 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
 export const PORTFOLIO_RANGES: Record<Numeric | MayBeEmpty, readonly [number, number]> = {
   min_trade_ils: [0, 10_000_000],
   max_fee_pct: [0, 100],
-  yearly_income_ils: [0, 1_000_000_000],
   interest_usd_tax_pct: [0, 100],
   interest_ils_tax_pct: [0, 100],
   bought_back_days: [0, 60],
   min_saving_ils: [0, 1_000_000],
   max_wait_days: [1, 365],
-  next_income_ils: [0, 1_000_000_000],
   wait_rate_pct: [0, 100],
   wait_inflation_pct: [-20, 100],
   advance_remind_days: [0, 90],
@@ -153,6 +153,9 @@ export const PORTFOLIO_RANGES: Record<Numeric | MayBeEmpty, readonly [number, nu
   goal_odds_pct: [50, 99],
   goal_real_pct: [0, 20],
 };
+/** The first year the tax tables have (the backend's `income_tax.FIRST_YEAR`). */
+export const FIRST_INCOME_YEAR = 2022;
+export const INCOME_RANGE = [0, 1_000_000_000] as const;
 export const ABOVE = new Set<Numeric | MayBeEmpty>([
   'max_fee_pct',
   'warn_holding_pct',
@@ -209,6 +212,29 @@ function ranged(key: Numeric | MayBeEmpty, v: unknown): number | null {
   return ok ? v : PORTFOLIO_DEFAULTS[key];
 }
 
+function sanitizeIncomes(raw: unknown): Incomes {
+  const [lo, hi] = INCOME_RANGE;
+  return Object.fromEntries(
+    Object.entries(isRecord(raw) ? raw : {}).filter(
+      (row): row is [string, number] =>
+        /^\d{4}$/.test(row[0]) &&
+        Number(row[0]) >= FIRST_INCOME_YEAR &&
+        Number(row[0]) <= 2100 &&
+        typeof row[1] === 'number' &&
+        row[1] >= lo &&
+        row[1] <= hi,
+    ),
+  );
+}
+
+/** The year whose income `year` is counted with: the last one typed up to it; null before it. */
+export function incomeYear(incomes: Incomes, year: number): number | null {
+  const typed = Object.keys(incomes)
+    .map(Number)
+    .filter((y) => y <= year);
+  return typed.length > 0 ? Math.max(...typed) : null;
+}
+
 function sanitizeHoldings(raw: unknown): HoldingsView {
   if (!isRecord(raw)) return PORTFOLIO_DEFAULTS.holdings;
   const { columns, sort, view } = raw;
@@ -236,6 +262,7 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
   const parts = r['report_parts'];
   return {
     ...numbers,
+    incomes_ils: sanitizeIncomes(r['incomes_ils']),
     tax_base: TAX_BASES.find(([id]) => id === r['tax_base'])?.[0] ?? PORTFOLIO_DEFAULTS.tax_base,
     bought_back: BOUGHT_BACK.find(([id]) => id === r['bought_back'])?.[0] ?? null,
     advance_losses:

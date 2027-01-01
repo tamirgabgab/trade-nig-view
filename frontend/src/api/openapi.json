@@ -53860,7 +53860,7 @@
           "tax": {
             "type": "number",
             "title": "Tax",
-            "description": "Section 102's, on top of the yearly income and of the whole portfolio's sale"
+            "description": "Section 102's, on top of the year's income and of the whole portfolio's sale"
           },
           "after_tax": {
             "type": "number",
@@ -53869,7 +53869,7 @@
           "income_known": {
             "type": "boolean",
             "title": "Income Known",
-            "description": "A yearly income is typed (Settings > Tax); without one the work income is taxed at the top rate"
+            "description": "This year has an income (Settings > Tax); without one the work income is taxed at the top rate"
           },
           "exposure": {
             "items": {
@@ -54707,7 +54707,7 @@
           "income_known": {
             "type": "boolean",
             "title": "Income Known",
-            "description": "A yearly income is typed, for the surtax"
+            "description": "This year has an income typed, for the surtax"
           },
           "warnings": {
             "items": {
@@ -59539,7 +59539,7 @@
           "income": {
             "type": "number",
             "title": "Income",
-            "description": "The yearly income of Settings > Tax"
+            "description": "The year's income of Settings > Tax"
           },
           "capital": {
             "type": "number",
@@ -61920,6 +61920,25 @@
         "title": "LedgerYearEndTogether",
         "description": "The lines picked, all sold today; shekels."
       },
+      "LedgerYearIncome": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "since": {
+            "type": "integer",
+            "title": "Since",
+            "description": "The year it was typed for: this one, or the last before it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "since"
+        ],
+        "title": "LedgerYearIncome"
+      },
       "LedgerYearPage": {
         "properties": {
           "as_of": {
@@ -62006,7 +62025,18 @@
                 "type": "null"
               }
             ],
-            "description": "null: no yearly income in Settings > Tax, or the year is over"
+            "description": "null: no income for the year in Settings > Tax, or the year is over"
+          },
+          "income": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerYearIncome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the surtax counts the year with; null: none is typed up to it"
           },
           "bank_year": {
             "type": "string",
@@ -62064,6 +62094,7 @@
           "free_gain",
           "free_gain_abroad",
           "surtax_room",
+          "income",
           "bank_year",
           "venues",
           "turned",
@@ -75397,12 +75428,14 @@
             "title": "Tax Base",
             "default": "law"
           },
-          "yearly_income_ils": {
-            "type": "number",
-            "maximum": 1000000000.0,
-            "minimum": 0.0,
-            "title": "Yearly Income Ils",
-            "default": 0.0
+          "incomes_ils": {
+            "additionalProperties": {
+              "type": "number",
+              "maximum": 1000000000.0,
+              "minimum": 0.0
+            },
+            "type": "object",
+            "title": "Incomes Ils"
           },
           "interest_usd_tax_pct": {
             "type": "number",
@@ -75464,19 +75497,6 @@
             "minimum": 1.0,
             "title": "Max Wait Days",
             "default": 365
-          },
-          "next_income_ils": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Income Ils"
           },
           "wait_rate_pct": {
             "anyOf": [

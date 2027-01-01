@@ -667,11 +667,16 @@ next run. Everything here is an estimate, not tax advice.
   pays: dollars count as linked to a currency, and shekels as not linked.
 - **A sale's gain:** **Capital gain** in the real portfolio: **By the law (the CPI or the dollar)** at first, or
   **Nominal**.
-- **Surtax:** **Yearly income besides the portfolio** (₪, 0 at first): this year's taxable income without the real
-  portfolio (a salary, rent, other capital income). Above the yearly threshold (₪721,560 until 2027) every shekel pays
-  3%, and capital income that is itself above it 2% more. With an income typed, this year's tax, a simulated sale, the
-  rebalancing plan and the value if sold count it; at 0 it is not counted and the screens say so. Earlier years never
-  have it, since the income is this year's.
+- **Surtax:** your taxable income of each year without the real portfolio (a salary, rent, other capital income), from
+  next year's, **Income in 2028** in 2027, back to 2022's. Above the yearly threshold (₪721,560 from 2024 to 2027) every shekel
+  pays 3%, and from 2025 capital income that is itself above it 2% more.
+  - **An empty year** takes the last income typed before it, and its field says of which year. Before the first one typed the
+    surtax is not counted, and the screens say so.
+  - **0** is a year with no other income, and the years after it take it too until another is typed.
+  - **With an income,** the year's tax counts the surtax, also after the year is over. This year's is also in a simulated sale, the
+    rebalancing plan and the value if sold.
+  - **Next year's** moves [Now, or wait](learn:guide-portfolio#now-or-wait) alone until 1 January, and only once this year has an
+    income. Then it is the year's, with nothing to type again.
 - **A study fund above its ceiling:** **Tax a study fund’s nominal gain above its ceiling, not the real one** (off). Off, the
   Planner's savings vehicles pay 25% on the gain above prices, as the law says; ticked is stricter. On ₪10,000 above the
   ceiling for 10 years at 7% a year with prices up 2.5% a year, it is ₪2,418 of tax and not ₪1,718.
@@ -702,9 +707,8 @@ next run. Everything here is an estimate, not tax advice.
 - **Year-end list:** **Smallest saving listed** (₪100 at first): the
   [year-end list](learn:guide-portfolio#the-year-end-list) shows a holding that saves at least this and more than its
   fee, and **Now, or wait** one that waiting changes by this.
-- **Now, or wait:** what [its table](learn:guide-portfolio#now-or-wait) takes for the later sale. No other amount reads these.
+- **Now, or wait:** what [its table](learn:guide-portfolio#now-or-wait) takes for the later sale, beside next year's income above. No other amount reads these.
   - **Longest wait shown, in days** (365 at first).
-  - **Income next year:** for the surtax of a sale in January. Empty: as this year's. It counts only when a yearly income is typed above.
   - **Yearly rate for an advance put off:** empty, the Bank of Israel's last rate.
   - **Yearly inflation until a later sale** (0 at first): raises the cost of a holding in shekels until then.
 - **Half-year report:** for sales with no Israeli tax withheld ([the tax

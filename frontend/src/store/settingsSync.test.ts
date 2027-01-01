@@ -660,6 +660,31 @@ describe('settings sync (DEF0)', () => {
     }
   });
 
+  it('makes the one yearly income of a file from before TX5 2026’s, and next year’s 2028’s', async () => {
+    const server = backend(0);
+    stop = startSettingsSync();
+    const old = appDefaults();
+    const rest: Partial<typeof old.portfolio> = { ...old.portfolio };
+    delete rest.incomes_ils;
+    for (const [saved, read] of [
+      [
+        { yearly_income_ils: 700_000, next_income_ils: 0 },
+        { 2026: 700_000, 2028: 0 },
+      ],
+      [{ yearly_income_ils: 0, next_income_ils: null }, {}],
+      [{ yearly_income_ils: 700_000 }, { 2026: 700_000 }],
+      [{ incomes_ils: { 2025: 1 } }, { 2025: 1 }],
+    ] as const) {
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: 7,
+        settings: { ...old, portfolio: { ...rest, ...saved } },
+      });
+      expect(server.settings.portfolio.incomes_ils).toEqual(read);
+      expect(server.settings.portfolio).not.toHaveProperty('yearly_income_ils');
+    }
+  });
+
   it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
     // As the old code wrote them (zustand persist: the state under "state").
     localStorage.setItem(

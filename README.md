@@ -435,8 +435,8 @@ user's machine.
 - **What a sale would leave** (RM1, ADR 0218): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
   lots, the fee, the tax the sale adds to the year after your other sales and losses, and what stays, today beside
   January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
-  worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a
-  yearly income (Settings › Tax). Nothing is sold: an estimate to read.
+  worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type
+  your income (Settings › Tax), one for each year, so a year that is over keeps its surtax. Nothing is sold: an estimate to read.
 - **The year-end list** (RM2, ADR 0222): in Income & tax, the holdings at a loss that would lower this year's tax if sold
   by 31 December: what each saves alone and the checked ones together, the fee, the loss used and carried on, the days
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,

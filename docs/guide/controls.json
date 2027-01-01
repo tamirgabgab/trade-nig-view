@@ -9,6 +9,8 @@
     "not reach (only their sections are checked)."
   ],
   "patterns": {
+    "^Settings › Tax › Surtax › Income in \\d{4}$": "guide-settings#tax",
+    "^Portfolio › Income & tax › The tax year › Type your income of \\d{4}$": "guide-portfolio#the-tax-year",
     "^App toolbar › Symbol search: \\S+$": "guide-chart#symbol-and-compare",
     "^App toolbar › Chart type: [^›]+$": "guide-chart#chart-type",
     "^App toolbar › Chart grid: [^›]+$": "guide-chart#several-charts",
@@ -2347,14 +2349,12 @@
     "Settings › Tax › Rates › Interest tax, dollars %": "guide-settings#tax",
     "Settings › Tax › Rates › Interest tax, shekels %": "guide-settings#tax",
     "Settings › Tax › A sale’s gain › Capital gain": "guide-settings#tax",
-    "Settings › Tax › Surtax › Yearly income besides the portfolio": "guide-settings#tax",
     "Settings › Tax › A study fund above its ceiling › Tax a study fund’s nominal gain above its ceiling, not the real one": "guide-settings#tax",
     "Settings › Tax › A loss bought back › A loss whose symbol was bought again near the sale": "guide-settings#tax",
     "Settings › Tax › A loss bought back › Near: days before or after the sale": "guide-settings#tax",
     "Settings › Tax › A sale of the year’s last days › Your bank counts a sale by": "guide-settings#tax",
     "Settings › Tax › Year-end list › Smallest saving listed": "guide-settings#tax",
     "Settings › Tax › Now, or wait › Longest wait shown, in days": "guide-settings#tax",
-    "Settings › Tax › Now, or wait › Income next year": "guide-settings#tax",
     "Settings › Tax › Now, or wait › Yearly rate for an advance put off": "guide-settings#tax",
     "Settings › Tax › Now, or wait › Yearly inflation until a later sale": "guide-settings#tax",
     "Portfolio › Income & tax › The tax year › Yearly inflation until a later sale": "guide-portfolio#now-or-wait",

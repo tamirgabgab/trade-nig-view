@@ -520,6 +520,8 @@ export const useLedgerIncome = (settings: unknown) =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'income', settings],
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
+    // The tab stays as it was, the year picked in it too, while a changed tax rule is counted.
+    placeholderData: keepPreviousData,
   });
 
 /* RM1 (ADR 0218): the portfolio if sold today, and a sale tried out. Both read; nothing is sold. */

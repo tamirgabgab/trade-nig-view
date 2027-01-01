@@ -86,7 +86,7 @@ bracket, the capital part 25 %, whatever Settings › Tax has for the accounts' 
 - **The employer's shares** serve a goal only when ticked, and then only what vested. Their average growth is SPY's in shekels, with
   their own swings.
 - **An RSU grant** vests over 4 years, a quarter of it after 12 months and the rest every 3 months, until you change it.
-- **With no yearly income typed** in Settings › Tax, the work income is taxed at 47 % and the surtax is not counted.
+- **With no income typed** in Settings › Tax, the work income is taxed at 47 % and the surtax is not counted.
 
 ## Worked example
 

@@ -85,23 +85,40 @@ describe('Settings › Tax (RM0)', () => {
       fireEvent.blur(screen.getByLabelText(label));
     };
     type('Longest wait shown, in days', '90');
-    type('Income next year', '0');
     type('Yearly rate for an advance put off', '4.5');
     type('Yearly inflation until a later sale', '2.5');
     expect(portfolio()).toMatchObject({
       max_wait_days: 90,
-      next_income_ils: 0,
       wait_rate_pct: 4.5,
       wait_inflation_pct: 2.5,
     });
-    type('Income next year', '');
     type('Yearly rate for an advance put off', '');
     type('Yearly inflation until a later sale', ''); // this one cannot be empty
     expect(portfolio()).toMatchObject({
-      next_income_ils: null,
       wait_rate_pct: null,
       wait_inflation_pct: 2.5,
     });
+  });
+
+  it('takes an income for each year, an empty one from the last before it (TX5)', () => {
+    const now = new Date().getFullYear();
+    const incomes = () => useSettingsStore.getState().portfolio.incomes_ils;
+    const field = (year: number) => screen.getByLabelText<HTMLInputElement>(`Income in ${year}`);
+    const type = (year: number, typed: string) => {
+      fireEvent.change(field(year), { target: { value: typed } });
+      fireEvent.blur(field(year));
+    };
+    expect(screen.queryByLabelText('Income in 2021')).toBeNull(); // before the tax tables
+    expect(screen.queryByLabelText(`Income in ${now + 2}`)).toBeNull();
+    expect(field(2022).placeholder).toBe('Not counted');
+    type(now - 1, '700000');
+    type(now + 1, '0');
+    expect(incomes()).toEqual({ [now - 1]: 700_000, [now + 1]: 0 });
+    expect(field(now).placeholder).toBe(`As in ${now - 1}`);
+    expect(field(2022).placeholder).toBe('Not counted');
+    type(now + 1, '');
+    expect(incomes()).toEqual({ [now - 1]: 700_000 });
+    expect(field(now + 1).placeholder).toBe(`As in ${now - 1}`);
   });
 
   it('keeps what the bank counts a late sale by (TX1)', () => {

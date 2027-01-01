@@ -16,6 +16,7 @@ __all__ = ["rich_client"]
 
 def _on(monkeypatch: pytest.MonkeyPatch, day: str) -> None:
     monkeypatch.setattr("app.api.ledger_allocation.israel_today", lambda: date.fromisoformat(day))
+    monkeypatch.setattr("tests.api.rich_ledger.DAY", date.fromisoformat(day))  # the other pages'
 
 
 def _sold(client: TestClient, a: int, symbol: str, day: str, cost: float, got: float) -> None:

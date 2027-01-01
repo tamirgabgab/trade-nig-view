@@ -162,6 +162,19 @@ Asked and answered on 2027-01-01.
 An amount that other pages show too (the year's tax itself, the tax papers, the Planner) is measured and asked about: those were approved in their own phases, and the
 question was of this one's.
 
+## The answers for TX5
+
+Asked and answered on 2027-01-01, when the phase was closed: an income of its own for each year ([ADR 0313](adr/0313-an-income-of-its-own-for-each-year.md)).
+
+| Question | Answer |
+|---|---|
+| The income already typed, of which year is it? | 2026's and on: 2026's surtax is back at once in Tax by year, The tax year, Costs and Decisions, and 2027 has the same number until another is typed |
+| A year with no income typed? | It takes the last one typed before it, and the screen says of which year. The years before the first one typed have no surtax |
+| Income next year? | One list: next year is a row of it. Until the year ends it moves **Now, or wait** alone, and on 1 January it is the year's with nothing to type again |
+| Where is it typed? | In Settings › Tax alone, from 2022 to next year. Beside a year with none, **The tax year** has a button that opens it |
+
+Not asked, and decided here: **0 is a year with no other income,** and not "not counted", as an empty field now says that.
+
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:
 

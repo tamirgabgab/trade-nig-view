@@ -1,6 +1,6 @@
 # ADR 0311 — Now, or wait: a sale today beside one on the next day that changes its tax
 
-- Status: Accepted (2027-01-01); corrected by [ADR 0312](0312-what-a-loss-carried-on-saves.md) (§2: what the second amount is, and that the two are no bounds)
+- Status: Accepted (2027-01-01); corrected by [ADR 0312](0312-what-a-loss-carried-on-saves.md) (§2: what the second amount is, and that the two are no bounds) and by [ADR 0313](0313-an-income-of-its-own-for-each-year.md) (§5: next year's income is a row of the list of years)
 - Round: TX3 of Phase TX ([TX_PLAN.md](../TX_PLAN.md)). On ADR 0194 (tax by year), 0218 (Simulate sale), 0222 (a loss bought back), 0225 (the
   half-year advance) and 0310 (the tax year). No change of `app.db`, no new dependency. No amount shown before moved.
 

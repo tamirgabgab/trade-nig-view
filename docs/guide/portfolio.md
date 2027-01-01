@@ -239,7 +239,7 @@ under the holdings and are in no account; once saved they are shown with no acco
 - A row shows what vested and is **Held**, its value, what is **Not vested**, the **Next vest**, and the day the **24
   months end**: from then on the rise above the price at the grant is a capital gain, by section 102.
 - Under the table: the tax if you sold all of it today and what would be left. The part that counts as work income is
-  taxed on top of the yearly income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. A loss
+  taxed on top of this year's income in [Settings › Tax](learn:guide-settings#tax); with none typed, at the top rate. A loss
   the rest of the portfolio would leave is set against the shares' capital gain, as in one sale of everything. The
   track, the months and **Cost linked to** (the dollar or the CPI) are Settings › Equity's. It is an estimate, not tax advice.
 - What has not vested is lost if you leave, so it is in no total.
@@ -739,7 +739,7 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   accounts (by the law, a shekel holding's cost indexed by the CPI, the last one published before each day, and a
   dollar holding's by the dollar; or nominal),
   the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
-  amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
+  amount, the estimated tax, the **Surtax** (in a year with an income in Settings › Tax), the loss
   carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left to
   pay** stand beside: the year's tax less the tax rows and the advances (so tax your bank withheld counts once it is a
   tax row). A tax row counts in the year of its own day: one you paid in April for last year lowers this year's **Left to
@@ -756,7 +756,7 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   foreign: if the figure your bank shows holds Israel's part too, less is left than the column says, and part of the dividend
   tax comes back. What an Israeli fund paid out takes no loss; your bank may count it
   otherwise. The line **Loss rules** names the rules used, and **Change tax rules** opens [Settings ›
-  Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is typed, an earlier year's foreign tax
+  Tax](learn:guide-settings#tax). Not computed: the surtax of a year with no income typed up to it, an earlier year's foreign tax
   credited in a later one, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
   summary to read, not a report to the Tax Authority.
 - **Securities and their issuers:** every security the ledger ever traded or was paid by (one sold whole stands behind
@@ -803,7 +803,7 @@ recommends no sale and writes nothing. A year worked out by hand is in [One tax 
     do not (section 92(b) of the Ordinance). The amount is the same: ChartLab counts them as carried on, by your rules.
   - **A gain that would add no tax,** while a loss waits. It can be less than the losses not used: a gain first takes back a
     loss that returned tax on dividends. One from abroad can have more room than one in Israel.
-  - **How much income is left until the surtax,** once a yearly income is typed in [Settings › Tax](learn:guide-settings#tax).
+  - **How much income is left until the surtax,** once an income is typed in [Settings › Tax](learn:guide-settings#tax).
 - **Now, or wait:** a sale today beside one on a later day, [below](#now-or-wait).
 - **The last day to sell:** for New York, Tel Aviv, London and crypto, by each exchange's own holidays, with the day such a sale
   settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, or a security in
@@ -813,8 +813,9 @@ recommends no sale and writes nothing. A year worked out by hand is in [One tax 
   fund's sales of December are listed too, with no day: it settles by its own terms. ChartLab counts them all in the year of the
   trade whatever the answer is.
 
-An earlier year is a summary: nothing can lower it, and it has no last day. Its tax is without the surtax, which is counted for the
-running year alone: on 1 January the year that ended loses it here, and not in your return.
+An earlier year is a summary: nothing can lower it, and it has no last day. Under **What was realized** the page says which year's income
+its surtax is counted with. A year with none of its own takes the last one typed before it, and **Type your income of** that year opens
+Settings › Tax. With no income typed up to it, its tax is without the surtax, and the page says so.
 
 ### Now, or wait
 
@@ -826,8 +827,8 @@ year](learn:one-tax-year#worked-example).
   later; and the first day on which a loss is no longer near a buy. Only a holding that one of them changes by the **Smallest
   saving listed** or more is in the table, and only within the longest wait of [Settings › Tax](learn:guide-settings#tax).
 - **Waiting is worth:** what stays after the fee and the tax on that day, less what stays today. Below 0, waiting costs it.
-  Two amounts are of a loss: with no later gain to use it, and with just enough of them next year, the surtax in it once you typed a
-  yearly income. They are two cases, and not the least and the most: dividends of next year, which a loss sold then is set against
+  Two amounts are of a loss: with no later gain to use it, and with just enough of them next year, the surtax in it once you typed an
+  income. They are two cases, and not the least and the most: dividends of next year, which a loss sold then is set against
   too, are in neither. The interest of an advance that is paid later is said apart. The day a loss is no longer near a buy is held
   against a sale today with that loss refused.
 - **Price that leaves the same:** at this price on that day you are left with as much as by selling today. Above it waiting left more, below it less.

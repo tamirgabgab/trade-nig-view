@@ -4,7 +4,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 export function useTaxKey() {
   const {
     tax_base,
-    yearly_income_ils,
+    incomes_ils,
     interest_usd_tax_pct,
     interest_ils_tax_pct,
     bought_back,
@@ -14,7 +14,7 @@ export function useTaxKey() {
   const { gains_tax_pct, dividend_tax_pct, losses } = useSettingsStore((s) => s.planner);
   return [
     tax_base,
-    yearly_income_ils,
+    incomes_ils,
     interest_usd_tax_pct,
     interest_ils_tax_pct,
     bought_back,
