@@ -142,7 +142,8 @@ def numbers(data: Path) -> dict[str, dict[str, Any]]:
         for name, body in RUNS.items():
             response = client.post("/api/backtest", json=body)
             assert response.status_code == 200, f"{name}: {response.text}"
-            got[name] = {key: response.json()[key] for key in PINNED}
+            whole = response.json()
+            got[name] = {key: whole[key] for key in PINNED}
     return got
 
 

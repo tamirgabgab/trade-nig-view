@@ -50,4 +50,4 @@ The last check changed the runs twice: the VaR cap never bound at 3%, and a risk
 - A change that is meant meets the earlier recordings as well. The command does not write those: each test says where its own came from.
 
 ## Tests
-`tests/api/test_engine_snapshot.py`: `test_no_pinned_number_moved`, `test_the_golden_model_gives_the_same_runs`, `test_each_run_takes_the_paths_it_is_there_for`. About two seconds.
+`tests/api/test_engine_snapshot.py`: `test_no_pinned_number_moved`, `test_the_smallest_move_is_a_row_of_its_run` (the comparison itself), `test_the_golden_model_gives_the_same_runs`, `test_each_run_takes_the_paths_it_is_there_for`. About two seconds.

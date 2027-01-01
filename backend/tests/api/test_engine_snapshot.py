@@ -3,6 +3,7 @@ against what was recorded of them, and against the engine's golden model on the 
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Any
 
@@ -25,9 +26,11 @@ EXITS = {
     "position_orders": {"stop", "target", "opposite"},
 }
 
+type Ran = tuple[dict[str, dict[str, Any]], list[tuple[Any, Any, Run]]]
+
 
 @pytest.fixture(scope="module")
-def ran(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, dict[str, Any]], list[Any]]:
+def ran(tmp_path_factory: pytest.TempPathFactory) -> Ran:
     """The runs' numbers, and every call of the engine with what it gave."""
     calls: list[tuple[Any, Any, Run]] = []
     engine = runs.run
@@ -41,7 +44,7 @@ def ran(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, dict[str, A
         return numbers(tmp_path_factory.mktemp("engine")), calls
 
 
-def test_no_pinned_number_moved(ran: tuple[dict[str, dict[str, Any]], list[Any]]) -> None:
+def test_no_pinned_number_moved(ran: Ran) -> None:
     rows = "\n".join(moved(ran[0]))
     assert not rows, (
         f"The backtest's numbers moved:\n{rows}\n"
@@ -50,17 +53,22 @@ def test_no_pinned_number_moved(ran: tuple[dict[str, dict[str, Any]], list[Any]]
     )
 
 
-def test_the_golden_model_gives_the_same_runs(
-    ran: tuple[dict[str, dict[str, Any]], list[Any]],
-) -> None:
+def test_the_smallest_move_is_a_row_of_its_run(ran: Ran) -> None:
+    day, coin = deepcopy(ran[0]["day"]), deepcopy(ran[0]["coin_day"])
+    day["equity"][-1] *= 1 + 1e-11
+    coin["trades"].pop()
+    _, _, *rows = moved(ran[0] | {"day": day, "coin_day": coin})  # under a header of two lines
+    runs_moved = [(row.split(" | ")[0], row.split(" | ")[-1].partition("[")[0]) for row in rows]
+    assert runs_moved == [("| day", "equity"), ("| coin_day", "trades")]
+
+
+def test_the_golden_model_gives_the_same_runs(ran: Ran) -> None:
     assert len(ran[1]) == 2 * len(RUNS)  # each run, and its hindsight
     for args, kwargs, got in ran[1]:
         assert_same_run(got, golden_run(*args, **kwargs))
 
 
-def test_each_run_takes_the_paths_it_is_there_for(
-    ran: tuple[dict[str, dict[str, Any]], list[Any]],
-) -> None:
+def test_each_run_takes_the_paths_it_is_there_for(ran: Ran) -> None:
     now, calls = ran
     for name, exits in EXITS.items():
         assert exits <= {trade["reason"] for trade in now[name]["trades"]}, name
