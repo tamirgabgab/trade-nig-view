@@ -90,6 +90,7 @@ def test_every_route_is_refused_unless_it_is_on_the_list(
 
 def test_what_is_never_on_the_list() -> None:
     never = ("privacy", "assistant", "chat", "backup", "import", "diagnostics", "agents", "notify")
+    never += ("layouts",)  # the phone's chart is its own (PH3)
     assert not [path for _, path in READS if any(word in path for word in never)]
     # Five that compute from their body and keep nothing; every other one is a GET.
     assert [path for method, path in READS if method != "GET"] == [
@@ -109,8 +110,8 @@ def test_what_is_never_on_the_list() -> None:
         "/api/settings/",
         "/api/settings/privacy",
         "/api/settings%2Fprivacy",
-        "/api/layouts/a%23b/secret",
-        "/api/layouts/a%3Fb/secret",
+        "/api/drawings/a%23b/secret",
+        "/api/drawings/a%3Fb/secret",
         "/api/learn/guide/img/x.png",
         "/api",
         "/api/",
@@ -141,9 +142,7 @@ PARAMS: dict[str, dict[str, str]] = {
     "/api/accounts/fills": {"symbol": "AAPL"},
     "/api/news": {"symbol": "AAPL"},
     "/api/wall": {"symbols": "AAPL,SPY"},
-    "/api/data-quality/actions": {"symbol": "AAPL"},
     "/api/analysis/gaps": {"symbol": "AAPL"},
-    "/api/screens/values": {"symbols": "AAPL", "fields": "price"},
     "/api/ledger/month": {"month": "2026-10"},
     "/api/ledger/chart": {"symbol": "AAPL"},
     "/api/ledger/day": {"day": "2026-11-20"},
@@ -165,9 +164,6 @@ def test_a_listed_route_answers_as_on_the_computer_and_writes_nothing(
     goal = {"name": "Home", "day": "2030-11-20", "amount": 900_000, "accounts": [1]}
     assert rich_client.post("/api/ledger/goals", json=goal).status_code == 204
     goal_id = rich_client.get("/api/ledger/goals").json()["goals"][0]["id"]
-    chart = {"symbol": "AAPL", "interval": "1D", "chart_type": "candles", "scale_mode": "log"}
-    layout: dict[str, Any] = {"revision": 0, "charts": [{**chart, "indicators": []}]}
-    assert rich_client.put("/api/layouts/Mine", json=layout).status_code == 200
     scenario = {"revision": 0, "state": {"version": 1, "compare": {"deposit": 2000}}}
     assert rich_client.put("/api/planner/scenarios/Mine", json=scenario).status_code == 200
     app = cast("Any", rich_client.app)
