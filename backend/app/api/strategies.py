@@ -457,15 +457,16 @@ def source_of(
     context = profile.context_for(interval)
 
     def bars(name: str, iv: Interval) -> BarsResult:
-        key = f"{name} {iv}"
-        first = None if firsts is None else firsts.get(key)
-        read = service.get_bars(name, iv, until=until, limit=limit if first is None else ALL_BARS)
-        if first is not None:
-            at = int(np.searchsorted(read.frame.time, first))
-            return replace(read, frame=read.frame.take(slice(at, None)))
-        if firsts is not None and len(read.frame):
-            firsts[key] = int(read.frame.time[0])
-        return read
+        if firsts is None:
+            return service.get_bars(name, iv, until=until, limit=limit)
+        key = f"{service.resolve(name).symbol} {iv}"
+        read = service.get_bars(name, iv, until=until, limit=ALL_BARS if key in firsts else limit)
+        if key not in firsts:
+            if len(read.frame):
+                firsts[key] = int(read.frame.time[0])
+            return read
+        at = int(np.searchsorted(read.frame.time, firsts[key]))
+        return replace(read, frame=read.frame.take(slice(at, None)))
 
     result = bars(symbol, interval)
     return result, IndicatorSource(

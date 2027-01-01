@@ -346,7 +346,7 @@ def run_agent(
     n = len(owners)
     strategies, sleeves = sleeves_to(killed)
     if not sleeves:
-        raise TooFewBarsError("No bar has closed yet from the agent's start: run it later")
+        raise TooFewBarsError("The agent has no closed bar by then: run it to a later time")
     capital = definition.settings.capital
     limits = definition.limits
     gates = (

@@ -24,8 +24,12 @@ What a moved first bar does, measured:
   series has its own: the decision bars, a longer interval's, another symbol's (a benchmark). Every later run, view, report and reconciliation reads
   from that bar on, whatever the count.
 - **The first run reads what it read before:** the newest 250,000. So an agent's first run still equals its backtest.
-- **Not in the hash.** An agent started before this round has no `firsts`; its next run records them, and its hash stays as it was. A look at an account
-  never writes them, and a run at an earlier cursor neither.
+- **Not in the hash.** An agent started before this round has no `firsts`; its next run records them, and its hash stays as it was. A finished replay's next run is
+  one to the same moment. A look at an account never writes them, and a run at an earlier cursor neither.
+- **Never later than a bar in the journal.** If the bars an agent from before finds no longer reach what it traded (its cache was cleared), nothing is recorded until
+  they do.
+- **A look back is the agent as it ran,** from its first bar to an earlier day. A replay longer than 250,000 bars trades from its first run's first bar, not from its start date,
+  and a look at a day before that bar now says so (`too_few_bars`). It used to compute another run there, by count back from that day, with trades the journal does not have.
 - **By count as before:** `/backtest`, signals, Ideas, the leaderboard, the recommendations board, the calibration. They have no journal to keep.
 - **A trend portfolio** (BT4) reads daily bars, which never come near 250,000: nothing changed.
 
@@ -40,6 +44,7 @@ first run still move it.
   by count. Their difference is the bars the backtest dropped.
 
 ## Limits
+- **An account retired before this round** runs no more, so it has no first bars and is still shown by count. It would lose its first trades from view after 250,000 more bars.
 - **A bars cache that was cleared** downloads the first year again, and not what was before it. Until a backfill brings the older bars back, the run starts at the oldest bar
   there is. If that changes a decision, the run says so, by its late and gone rows, as it does for any bar that changed.
 - **Time and memory grow with the account's age**, by the bars since its start alone. On 355,000 bars of 5 minutes (a year after an account that began at 250,000) a run's bars with
@@ -48,6 +53,7 @@ first run still move it.
 
 ## Tests
 - `test_agents.py::test_an_agents_bars_start_where_its_first_run_read_them`: the window moves on, and older bars arrive, both with a rule on the level of `obv`. Both fail without the change.
+- `::test_a_look_back_is_the_agent_as_it_ran_from_its_first_bar` and `::test_a_finished_agent_from_before_gets_its_first_bars_when_run_again`, with the cleared cache.
 - `::test_every_series_an_agent_reads_keeps_its_own_first_bar`: the decision bars, a longer interval's and a benchmark's; a read by count is as before.
 - `test_accounts.py::test_an_account_from_before_keeps_its_first_bars_from_its_next_run_on`: a view writes nothing, the hash stays, and the view, the book and the reconciliation agree.
 - The tests of before pass unedited: an agent equals its backtest (rtol 1e-12), the snapshots of LP10 and DEF7, and the hash of a definition from before.

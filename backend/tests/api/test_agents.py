@@ -278,6 +278,51 @@ def test_an_agents_bars_start_where_its_first_run_read_them(
     assert api.get(f"/api/agents/{agent}").json()["hash"] == hashed
 
 
+def test_a_look_back_is_the_agent_as_it_ran_from_its_first_bar(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG9: a replay longer than its first read trades from that read's first bar; a look back is
+    the same run to an earlier day, and a day before that bar says so."""
+    _save(api, "cross", SMA_CROSS)
+    agent = _agent(api, _single(["AAPL"]))
+    first_reads(monkeypatch, 300)  # of 505 sessions: from October 2020
+    whole = _run(api, agent)
+    back = _run(api, agent, "2021-06-30")
+    n = len(back["time"])
+    assert (back["diverged"], back["appended"]) == (False, [])
+    assert back["time"] == whole["time"][:n]
+    assert back["equity"][:-1] == whole["equity"][: n - 1]
+    r = api.post(f"/api/agents/{agent}/run", json={"cursor": "2020-06-30"})
+    assert (r.status_code, r.json()["code"]) == (422, "too_few_bars")
+
+
+def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG9: a replay that ended runs to the same moment again. Bars that no longer reach its
+    journal's (a cleared cache) are not saved as its first; once they are back, they are."""
+    _save(api, "cross", SMA_CROSS)
+    agent = _agent(api, _single(["aapl"]))
+    agents = _state(api).agents
+    whole = _run(api, agent)
+
+    def saved() -> dict[str, int]:
+        return agents.get(agent)[1]["frozen"].get("firsts", {})
+
+    kept = saved()
+    revision, document, *_ = agents.get(agent)
+    block = {k: v for k, v in document["frozen"].items() if k != "firsts"}
+    agents.put(agent, revision, document | {"frozen": block})
+    with monkeypatch.context() as cleared:
+        first_reads(cleared, 300)
+        assert _run(api, agent)["diverged"] is True
+        assert saved() == {}
+    _run(api, agent, "2020-06-30")  # a look back writes nothing
+    assert saved() == {}
+    assert _run(api, agent)["equity"] == whole["equity"]
+    assert saved() == kept
+
+
 def test_every_series_an_agent_reads_keeps_its_own_first_bar(api: TestClient) -> None:
     """Its decision bars, a longer interval's and another symbol's (AG9)."""
     service = _state(api).bar_service
