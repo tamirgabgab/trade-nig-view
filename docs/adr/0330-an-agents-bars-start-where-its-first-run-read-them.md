@@ -25,7 +25,7 @@ What a moved first bar does, measured:
   from that bar on, whatever the count. It is the agent's first run, but for a symbol that had no bar by then. A look at an account never writes, and a run at an
   earlier cursor neither.
 - **The first run reads what it read before:** the newest 250,000. So an agent's first run still equals its backtest.
-- **An agent started before this round** has no `firsts`, and its hash stays as it was. Its next run records them, if every series it reads reaches the agent's start day
+- **An agent started before this round** has no `firsts`, and its hash stays as it was. Its next run records them, if all its symbols have bars and every series it reads reaches the agent's start day
   (a finished replay's next run is one to the same moment). If one does not, the agent is read by count as before, until a run where all do. So no bar it may have traded
   is cut for good: a bars cache cleared just before the update would otherwise have done that. A live account's series reach its start, as it was opened on them.
 - **A look back is the agent as it ran,** from its first bar to an earlier day. A replay longer than 250,000 bars trades from its first run's first bar, not from its start date,
@@ -45,7 +45,8 @@ first run still move it.
 
 ## Limits
 - **An agent from before, with a series already longer than 250,000 bars since its start:** the series begins after its start day, which looks the same as a cleared cache. Nothing is recorded, and it is read by
-  count as before. No live account is that old (the first ones are of December 2026); a long 5-minute replay from before can be. A new agent on the same strategy is not touched by it.
+  count as before. No live account is that old (the first ones are of December 2026); a long 5-minute replay from before can be. So it is for one with
+  a symbol younger than its start day, all its symbols together. A new agent on the same strategy is not touched by it.
 - **An agent from before, with its cache cleared between the update and its next run,** can still have the history *before* its start day shortened for good, when what is downloaded again reaches that day. Every bar traded is
   there; `obv` and `accdist` count from a later bar, and a start close to that bar has less warm-up.
 - **An account retired before this round** runs no more, so it has no first bars and is still shown by count. It would lose its first trades from view after 250,000 more bars.

@@ -300,6 +300,14 @@ def _firsts(api: TestClient, agent: str) -> dict[str, int] | None:
     return _state(api).agents.get(agent)[1]["frozen"].get("firsts")
 
 
+def _from_before(api: TestClient, agent: str) -> None:
+    """``agent`` as one that ran before AG9: no first bars saved."""
+    agents = _state(api).agents
+    revision, document, *_ = agents.get(agent)
+    block = {k: v for k, v in document["frozen"].items() if k != "firsts"}
+    agents.put(agent, revision, document | {"frozen": block})
+
+
 @pytest.mark.parametrize("profile", ["position", "swing"])
 def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
     api: TestClient, monkeypatch: pytest.MonkeyPatch, profile: str
@@ -312,13 +320,10 @@ def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
     opened = datetime.fromtimestamp(int(hourly[0]), UTC).date().isoformat()
     window = {} if profile == "position" else {"start": opened, "end": "2030-01-01"}
     agent = _agent(api, _single(["aapl"], **window) | {"profile": profile})
-    agents = _state(api).agents
     whole = _run(api, agent)
     kept = _firsts(api, agent)
     assert kept
-    revision, document, *_ = agents.get(agent)
-    block = {k: v for k, v in document["frozen"].items() if k != "firsts"}
-    agents.put(agent, revision, document | {"frozen": block})
+    _from_before(api, agent)
     with monkeypatch.context() as cleared:
         first_reads(cleared, 50)
         assert _run(api, agent)["diverged"] is True
@@ -332,11 +337,17 @@ def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
 def test_a_symbol_listed_after_the_first_run_keeps_its_first_bar_from_then_on(
     api: TestClient,
 ) -> None:
-    """AG9: SPY's bars here begin in 2021, after the agent's start and its first run."""
+    """AG9: SPY's bars here begin in 2021, after the agent's start and its first run. One from
+    before waits for them: a symbol with no bar may be one whose cache was cleared."""
     _save(api, "cross", SMA_CROSS)
     agent = _agent(api, _single(["AAPL", "SPY"]))
     _run(api, agent, "2020-12-31")
     assert sorted(_firsts(api, agent) or {}) == ["AAPL 1D"]
+    kept = _state(api).agents.get(agent)
+    _from_before(api, agent)
+    _run(api, agent, "2020-12-31")
+    assert _firsts(api, agent) is None
+    _state(api).agents.put(agent, kept[0] + 1, kept[1])
     _run(api, agent)
     assert sorted(_firsts(api, agent) or {}) == ["AAPL 1D", "SPY 1D"]
 

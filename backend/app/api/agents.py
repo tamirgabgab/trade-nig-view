@@ -628,10 +628,13 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     else:  # a look back writes nothing
         appended = []
     # Frozen at the first run, and each series' first bar as it is first read, a look back excepted.
-    # An agent from before AG9 waits for a run whose every series reaches its start day: a cleared
-    # cache's do not, and would stay short for good.
+    # An agent from before AG9 waits for a run with all its symbols, whose every series reaches its
+    # start day: a cleared cache's do not, and would stay short for good.
     opened = date_to_ts(definition.start) + SECONDS_PER_DAY
-    whole = firsts is not None or all(t < opened for t in ran.firsts.values())
+    whole = firsts is not None or (
+        len(ran.sleeves) == sum(len(s.symbols) for s in definition.strategies)
+        and all(t < opened for t in ran.firsts.values())
+    )
     if started is None or (ran.firsts != firsts and whole and cursor >= (last or 0)):
         block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=ran.firsts)
         desk.store.put(agent_id, revision, document | {"frozen": block.model_dump(mode="json")})
