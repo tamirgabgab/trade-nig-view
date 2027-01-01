@@ -34,6 +34,7 @@ from app.phone.pairing import IDLE_S, Phones
 PORT = 8473
 #: ``__Host-``: the browser takes it only over HTTPS, for this name alone and every path of it.
 COOKIE = "__Host-chartlab-phone"
+_CODE_BYTES = 16
 PAGE = Path(__file__).parent / "page"
 #: What a phone without a key may load: the page that asks for the code.
 _PAIRING = {
@@ -229,7 +230,8 @@ class Door:
     async def _pair(self, request: Request) -> Response:
         """The code typed on the phone's page (its digits are the whole body), for a key."""
         size = request.headers.get("content-length", "")
-        typed = (await request.body()).decode("ascii", "replace") if size in _SIZES else ""
+        short = size.isdecimal() and int(size) <= _CODE_BYTES  # a longer body is not read
+        typed = (await request.body()).decode("ascii", "replace") if short else ""
         key = self.phones.pair(typed, _name(request.headers.get("user-agent", "")))
         if key is None:
             detail = "That code does not open ChartLab"
@@ -243,7 +245,3 @@ class Door:
         response.set_cookie(
             COOKIE, key, max_age=int(IDLE_S), secure=True, httponly=True, samesite="strict"
         )
-
-
-#: A code is eight characters; a longer body is not read.
-_SIZES = {str(n) for n in range(1, 17)}

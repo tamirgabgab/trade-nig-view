@@ -1,7 +1,8 @@
 # ADR 0056 — Review 3, V4 fixes: this machine only, numbers within ±1e15, 2 GB of memory at most, one step for a check and its write
 
 - Status: Accepted (2026-11-30); amended by ADR [0207](0207-one-process-and-a-smaller-bundle.md): the app is one
-  process, its API on 127.0.0.1:8000 and its page on 5173 of 127.0.0.1 and ::1, both on this machine only.
+  process, its API on 127.0.0.1:8000 and its page on 5173 of 127.0.0.1 and ::1, both on this machine only. Amended by ADR
+  [0320](0320-a-door-for-the-phone.md): one more port on 127.0.0.1, opened by the user, for a paired phone that only reads.
 
 ## Context
 Review 3's V4 round (`docs/REVIEW3.md`) read the API, the storage and the app's security, and fuzzed every route
@@ -31,8 +32,8 @@ The user decided (2026-11-29):
       is refused.
     - **An unparseable Origin:** a 403 too (it was a 500 in the first version).
   - **No Origin:** a request without one passes (scripts, curl, the tests).
-  - **Phone or LAN:** both servers listen on 127.0.0.1, so nothing is blocked today. To reach the app from another
-    device, add its name to the variable.
+  - **Phone or LAN:** both servers listen on 127.0.0.1, so nothing is blocked today. A phone has a door of its own (ADR 0320);
+    never add another device's name to the variable, which would let it change everything.
 - **Every number in a JSON body within ±1e15 and finite (V4-6).**
   - **How:** a middleware parses the body with `json.loads` hooks and refuses `NaN`, `±Infinity`, `1e308` or a
     400-digit integer with a 422 `validation_error`.

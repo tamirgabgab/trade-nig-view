@@ -104,9 +104,10 @@ reads its index from `MacroService` (ADR 0032).
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 43 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
+| `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check, or the phone's door on its own port, and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 43 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
 | `config.py` | `Settings` (pydantic-settings) from env / repo-root `.env`: `OFFLINE`, `CHARTLAB_DATA_DIR`, `CHARTLAB_CORS_ORIGINS`, `CHARTLAB_ALLOWED_HOSTS`, `DATA_PROVIDERS` (default `yahoo,tiingo`), the Tiingo, Alpaca and Anthropic keys (`SecretStr`), the universe, fixtures, learn, guide and strategies paths, `refresh_ttl_s`, `macro_ttl_s` |
 | `errors.py` | `ChartLabError` (status + `code`) and the RFC 9457 handlers (§9) |
+| `phone/` | The phone's way in (PH1, ADR 0320): `pairing.py` (the code, the phones and their hashed keys), `door.py` (the refusals and the list of reads) and `page/` (the page that asks for the code) |
 | `openapi_export.py` | Writes the OpenAPI schema to `frontend/src/api/openapi.json` (ADR 0008) |
 | `api/` | Thin routers: parse/validate, call services, map to response models (§4). `deps.py` gives routers the services and holds the limits `LARGEST` (1e15) and `MEMORY` (2 GB); `trials.py` records the trials of each set of rules (ADR 0047), not a router |
 | `models/` | `BarFrame` (column arrays), `Interval` and the base intervals (`bars.py`), `SymbolInfo` (`symbols.py`), pydantic documents for drawings, layouts, watchlists and synthetic definitions |
@@ -826,6 +827,10 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
 ## 10. Security & safety
 
 - Single-user local app. Both servers listen on `127.0.0.1`; no auth.
+- **The phone's door** (PH1, ADR 0320): a third port on `127.0.0.1` (8473), opened by `app.serve` only after `scripts/phone-setup`, and told from the
+  others by the socket a request came on. One host name, nothing from the internet, our own origin, a paired phone (a one-time code for a key in a
+  `__Host-` cookie, its SHA-256 in `data/phone/paired.json`), and a closed list of what may be read (`READS` of `app/phone/door.py`): every other
+  route is a 403, a new one too. `tests/api/test_phone_door.py` asks for every route of the app and compares `app.db` before and after.
 - **This machine only** (ADR 0056): a request whose `Host` is not in `CHARTLAB_ALLOWED_HOSTS` (default `localhost`,
   `127.0.0.1`, `::1`) is a 400 (DNS rebinding); a POST/PUT/DELETE whose `Origin` is not the app's own page (an allowed
   host on a port of `CHARTLAB_CORS_ORIGINS`, or the backend's own `/api/docs`) is a 403 (CSRF). Requests without an
