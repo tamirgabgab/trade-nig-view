@@ -54,7 +54,7 @@ const PAGE: LedgerYearPage = {
   free_gain: 1800,
   free_gain_abroad: 2300,
   surtax_room: { threshold: 721_560, income: 600_000, capital: 4000, left: 117_560 },
-  income: { amount: 600_000, since: 2026 },
+  income_year: 2026,
   bank_year: 'unknown',
   venues: [
     { venue: 'new_york', symbols: ['AAPL', 'SPY'], days: DAYS },
@@ -240,7 +240,7 @@ test('above the threshold, and a loss that only a gain’s first shekel takes ba
     '': {
       ...PAGE,
       surtax_room: null,
-      income: null,
+      income_year: null,
       unused_own: 0,
       unused_carried: 0,
       free_gain: 0,
@@ -257,12 +257,9 @@ test('which year’s income the surtax is counted with, and where a year of none
   expect(await screen.findByText(/and the surtax, with your income of 2026/)).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Type your income/ })).toBeNull();
   unmount();
-  pages = { '': { ...PAGE, income: { amount: 600_000, since: 2024 } } };
+  pages = { '': { ...PAGE, income_year: 2024 } };
   renderWithQuery(<TaxYear />);
   expect(await screen.findByText(/and the surtax, with your income of 2024/)).toBeVisible();
-  expect(screen.getByText(/left until the surtax/)).toHaveTextContent(
-    'with your income of 2024 in Settings › Tax',
-  );
   await userEvent.click(screen.getByRole('button', { name: 'Type your income of 2026' }));
   expect(useUiStore.getState()).toMatchObject({ modal: 'settings', settingsSection: 'tax' });
 });
@@ -298,7 +295,7 @@ test('a year that is over is a summary; its late sales are named; a year that fa
     { account: 'Bank', symbol: '5113022', day: '2025-12-15', settles: null },
   ];
   const closed = { surtax_room: null, free_gain: null, free_gain_abroad: null, venues: [], turned };
-  pages['2025'] = { ...PAGE, ...closed, income: null, year: 2025 };
+  pages['2025'] = { ...PAGE, ...closed, income_year: null, year: 2025 };
   renderWithQuery(<TaxYear />);
   const year = await screen.findByLabelText('Year');
   await userEvent.selectOptions(year, '2025');

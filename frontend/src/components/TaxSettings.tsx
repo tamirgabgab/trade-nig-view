@@ -62,11 +62,11 @@ const HINTS: Record<LossMode, string> = {
 /**
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
- * income of each year the surtax needs (RM1, TX5), what a tax year does with its losses: strict, by the law or
- * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
- * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), what
- * Now, or wait takes for the later sale (TX3), and the half-year advance's losses and its reminder
- * (RM3).
+ * income of each year the surtax needs (RM1, TX5), what a tax year does with its losses: strict, by
+ * the law or lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss
+ * bought back and the year-end list's smallest saving (RM2), what the bank counts a late sale by
+ * (TX1), what Now, or wait takes for the later sale (TX3), and the half-year advance's losses and
+ * its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);

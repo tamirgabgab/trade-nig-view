@@ -61920,25 +61920,6 @@
         "title": "LedgerYearEndTogether",
         "description": "The lines picked, all sold today; shekels."
       },
-      "LedgerYearIncome": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          },
-          "since": {
-            "type": "integer",
-            "title": "Since",
-            "description": "The year it was typed for: this one, or the last before it"
-          }
-        },
-        "type": "object",
-        "required": [
-          "amount",
-          "since"
-        ],
-        "title": "LedgerYearIncome"
-      },
       "LedgerYearPage": {
         "properties": {
           "as_of": {
@@ -62027,16 +62008,17 @@
             ],
             "description": "null: no income for the year in Settings > Tax, or the year is over"
           },
-          "income": {
+          "income_year": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/LedgerYearIncome"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "What the surtax counts the year with; null: none is typed up to it"
+            "title": "Income Year",
+            "description": "The year whose income the surtax counts: this one, or the last one typed before it; null: none is typed up to it"
           },
           "bank_year": {
             "type": "string",
@@ -62094,7 +62076,7 @@
           "free_gain",
           "free_gain_abroad",
           "surtax_room",
-          "income",
+          "income_year",
           "bank_year",
           "venues",
           "turned",

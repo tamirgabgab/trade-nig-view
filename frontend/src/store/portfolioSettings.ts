@@ -33,7 +33,7 @@ export type GuardRule = PortfolioSettings['guard_rules'][number];
 /** Empty until typed: then today's own is used (the Bank of Israel's rate). */
 type MayBeEmpty = 'wait_rate_pct';
 /** A year's income besides the portfolio, in shekels, by the year. */
-export type Incomes = PortfolioSettings['incomes_ils'];
+type Incomes = PortfolioSettings['incomes_ils'];
 type Numeric = Exclude<
   keyof PortfolioSettings,
   | 'tax_base'
@@ -217,7 +217,6 @@ function sanitizeIncomes(raw: unknown): Incomes {
   return Object.fromEntries(
     Object.entries(isRecord(raw) ? raw : {}).filter(
       (row): row is [string, number] =>
-        /^\d{4}$/.test(row[0]) &&
         Number(row[0]) >= FIRST_INCOME_YEAR &&
         Number(row[0]) <= 2100 &&
         typeof row[1] === 'number' &&

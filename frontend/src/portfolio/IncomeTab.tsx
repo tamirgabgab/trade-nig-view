@@ -334,6 +334,9 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {lossesSentence(data.losses)}{' '}
         {surtax &&
           'The surtax is what the portfolio adds to each year’s, on top of its income in Settings › Tax; it is not in the estimated tax. '}
+        {surtax &&
+          data.years.some((y) => y.surtax === null) &&
+          'A year with no surtax shown has no income typed for it or before it. '}
         {risk &&
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
         {owed &&

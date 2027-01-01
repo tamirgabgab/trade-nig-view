@@ -124,10 +124,10 @@ def test_a_year_that_is_over_keeps_its_surtax(
         assert taxes() == (due, surtax, surtax, due, due, due)
         over = ok(rich_client, "tax-year", year=2026)
         assert over["surtax_room"] is None
-        assert over["income"] == {"amount": 700_000, "since": 2026}
+        assert over["income_year"] == 2026
         assert "surtax" not in " ".join(over["not_modelled"]).lower()
         new, since = ok(rich_client, "tax-year"), max(incomes)
-        assert new["income"] == {"amount": incomes[since], "since": since}
+        assert new["income_year"] == since
         assert new["surtax_room"]["left"] == pytest.approx(721_560 - incomes[since])
 
 
@@ -139,7 +139,7 @@ def test_a_year_before_the_first_income_says_its_surtax_is_missing(
     first = ok(rich_client, "tax-year")["years"][-1]
     assert first < 2026
     past = ok(rich_client, "tax-year", year=first)
-    assert (past["income"], past["of"]["surtax"]) == (None, None)
+    assert (past["income_year"], past["of"]["surtax"]) == (None, None)
     assert "surtax" in " ".join(past["not_modelled"]).lower()
 
 

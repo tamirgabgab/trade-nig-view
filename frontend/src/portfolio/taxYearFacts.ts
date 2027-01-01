@@ -83,13 +83,14 @@ export const freeFact = (gain: number): Fact =>
     rule: 'The largest gain after which the year’s tax is as it is now: past it, a shekel is taxed, or takes a loss back from the dividends',
   });
 
-export const surtaxFact = (
-  { threshold, income, capital }: NonNullable<LedgerYearPage['surtax_room']>,
-  since: number,
-): Fact =>
+export const surtaxFact = ({
+  threshold,
+  income,
+  capital,
+}: NonNullable<LedgerYearPage['surtax_room']>): Fact =>
   less('Left until the surtax', [
     part('The yearly threshold', threshold, { source: 'Section 121B of the Ordinance' }),
-    part(`Your income besides the portfolio, typed for ${since}`, income, {
+    part('Your yearly income', income, {
       source: 'Settings > Tax',
       link: { to: 'settings', id: 'tax' },
     }),

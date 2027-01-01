@@ -799,7 +799,7 @@ def settings_v7_to_v8(document: dict[str, object]) -> dict[str, object]:
         return document
     rest = dict(cast("dict[str, object]", portfolio))
     first, following = rest.pop("yearly_income_ils", None), rest.pop("next_income_ils", None)
-    incomes = {**({"2026": first} if first else {})}
+    incomes = {"2026": first} if first else {}
     if following is not None:
         incomes["2028"] = following
     return {**document, "portfolio": {**rest, "incomes_ils": incomes}}

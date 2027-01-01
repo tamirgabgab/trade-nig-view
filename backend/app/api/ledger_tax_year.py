@@ -70,11 +70,6 @@ class LedgerSurtaxRoom(BaseModel):
     left: float = Field(description="Below 0: what is above the threshold")
 
 
-class LedgerYearIncome(BaseModel):
-    amount: float
-    since: int = Field(description="The year it was typed for: this one, or the last before it")
-
-
 class LedgerVenueDays(BaseModel):
     trade: date = Field(description="The last day it is open in the year")
     trade_settles: date
@@ -122,8 +117,9 @@ class LedgerYearPage(BaseModel):
     surtax_room: LedgerSurtaxRoom | None = Field(
         description="null: no income for the year in Settings > Tax, or the year is over"
     )
-    income: LedgerYearIncome | None = Field(
-        description="What the surtax counts the year with; null: none is typed up to it"
+    income_year: int | None = Field(
+        description="The year whose income the surtax counts: this one, or the last one typed "
+        "before it; null: none is typed up to it"
     )
     bank_year: BankYear = Field(description="What the bank counts a sale by (Settings > Tax)")
     venues: list[LedgerVenue] = Field(description="Empty: the year is over")
@@ -245,7 +241,7 @@ def tax_year_page(
         free_gain=free_gain(base, y, abroad=False) if year == now else None,
         free_gain_abroad=free_gain(base, y, abroad=True) if year == now else None,
         surtax_room=None if room is None else LedgerSurtaxRoom(**asdict(room)),
-        income=None if income is None else LedgerYearIncome(**asdict(income)),
+        income_year=None if income is None else income.since,
         bank_year=desk.bank,
         venues=_venues(desk) if year == now else [],
         turned=[] if desk.bank == "trade" else _turned(desk, year),

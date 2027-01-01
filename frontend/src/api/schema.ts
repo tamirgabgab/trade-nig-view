@@ -26921,16 +26921,6 @@ export interface components {
              */
             saving_without: number;
         };
-        /** LedgerYearIncome */
-        LedgerYearIncome: {
-            /** Amount */
-            amount: number;
-            /**
-             * Since
-             * @description The year it was typed for: this one, or the last before it
-             */
-            since: number;
-        };
         /** LedgerYearPage */
         LedgerYearPage: {
             /**
@@ -26982,8 +26972,11 @@ export interface components {
             free_gain_abroad: number | null;
             /** @description null: no income for the year in Settings > Tax, or the year is over */
             surtax_room: components["schemas"]["LedgerSurtaxRoom"] | null;
-            /** @description What the surtax counts the year with; null: none is typed up to it */
-            income: components["schemas"]["LedgerYearIncome"] | null;
+            /**
+             * Income Year
+             * @description The year whose income the surtax counts: this one, or the last one typed before it; null: none is typed up to it
+             */
+            income_year: number | null;
             /**
              * Bank Year
              * @description What the bank counts a sale by (Settings > Tax)
