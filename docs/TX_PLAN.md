@@ -1,6 +1,6 @@
 # Phase TX — The tax page of the whole year (plan)
 
-- Status: **TX1 and TX2 done, together** (2027-01-02, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). TX3 and TX4 are planned, and their questions are asked before them.
+- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). TX3 and TX4 are planned, and their questions are asked before them.
 - Asked for by the user on 2026-12-30: not only a list at the year's end, but at any moment what a loss would take off this year's tax, what it costs to put a sale off, what
   is lost on 31 December, and the last safe day of each kind of security; each with its whole sum, and with "what if I do nothing". The user will build it in spare time, so this plan stands alone.
 - **An estimate, not tax advice.** The page says so at its top, as Income & tax does. It recommends no sale, names no replacement and writes nothing.

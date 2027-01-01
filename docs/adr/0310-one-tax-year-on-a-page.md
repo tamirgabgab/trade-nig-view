@@ -1,6 +1,6 @@
 # ADR 0310 — One tax year on a page, and the last day to sell in it
 
-- Status: Accepted (2027-01-02)
+- Status: Accepted (2027-01-01)
 - Round: TX1 and TX2 of Phase TX ([TX_PLAN.md](../TX_PLAN.md)), built together. On ADR 0194 (tax by year), 0222 (the year-end
   list), 0250 (the foreign tax credit), 0273 (where a number comes from) and 0276 (the bank's checks). No change of `app.db`, no new
   dependency.
