@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import type { Interval } from '../api/bars.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { InboxButton } from '../components/InboxButton.tsx';
-import { INTERVALS, MINUTE_INTERVALS } from '../components/intervals.ts';
+import { INTERVALS, MINUTE_INTERVALS, SECOND_INTERVALS } from '../components/intervals.ts';
 import { symbolName } from '../components/symbolName.ts';
 import { useShownTheme } from '../components/useShownTheme.ts';
 import { VIEW_NAME } from '../routes.ts';
@@ -163,7 +163,11 @@ function ChartTitle() {
           setInterval(event.target.value as Interval);
         }}
       >
-        {[...MINUTE_INTERVALS, ...INTERVALS].map((i) => (
+        {[
+          ...SECOND_INTERVALS.filter((i) => i.interval === interval), // the saved layout's
+          ...MINUTE_INTERVALS,
+          ...INTERVALS,
+        ].map((i) => (
           <option key={i.interval} value={i.interval}>
             {i.label}
           </option>

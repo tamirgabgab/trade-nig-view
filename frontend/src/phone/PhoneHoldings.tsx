@@ -98,20 +98,22 @@ export function PhoneHoldings({
               </details>
             </li>
           ))}
-          <li className={`${styles.holding} ${styles.sum}`}>
-            <span className={styles.name}>Total</span>
-            <strong>{total.value}</strong>
-            <small />
-            <span>
-              {shows === 'day' ? (
-                total.day
-              ) : (
-                <>
-                  {total.gain} ({total.gain_pct})
-                </>
-              )}
-            </span>
-          </li>
+          {overview !== undefined && (
+            <li className={`${styles.holding} ${styles.sum}`}>
+              <span className={styles.name}>Total</span>
+              <strong>{total.value}</strong>
+              <small />
+              <span>
+                {shows === 'day' ? (
+                  total.day
+                ) : (
+                  <>
+                    {total.gain} ({total.gain_pct})
+                  </>
+                )}
+              </span>
+            </li>
+          )}
         </ul>
       )}
       {(mine(data.cash).length > 0 || mine(data.balances).length > 0) && (

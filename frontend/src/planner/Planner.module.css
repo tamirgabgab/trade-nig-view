@@ -357,6 +357,28 @@
   font-weight: 400;
 }
 
+/* On the phone (PH2) a table wider than the screen scrolls by itself, its rows' names staying, and
+   its header no longer keeps clear of the page's sticky row: it would cover the first line. */
+:global(:root[data-phone]) .table {
+  --table-head-top: 0;
+
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+:global(:root[data-phone]) .table th[scope='row']:first-child,
+:global(:root[data-phone])
+  .table:has(tbody th[scope='row']:first-child)
+  thead
+  tr:first-child
+  > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--table-head-bg, var(--color-bg));
+}
+
 /* A year of rows and the button that opens it to them (UI1). */
 .year {
   font-weight: 500;

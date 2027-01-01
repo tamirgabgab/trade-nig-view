@@ -19,8 +19,9 @@
   min-width: 0;
 }
 
-/* A target is 48px high; one inside a sentence is as high as its line. */
-:root[data-phone] :is(button, summary):not(p *) {
+/* A target is 48px high. One inside a sentence is as high as its line; the chart (PH3) and a map,
+   whose tiles have heights of their own, keep theirs. */
+:root[data-phone] :is(button, summary):not(p *, main *, footer *, [style*='height'] *) {
   min-height: 48px;
 }
 
@@ -28,19 +29,7 @@
   align-content: center;
 }
 
-/* A table wider than the screen scrolls by itself, its rows' names staying. Its header no longer
-   keeps clear of the page's own sticky row: it would cover the first line instead. */
-:root[data-phone] section table {
-  --table-head-top: 0;
-
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-:root[data-phone] section :is(th[scope='row'], thead th:first-child) {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--table-head-bg, var(--color-bg));
+/* The portfolio's row of sections is higher here: a section gone to stops under it. */
+:root[data-phone] section h2 {
+  scroll-margin-top: 76px;
 }

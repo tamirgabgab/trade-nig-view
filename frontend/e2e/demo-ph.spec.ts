@@ -369,6 +369,32 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
         const wide = (await misfits(page)).filter((m) => !m.startsWith('small'));
         expect(wide, at).toEqual([]);
       }
+      // A rule for a finger's sizes must not break what has sizes of its own.
+      await visit(page, `${door}/#/markets`);
+      const tiles = page.getByRole('group', { name: /^The sectors' members/ }).getByRole('button');
+      await expect(tiles.first()).toBeVisible();
+      const grown = await tiles.evaluateAll(
+        (all) =>
+          all.filter((t) => {
+            const own = parseFloat((t as HTMLElement).style.height);
+            return own > 0 && t.getBoundingClientRect().height > own + 1;
+          }).length,
+      );
+      expect(grown).toBe(0);
+      await visit(page, `${door}/#/calendar`);
+      const month = page.getByRole('table', { name: /events$/ });
+      await expect(month).toBeVisible();
+      expect(await month.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(1);
+      await visit(page, `${door}/#/chart`);
+      await page.getByRole('button', { name: 'Go to date' }).click();
+      await expect(page.getByRole('dialog', { name: 'Go to date' })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      // A link inside Income goes to its section, as on the computer.
+      await visit(page, `${door}/#/portfolio/income-tax`);
+      await page.getByRole('button', { name: 'See the year-end list' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Losses that would lower this year', exact: false }),
+      ).toBeInViewport();
       await more.click();
       expect(await misfits(page), 'More').toEqual([]);
     },

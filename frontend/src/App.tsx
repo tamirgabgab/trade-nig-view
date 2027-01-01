@@ -233,7 +233,7 @@ export function App() {
   // Its own threshold: from 1,024 px the side panel docks, but the drawer still lies over the chart
   // below 1,100 px (a column beside both would leave the chart under 300 px).
   const narrow = useMediaQuery('(max-width: 1099px)');
-  const learnColumn = learnOnChart.shown !== null && !narrow;
+  const learnColumn = learnOnChart.shown !== null && !narrow && !phone;
   // The chart keeps 400px beside the left toolbar and the rail (100px) and a docked side panel;
   // the drawer gives way down to its own minimum.
   const chrome = 500 + (docked ? sidePanel : 0);
@@ -321,9 +321,11 @@ export function App() {
     >
       <SkipLinks />
       {phone ? (
-        <Suspense fallback={null}>
-          <PhoneFrame />
-        </Suspense>
+        <LazyBoundary className={styles.planner}>
+          <Suspense fallback={null}>
+            <PhoneFrame />
+          </Suspense>
+        </LazyBoundary>
       ) : (
         <>
           <TopToolbar className={styles.top} />

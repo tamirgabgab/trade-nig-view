@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useLiveStore } from '../api/live.ts';
 import type { LedgerAccount, LedgerHoldings, LedgerOverview } from '../api/ledger.ts';
 import { holdingCell, holdingRows } from '../portfolio/holdingRows.tsx';
 import { amountsHidden } from '../components/formatNumber.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useLivePrices } from '../components/useLivePrices.ts';
 import { FakeEventSource } from '../test/fakeEventSource.ts';
@@ -137,10 +139,15 @@ describe('the phone (PH2)', () => {
       expect(FakeEventSource.opened).toHaveLength(1);
     });
     act(() => {
+      useLiveStore.setState({
+        prices: { AAPL: { symbol: 'AAPL', time: 1, price: 1, regular: true, day: '2026-12-31' } },
+      });
       useUiStore.setState({ view: 'today' });
     });
     expect(FakeEventSource.opened[0]?.readyState).toBe(FakeEventSource.CLOSED);
     expect(FakeEventSource.opened).toHaveLength(1);
+    // What it last said is no live price on the views after it.
+    expect(useLiveStore.getState().prices).toEqual({});
   });
 
   it('goes between its views by the bar, and to the others by More', async () => {
@@ -216,6 +223,27 @@ describe('the phone (PH2)', () => {
     expect(within(rows[0]).getByText('Average cost')).toBeVisible();
     await user.click(within(rows[0]).getByRole('button', { name: 'Open NVDA’s page' }));
     expect(useUiStore.getState().view).toBe('symbol');
+  });
+
+  it('says no total while the prices are not known', () => {
+    renderWithQuery(
+      <PhoneHoldings data={HOLDINGS} overview={undefined} accounts={ACCOUNTS} account={null} />,
+    );
+    const rows = within(screen.getByRole('list', { name: 'Holdings' })).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    expect(screen.queryByText('Total')).not.toBeInTheDocument();
+  });
+
+  it('names the interval of a layout saved on seconds', () => {
+    act(() => {
+      useUiStore.getState().setView('chart');
+      useChartStore.setState({ interval: '30s' });
+    });
+    renderWithQuery(<PhoneFrame />);
+    expect(screen.getByRole('combobox', { name: 'Interval' })).toHaveDisplayValue('30 seconds');
+    act(() => {
+      useChartStore.setState({ interval: '1D' });
+    });
   });
 
   it('shows one account’s holdings when it is chosen', () => {

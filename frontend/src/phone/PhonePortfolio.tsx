@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useLedgerAccounts, useLedgerHoldings, useLedgerOverview } from '../api/ledger.ts';
 import { IconButton } from '../components/IconButton.tsx';
@@ -13,6 +13,8 @@ import { BY_ACCOUNT, LONG_TABS } from '../portfolio/ledgerView.ts';
 import { PortfolioHeadline } from '../portfolio/PortfolioHeadline.tsx';
 import { PortfolioTab } from '../portfolio/PortfolioTab.tsx';
 import { SectionJumps } from '../portfolio/SectionJumps.tsx';
+import { Theses } from '../portfolio/Theses.tsx';
+import { useSectionGo } from '../portfolio/useSectionGo.ts';
 import { PAGE_TABS, usePageTab, type PageTab } from '../routes.ts';
 import { usePortfolioScope } from '../store/portfolioScopeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -41,6 +43,8 @@ export function PhonePortfolio({ className }: { className: string | undefined })
   const account = usePortfolioScope((s) => s.account);
   const tab = usePageTab('portfolio');
   const [listing, setListing] = useState(false);
+  const page = useRef<HTMLElement>(null);
+  useSectionGo(page);
   const list = accounts.data ?? [];
   const go = (next: Tab) => {
     useUiStore.getState().setPageTab('portfolio', next);
@@ -49,7 +53,7 @@ export function PhonePortfolio({ className }: { className: string | undefined })
   const chosen = byAccount ? list.find((a) => a.id === account) : undefined;
   const other = OTHERS.find(([id]) => id === tab)?.[1];
   return (
-    <section className={[planner.shell, className].join(' ')} aria-label="Portfolio">
+    <section ref={page} className={[planner.shell, className].join(' ')} aria-label="Portfolio">
       <div className={styles.page}>
         <Failed error={accounts.error} />
         {accounts.data === undefined ? (
@@ -78,8 +82,8 @@ export function PhonePortfolio({ className }: { className: string | undefined })
                 }}
               />
             </div>
+            {other !== undefined && <h2 className={styles.heading}>{other}</h2>}
             <div {...tabPanel('portfolio', tab)}>
-              {other !== undefined && <h2 className={styles.heading}>{other}</h2>}
               {LONG_TABS.includes(tab) && tab !== 'holdings' && (
                 <SectionJumps key={tab} tab={other ?? 'Income'} />
               )}
@@ -94,18 +98,21 @@ export function PhonePortfolio({ className }: { className: string | undefined })
               )}
               {tab !== 'holdings' ? (
                 <PortfolioTab tab={tab} account={account} accounts={list} />
-              ) : holdings.data === undefined ? (
+              ) : holdings.data === undefined || !overview.isFetched ? (
                 <>
                   <Failed error={holdings.error} />
                   {holdings.error === null && <Skeleton label="Reading your holdings…" />}
                 </>
               ) : (
-                <PhoneHoldings
-                  data={holdings.data}
-                  overview={overview.data}
-                  accounts={list}
-                  account={account}
-                />
+                <>
+                  <PhoneHoldings
+                    data={holdings.data}
+                    overview={overview.data}
+                    accounts={list}
+                    account={account}
+                  />
+                  <Theses />
+                </>
               )}
             </div>
           </>
