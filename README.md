@@ -449,7 +449,8 @@ user's machine.
   day to sell is given for New York, Tel Aviv, London and crypto by their own holidays; whether the bank counts the trade or
   the settlement is set in Settings › Tax, and moves dates, never an amount. **Now, or wait** (TX3, ADR 0311) sets a sale of
   each holding today beside the same one in January (or past 1 July, or once its loss is no longer near a buy): what waiting
-  is worth, the price that would leave the same, and how often its past moved that far.
+  is worth, the price that would leave the same, and how often its past moved that far. A learn page works one year out by
+  hand (TX4, ADR 0312).
 - **Papers for the tax return** (RM3, ADR 0225): for an account whose broker withholds no Israeli tax, each half-year's
   report with its estimated advance and the losses it counts (by the guidance, lenient or strict, Settings › Tax), and
   every lot sold by Form 1325's columns, and the year's income from abroad by Form 1324's lines (dividends, interest on

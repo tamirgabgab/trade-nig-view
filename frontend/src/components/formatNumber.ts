@@ -450,7 +450,7 @@ export function rangeProblem(
   ) {
     return null;
   }
-  const say = (n: number) => groupThousands(String(n));
+  const say = (n: number) => groupThousands(String(n)).replace('-', MINUS);
   // A far bound is said only when it is the one crossed.
   const upper = high < UNSAID || value > high ? high : null;
   if (above !== undefined) {

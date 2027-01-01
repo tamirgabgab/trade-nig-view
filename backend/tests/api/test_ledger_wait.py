@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.errors import DataUnavailableError
+from app.ledger.tax import Income, Taxed
 from app.macro.service import MacroService
 from tests.api.rich_ledger import account, add, ok, put, rich_client, tax_settings, write_ledger
 
@@ -94,6 +95,33 @@ def test_the_surtax_and_next_years_income(rich_client: TestClient) -> None:
     assert (got["lines"], got["next_income"]) == ([], 900_000)
     (line,) = _wait(rich_client, holding={"account_id": bank, "symbol": "up"})["lines"]
     assert line["days"] == []  # asked for by name: it is there, and nothing changes it
+
+
+@pytest.mark.parametrize("income", [0, 600_000, 700_000, 900_000])
+def test_later_gains_save_what_they_would_have_paid(rich_client: TestClient, income: float) -> None:
+    """100,000 of gains this year, and 100 units that cost 60,000 are worth 20,000. Gains next
+    year of the 40,000 lost would pay a quarter, and 3% more of what passes the surtax's threshold:
+    at 900,000 a year the loss saves the same 11,200 on both sides (ADR 0312). Against the tax of
+    the two years, counted whole."""
+    tax_settings(rich_client, tax_base="nominal", yearly_income_ils=income)
+    bank = account(rich_client, "Bank")
+    _gain(rich_client, bank, 100_000)
+    _hold(rich_client, bank, "DOWN", 60_000, 200)
+    (line,) = _wait(rich_client)["lines"]
+    (day,) = line["days"]
+    this, after = date(2026, 11, 24), date(2027, 1, 1)
+    typed = Income(income, 2026) if income else None
+
+    def two_years(loss: date, later_gain: float) -> float:
+        sold = [(this, 100_000.0, False), (loss, -40_000.0, False), (after, later_gain, False)]
+        whole = Taxed(sold, [], [], None, 0.25, 0.25, income=typed)
+        return whole.year(2026).due + whole.year(2027).due
+
+    for key, gain in (("worth", 0.0), ("worth_used", 40_000.0)):
+        assert day[key] == pytest.approx(two_years(this, gain) - two_years(after, gain)), key
+    if income == 900_000:
+        assert (day["worth"], day["worth_used"]) == (pytest.approx(-11_200), pytest.approx(0))
+        assert (day["even"], day["even_used"]) == (pytest.approx(312), 200)
 
 
 def test_today_and_january_are_simulate_sales(rich_client: TestClient) -> None:
@@ -267,6 +295,20 @@ def test_a_loss_bought_again_waits_its_days_out(rich_client: TestClient, rule: s
     assert (year["worth"], year["worth_used"]) == (pytest.approx(ends[0]), pytest.approx(ends[1]))
 
 
+def test_a_buy_typed_ahead_ends_its_days_later(rich_client: TestClient) -> None:
+    """Bought again in three days, 7 days' caution: the loss is out of their reach 11 days on."""
+    tax_settings(rich_client, tax_base="nominal", bought_back="mark")
+    bank = account(rich_client, "Bank")
+    _gain(rich_client, bank, 30_000)
+    _hold(rich_client, bank, "DOWN", 80_000, 600)
+    other = account(rich_client, "Other")
+    add(rich_client, other, "2026-11-27", "buy", symbol="DOWN", units=100, amount=60_000)
+    lines = {x["account_id"]: x for x in _wait(rich_client)["lines"]}
+    (day,) = [d for d in lines[bank]["days"] if d["turn"] == "bought_back"]
+    assert (day["day"], day["last"]) == ("2026-12-05", "2026-12-04")
+    assert day["worth"] == pytest.approx(5_000)
+
+
 def test_a_typed_inflation_raises_a_shekel_cost(rich_client: TestClient) -> None:
     """3% a year for the 38 days until January: the gain is over a cost raised by them; a holding in
     dollars does not move."""
@@ -333,6 +375,7 @@ def test_what_is_left_out_or_refused(rich_client: TestClient) -> None:
     for body, status in [
         ({"holding": {**aapl, "symbol": "NONE"}}, 404),
         ({"holding": aapl, "units": 1e6}, 422),
+        ({"holding": {"account_id": ids["Study fund"], "symbol": "TA35.TA"}, "units": 1e6}, 422),
         ({"units": 5}, 422),
     ]:
         assert rich_client.post("/api/ledger/wait", json=body).status_code == status

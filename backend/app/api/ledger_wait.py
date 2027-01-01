@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, timedelta
+from math import copysign
 from typing import Literal, Self
 
 from fastapi import APIRouter
@@ -88,7 +89,9 @@ class LedgerWaitDay(BaseModel):
         description="What stays more than of a sale today, an unused loss worth nothing. Of "
         "`bought_back`, if today's loss at risk is refused"
     )
-    worth_used: float = Field(description="The same, with later gains to use every loss")
+    worth_used: float = Field(
+        description="The same, with gains next year just enough to use every loss"
+    )
     even: float | None = Field(
         description="The price, in the holding's currency, that makes `worth` 0; 0: any price "
         "leaves waiting ahead; null: none does"
@@ -150,9 +153,10 @@ class _Waits:
         self.next_base = base
         if base.income is not None and own.next_income_ils is not None:
             self.next_base = replace(base, income=Income(own.next_income_ils, year + 1))
-        #: What a shekel of loss saves once a later gain uses it.
-        rules = base.rules
-        self.used = base.gains_rate if rules.set_off and rules.carry else 0.0
+        #: Next year's income and nothing else: what a gain pays there, a loss carried on saves.
+        self.after = replace(
+            self.next_base, pieces=[], dividends=[], interest=[], paid=(), carried=None
+        )
 
     def base(self, year: int) -> Taxed:
         return self.desk.base if year == self.desk.day.year else self.next_base
@@ -170,6 +174,34 @@ class _Waits:
         counted = self.desk.counted([(seller, sale)], day)
         got = self.base(day.year).added(day.year, counted.without if refused else counted.sold)
         return wait.Side(sale.gross_ils, sale.fee_ils, got.tax, got.left)
+
+    def saves(self, loss: float) -> float:
+        """What gains next year just enough to use ``loss`` would have paid, the surtax in it;
+        below 0 with it: what a loss less does not save."""
+        rules, year = self.after.rules, self.desk.day.year + 1
+        if not (rules.set_off and rules.carry):
+            return 0.0
+        return copysign(self.after.added(year, [(date(year, 12, 31), abs(loss), False)]).tax, loss)
+
+    def even(
+        self,
+        seller: Seller,
+        units: float,
+        price: float,
+        day: date,
+        first: wait.Side,
+        *,
+        refused: bool,
+        gains: bool,
+    ) -> float | None:
+        """The price on ``day`` that leaves what ``first`` does; with ``gains``, later ones use
+        what either leaves unused."""
+
+        def stays(q: float) -> float:
+            side = self.side(seller, units, q, day, refused=refused)
+            return side.stays + (self.saves(side.unused - first.unused) if gains else 0.0)
+
+        return wait.even_price(stays, first.stays, price)
 
     def at_risk(self, seller: Seller, units: float, price: float, day: date) -> float:
         return self.desk.counted([(seller, seller.sell(units, price))], day).at_risk
@@ -201,8 +233,13 @@ class _Waits:
         desk, seller = self.desk, self.desk.sellers[key]
         today, year = desk.day, desk.day.year
         if self.at_risk(seller, units, price, today) >= AGORA:
-            # The days after the last buy near today: within them some of it is still at risk.
-            for n in range(1, self.desk.ground.backs.days + 2):
+            # The days after its last buy, one typed ahead too: within them some of it is at risk.
+            last_buy = max(
+                t.day
+                for t in desk.today.txns
+                if t.symbol == key[1] and t.kind in {"buy", "opening_lot"}
+            )
+            for n in range(1, (last_buy - today).days + desk.ground.backs.days + 2):
                 day = today + timedelta(days=n)
                 if self.at_risk(seller, units, price, day) < AGORA:
                     yield "bought_back", day, day - timedelta(days=1)
@@ -232,7 +269,7 @@ class _Waits:
                 gross=side.gross,
                 fee=side.fee,
                 tax=side.tax,
-                stays=side.stays(),
+                stays=side.stays,
                 unused=side.unused,
                 advance=advance,
                 advance_due=adv.half_of(day).due if pays else None,
@@ -245,7 +282,8 @@ class _Waits:
             risky = turn == "bought_back"
             first = refused if risky else now
             later = self.side(seller, units, price, day, refused=risky)
-            worth, used = (later.stays(x) - first.stays(x) for x in (0.0, self.used))
+            worth = later.stays - first.stays
+            used = worth + self.saves(later.unused - first.unused)
             a, b = advance(today, refused=risky), advance(day, refused=risky)
             put_off, moved = None, abs((b or 0.0) - (a or 0.0))
             if a is not None and b is not None and self.rate is not None:
@@ -253,17 +291,13 @@ class _Waits:
             if max(abs(worth), abs(used), abs(put_off or 0.0), moved) < max(least, AGORA):
                 continue
 
-            def stays(q: float, x: float, on: date = day, risky: bool = risky) -> float:
-                return self.side(seller, units, q, on, refused=risky).stays(x)
-
             even = even_used = price
             if abs(worth) >= AGORA:
-                even = wait.even_price(lambda q, s=stays: s(q, 0.0), first.stays(), price)
+                even = self.even(seller, units, price, day, first, refused=risky, gains=False)
             if abs(used - worth) < AGORA:
                 even_used = even
             elif abs(used) >= AGORA:
-                target = first.stays(self.used)
-                even_used = wait.even_price(lambda q, s=stays: s(q, self.used), target, price)
+                even_used = self.even(seller, units, price, day, first, refused=risky, gains=True)
             days.append(
                 LedgerWaitDay(
                     turn=turn,
@@ -288,7 +322,7 @@ class _Waits:
             price=price,
             now=shown(now, today, advance(today)),
             at_risk=self.at_risk(seller, units, price, today),
-            now_refused=refused.stays(),
+            now_refused=refused.stays,
             late=today > desk.last_day(key),
             days=days,
         )
@@ -348,14 +382,14 @@ def now_or_wait(
     unknown: set[str] = set()
     for key in keys:
         seller, price = desk.sellers[key], desk.lines[key].price
+        units = body.units or seller.held.units
+        if units > seller.held.units * (1 + book.UNITS_RTOL):
+            raise LedgerRefusedError(f"Only {seller.held.units:g} units of {key[1]} are held")
         if seller.terms.exempt:
             continue
         if price is None:
             no_price.append(f"{key[1]} ({desk.today.names[key[0]]})")
             continue
-        units = body.units or seller.held.units
-        if units > seller.held.units * (1 + book.UNITS_RTOL):
-            raise LedgerRefusedError(f"Only {seller.held.units:g} units of {key[1]} are held")
         if not taxed_whole(seller, seller.sell(units, price)):
             unknown.add(key[1])
             continue

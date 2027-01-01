@@ -775,24 +775,27 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 ### The tax year
 
 At the top of the tab: one tax year together, this one at first. **Year** opens an earlier one. It is an estimate to read: it
-recommends no sale and writes nothing.
+recommends no sale and writes nothing. A year worked out by hand is in [One tax year: sell now, or in January](learn:one-tax-year).
 
 ![The tax year](img/portfolio-tax-year.png)
 
-- **What was realized:** the year's gains, losses, dividends and interest, the loss carried into it, and its tax, with the
-  dividends' part that is still owed or comes back, and the surtax when it is counted. A sale with no shekel cost or rate is left
+- **What was realized:** the year's gains, losses, dividends and interest, the loss carried into it, and its tax, with what the
+  dividends and the interest still owe or get back, and the surtax when it is counted. A sale with no shekel cost or rate is left
   out, and the page says how many. Every amount opens [where it comes
   from](#where-a-number-comes-from). **See every step by year** goes to the table of all the years.
 - **Who takes it:**
   - An account with tax withheld: about what its bank should have withheld, as if it closes its own year alone. Hold it
     against the bank's own figure. **In your ledger** is the tax rows you typed.
-  - The accounts with no tax withheld, together: their tax, with the loss carried into the year and the surtax. **Left for
-    you** is that less the tax rows and the advances you marked as paid. **See the tax papers** goes to their reports.
-  - **Between the accounts:** one account's losses against another's gains and dividends. No bank does that, only a yearly
-    return. It is mostly below 0; it can be above it, when a loss from abroad is spent first on another account's dividends from
-    abroad.
+  - The accounts with no tax withheld, together: their tax, with the loss carried into the year and the surtax of every account. Where
+    you have no such account, the line is the surtax alone. **In your ledger** is their tax rows and the advances you marked as
+    paid, and **Left for you** is what remains. A tax row counts by its day: one of this year that paid last year's tax makes it
+    too low. **See the tax papers** goes to their reports.
+  - **Only in a yearly return:** one account's losses against another's gains and dividends, and the loss of earlier years
+    against gains. No bank does that. It is mostly below 0. It can be above it: when a loss that returned tax on dividends in its
+    own account is set against another account's gain instead, or when a loss from abroad is spent first on another account's
+    dividends from abroad.
 - **What could still lower it:** what the holdings of [the year-end list](#the-year-end-list) would take off together if they were
-  sold today. Doing nothing costs between ₪0 and all of it: a loss not sold stays yours, and a later year with gains can use it. The
+  sold today. Doing nothing costs at most all of it: a loss not sold stays yours, and can be sold in a later year with gains or dividends. The
   part that is tax of this year's dividends only this year can return. A loss at risk, a last day that is over and a holding
   with no price are said here as there. **See the year-end list** goes to it.
 - **Until 31 December:**
@@ -810,22 +813,28 @@ recommends no sale and writes nothing.
   fund's sales of December are listed too, with no day: it settles by its own terms. ChartLab counts them all in the year of the
   trade whatever the answer is.
 
-An earlier year is a summary: nothing can lower it, and it has no last day.
+An earlier year is a summary: nothing can lower it, and it has no last day. Its tax is without the surtax, which is counted for the
+running year alone: on 1 January the year that ended loses it here, and not in your return.
 
 ### Now, or wait
 
 In **The tax year**: what a sale of a whole holding leaves today, beside the same sale on the next day that changes its tax. Both are at
-today's price and dollar. It recommends neither.
+today's price and dollar. It recommends neither. The same sums step by step, on invented numbers: [One tax
+year](learn:one-tax-year#worked-example).
 
 - **The days:** 1 January, which is the next tax year; 1 July, for an account with no tax withheld, whose advance is then due half a year
   later; and the first day on which a loss is no longer near a buy. Only a holding that one of them changes by the **Smallest
   saving listed** or more is in the table, and only within the longest wait of [Settings › Tax](learn:guide-settings#tax).
 - **Waiting is worth:** what stays after the fee and the tax on that day, less what stays today. Below 0, waiting costs it.
-  Two amounts are of a loss: with no later gain to use it, and with enough of them. The interest of an advance that is paid later is
-  said apart.
+  Two amounts are of a loss: with no later gain to use it, and with just enough of them next year, the surtax in it once you typed a
+  yearly income. They are two cases, and not the least and the most: dividends of next year, which a loss sold then is set against
+  too, are in neither. The interest of an advance that is paid later is said apart. The day a loss is no longer near a buy is held
+  against a sale today with that loss refused.
 - **Price that leaves the same:** at this price on that day you are left with as much as by selling today. Above it waiting left more, below it less.
+  **Today's:** waiting changes nothing. **Any price:** you are left with more even if the price falls to nothing. **None does:** the fee
+  takes all of a sale. Hide amounts hides it, as what the holding cost can be worked out of it.
 - **Moved that far in the past:** from each of the holding's daily closes in ChartLab, how often its price had moved that far, or farther, as many
-  days on. The periods overlap, and it is the past, not a chance. A dash: too short a past, or prices you typed.
+  days on. The periods overlap, and it is the past, not a chance. A dash: too short a past, prices you typed or in another currency, or a price that is today's.
 - **Both sides** opens the holding's sums, side by side: proceeds, fee, tax, the loss its year does not use, the half-year's advance and the last day to
   sell before the change. Type fewer **Units** there to ask about a part; the oldest lots go first.
 - **Yearly rate for an advance put off** (shown when an account has no tax withheld): empty, it is the Bank of Israel's last rate. **Yearly inflation until a later sale**

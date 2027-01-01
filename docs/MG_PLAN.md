@@ -1,7 +1,7 @@
 # Phase MG — Repay the mortgage early, or invest (plan)
 
 - Status: **built, MG1 to MG5** (2026-12-31, [ADR 0300](adr/0300-the-early-repayment-fee-and-the-bar.md), [ADR 0301](adr/0301-repay-the-mortgage-or-invest.md), [ADR 0302](adr/0302-the-repayment-from-every-start-in-history.md), [ADR 0303](adr/0303-refinance-the-mortgage.md),
-  [ADR 0304](adr/0304-what-the-review-of-phase-mg-corrected.md)); the review is [MG_REVIEW.md](MG_REVIEW.md). It waits for the demo and for the user's approval.
+  [ADR 0304](adr/0304-what-the-review-of-phase-mg-corrected.md)); the review is [MG_REVIEW.md](MG_REVIEW.md). The user approved the phase on 2027-01-01.
 - Asked for by the user on 2026-12-30, as one of four directions: early repayment, refinancing and a shorter term against leaving the money
   invested; linked and unlinked tracks, a variable rate, the fees, the rate a point up or down, and the return at which investing wins, with a proof.
 - **In theory.** The user has no mortgage now. So the phase starts from an example loan that is typed, and a real loan is one more way

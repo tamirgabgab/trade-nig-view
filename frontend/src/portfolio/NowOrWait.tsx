@@ -37,21 +37,22 @@ function changes({ turn, later }: Day, { now }: LedgerWaitLine): string {
 
 const advanceText = (s: Side) => `${ils(s.advance ?? 0)} on ${formatDay(s.advance_due ?? '')}`;
 
-/** What waiting is worth: one amount, or two when later gains would use the loss. */
+/** What waiting is worth: one amount, or a second one when later gains would use the loss. */
 function worthText({ worth, worth_used, put_off }: Day): string {
   const ends = some(worth - worth_used)
-    ? `${signed(Math.min(worth, worth_used))} to ${signed(Math.max(worth, worth_used))}`
+    ? `${signed(worth)}, or ${signed(worth_used)}`
     : signed(worth);
   return some(put_off) ? `${ends}, and ${ils(put_off ?? 0)} of interest` : ends;
 }
 
-/** The price at which a sale on that day leaves as much as one today. */
+/** The price at which a sale on that day leaves as much as one today. Hide amounts hides it: what
+ *  the holding cost can be worked out of it. */
 function priceText(even: number | null, { price, currency }: LedgerWaitLine): string {
   if (even === null) return 'None does';
   if (even === 0) return 'Any price';
   if (even === price) return 'Today’s';
-  const move = format((100 * (even - price)) / price, 'percent', { signed: true });
-  return `${unitPrice(even, currency)} (${move})`;
+  const move = format((100 * (even - price)) / price, 'percent', { signed: true, yours: true });
+  return `${money(even, currency)} (${move})`;
 }
 
 const pastText = ({ past }: Day) =>
@@ -71,7 +72,7 @@ export function NowOrWait({ query, said }: { query: ReturnType<typeof useWaits>;
   return (
     <div aria-busy={query.isFetching}>
       <h3 className={styles.heading}>Now, or wait</h3>
-      <div className={styles.bar}>
+      <div className={styles.bar} data-edits="">
         <WaitFields advance={data?.advances === true} published={data?.rate_pct} />
       </div>
       {query.error !== null ? (
@@ -154,6 +155,7 @@ function Read({ data }: { data: LedgerWait }) {
   const bank = useSettingsStore((s) => s.portfolio.bank_year);
   const late = [...new Set(data.lines.filter((x) => x.late).map((x) => x.symbol))];
   const days = data.lines.flatMap((x) => x.days);
+  const ends = days.some((d) => some(d.worth - d.worth_used));
   const { inflation_pct: inflation, rate_pct: rate } = data;
   return (
     <>
@@ -164,13 +166,17 @@ function Read({ data }: { data: LedgerWait }) {
           ? ', dollar and index'
           : ` and dollar, with the CPI up ${format(inflation, 'percent')} a year until then`}
         {data.next_income !== null && `, and ${ils(data.next_income)} of income next year`}.{' '}
-        {days.some((d) => some(d.worth - d.worth_used)) &&
-          'Two amounts: with no later gain to use the loss, and with enough of them. The price is for the first. '}
+        {ends &&
+          'Two amounts: with no later gain to use the loss, and with just enough of them next year. The price is for the first. '}
+        {days.some((d) => d.turn === 'bought_back') &&
+          'A day that ends a loss’s nearness to a buy is held against a sale today with that loss refused. '}
         {days.some((d) => some(d.put_off)) &&
           `The interest is of the advance a sale today has too, paid later, at ${format(rate, 'percent')} a year. `}
         {days.some((d) => d.past !== null) &&
           'The past: from each of its daily closes here, how often the price had moved that far, or farther, as many days on. The periods overlap, and what was is not the chance of what comes. '}
-        What the money would earn meanwhile is not counted.
+        What the money would earn meanwhile is not counted
+        {ends && ', nor next year’s dividends, which only a loss sold in their year is set against'}
+        .
       </p>
       {late.length > 0 && (
         <p className={styles.warning}>
@@ -238,7 +244,7 @@ function Sides({ line, name }: { line: LedgerWaitLine; name: string }) {
         </label>
       </div>
       {!ready ? (
-        <p className={styles.note}>Type units above 0, up to {unitsText(line.held)}.</p>
+        <p className={styles.note}>Type units above 0, up to all you hold.</p>
       ) : query.error !== null ? (
         <Failed error={query.error} />
       ) : (

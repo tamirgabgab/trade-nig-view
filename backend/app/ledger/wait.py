@@ -10,21 +10,25 @@ its year, :math:`N(q) = G(q) - f(q) - T(q)`. Here :math:`T < 0`, what a loss sav
 Simulate sale leaves it out of its "What stays".
 
 **What waiting is worth**, at the same price :math:`p`, the same dollar and the same index:
-:math:`W_0 = N_{\text{later}}(p) - N_{\text{now}}(p)`. In it a loss that its year did not use is
-worth nothing. With gains enough in later years to use it all, each shekel :math:`L` of it saves the
-gains rate :math:`\tau` too, so
+:math:`W_0 = N_{\text{later}}(p) - N_{\text{now}}(p)`. In it a loss :math:`L` that its year did not
+use is worth nothing. With gains next year just enough to use it, it saves :math:`S`, the tax they
+would have paid: the gains' rate, and the surtax where that year's income and they pass its
+threshold (ADR 0312). So
 
-.. math:: W_1 = W_0 + \tau\,(L_{\text{later}} - L_{\text{now}})
+.. math:: W_1 = W_0 + S(L_{\text{later}} - L_{\text{now}}), \qquad S(-L) = -S(L)
 
-(:math:`W_1 = W_0` where Settings > Tax carries no loss on). The truth is between the two, and
-nothing says where.
+(:math:`W_1 = W_0` where Settings > Tax carries no loss on). The two are cases and not bounds:
+larger gains can pass a threshold that these do not. And a sale in a year with dividends sets its
+loss against them too, which a loss carried on never is: next year's are not known, and are in
+neither.
 
 **The price that uses it up**, :math:`p^\ast`, has :math:`N_{\text{later}}(p^\ast) =
 N_{\text{now}}(p)`. It is the only one: a shekel more of proceeds adds less than a shekel of fee and
 tax, so :math:`N_{\text{later}}` rises with the price. Where :math:`U` units are taxed at
-:math:`\tau` on the margin and the fee is a share :math:`\varphi` of the sale,
+:math:`\tau` on the margin, the fee is a share :math:`\varphi` of the sale and the price's currency
+is worth :math:`e` shekels,
 
-.. math:: p - p^\ast = \frac{W}{U\,(1 - \varphi)(1 - \tau)}
+.. math:: p - p^\ast = \frac{W}{e\,U\,(1 - \varphi)(1 - \tau)}
 
 with :math:`\tau = 0` for a loss that nothing uses. Below 0 it is how much the price must rise. The
 general case is found by bisection, and the closed form is its test.
@@ -64,9 +68,10 @@ class Side:
     #: What it adds to the loss its year does not use.
     unused: float
 
-    def stays(self, later: float = 0.0) -> float:
-        """What stays, each shekel of unused loss worth ``later``."""
-        return self.gross - self.fee - self.tax + later * self.unused
+    @property
+    def stays(self) -> float:
+        """What stays, a saving in it and an unused loss worth nothing."""
+        return self.gross - self.fee - self.tax
 
 
 def even_price(stays: Callable[[float], float], now: float, price: float) -> float | None:

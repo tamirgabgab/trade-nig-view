@@ -1,13 +1,13 @@
 # Phase TX — The tax page of the whole year (plan)
 
-- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). **TX3 done** (2027-01-01, [ADR 0311](adr/0311-now-or-wait.md); [its answers](#the-answers-for-tx3)). TX4 is planned.
+- Status: **TX1 and TX2 done, together** (2027-01-01, [ADR 0310](adr/0310-one-tax-year-on-a-page.md); their answers are [below](#the-answers-for-tx1-and-tx2)). **TX3 done** (2027-01-01, [ADR 0311](adr/0311-now-or-wait.md); [its answers](#the-answers-for-tx3)). **TX4 done** (2027-01-01: the review is [TX_REVIEW.md](TX_REVIEW.md), what it corrected is [ADR 0312](adr/0312-what-a-loss-carried-on-saves.md), and the learn page is `docs/indicators/one-tax-year.md`; [its answers](#the-answers-for-tx4)). The user approved the phase on 2027-01-01.
 - Asked for by the user on 2026-12-30: not only a list at the year's end, but at any moment what a loss would take off this year's tax, what it costs to put a sale off, what
   is lost on 31 December, and the last safe day of each kind of security; each with its whole sum, and with "what if I do nothing". The user will build it in spare time, so this plan stands alone.
 - **An estimate, not tax advice.** The page says so at its top, as Income & tax does. It recommends no sale, names no replacement and writes nothing.
 - **Safety, unchanged** (CLAUDE.md §10): the ledger is personal. No Claude tool reads the new page, with the switch of Settings › Keys & privacy on either (ADR 0310).
 
 Contents: [what exists](#what-exists-do-not-build-it-again) · [what is worth building](#what-is-worth-building-and-what-is-not) · [the formulas](#the-formulas-and-their-proofs) ·
-[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · answers ([TX1 and TX2](#the-answers-for-tx1-and-tx2), [TX3](#the-answers-for-tx3)) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
+[rounds](#rounds) · [tests](#how-it-is-tested) · [numbers that exist](#the-risk-to-numbers-that-exist) · [questions](#questions-before-the-rounds) · answers ([TX1 and TX2](#the-answers-for-tx1-and-tx2), [TX3](#the-answers-for-tx3), [TX4](#the-answers-for-tx4)) · [beside Phase MG](#working-beside-phase-mg) · [left out](#left-out)
 
 ## What exists: do not build it again
 
@@ -147,6 +147,20 @@ Asked and answered on 2027-01-01.
 - The CPI's publication is not a day of the table: an index nobody knows cannot be computed. The inflation until the later day is typed.
 - Past 1 July the advance itself may differ and not only its date, when a loss of the first half covers the gain there. Both are then said, and no interest is counted.
 - The day a loss is no longer near a buy is held against today's sale with that loss refused, as the year's tax is the same when it is counted.
+
+## The answers for TX4
+
+Asked and answered on 2027-01-01.
+
+| Question | Answer |
+|---|---|
+| The learn page? | One new page, short, with the example worked out and no exercises |
+| The example's account? | Only one with tax withheld by its bank. The advance and the set-off between accounts are explained without an example |
+| An amount the review finds wrong? | Corrected at once, when it contradicts the law or what the screen itself says, with the value before and after in the ADR and in the summary |
+| The paragraph under **Now, or wait**, once there is a learn page? | No change on the screen: the page is in Learn and linked from the guide |
+
+An amount that other pages show too (the year's tax itself, the tax papers, the Planner) is measured and asked about: those were approved in their own phases, and the
+question was of this one's.
 
 ## Working beside Phase MG
 Phase MG may be built in another session at the same time. To keep the two apart:
