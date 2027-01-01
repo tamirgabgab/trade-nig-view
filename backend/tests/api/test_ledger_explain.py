@@ -152,6 +152,12 @@ def every_number(client: TestClient) -> int:
     for y in ok(client, "income", fetch=False)["years"]:
         due = y["left_to_pay"] + y["tax_paid"] + y["advance_paid"]
         found.append(explained(client, due, "year_tax", year=y["year"]))
+        page = ok(client, "tax-year", year=y["year"])
+        found.append(explained(client, page["own"]["tax"], "year_own", year=y["year"]))
+        for b in page["banks"]:
+            of = {"year": y["year"], "account_id": b["account_id"]}
+            found.append(explained(client, b["tax"], "year_tax", **of))
+            explained(client, None, "year_gains", **of)
         numbers = {"gains": y["gains"], "losses": -y["losses"], "dividends": y["dividends"]}
         found += [
             explained(client, want or None, f"year_{k}", year=y["year"])

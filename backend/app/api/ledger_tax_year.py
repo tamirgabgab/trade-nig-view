@@ -182,7 +182,7 @@ def tax_year_page(
     y = closed.get(year) or base.year(year)
     (of,) = tax_years(store, desk.ground, [y])
 
-    withholds = {a: w for a, w in desk.today.withholds.items() if not desk.terms[a].exempt}
+    withholds = desk.withholds()
     parts = split(base, [row.piece.account_id for row in pieces], withholds, y)
     sold = {row.piece.account_id for row in pieces if row.piece.day.year == year}
     recorded: dict[int, float] = defaultdict(float)

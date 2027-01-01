@@ -16460,6 +16460,7 @@
                 "fees",
                 "after_tax",
                 "year_tax",
+                "year_own",
                 "year_gains",
                 "year_losses",
                 "year_dividends"

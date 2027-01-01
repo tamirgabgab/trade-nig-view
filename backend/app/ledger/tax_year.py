@@ -66,6 +66,14 @@ class Split:
     between: float
 
 
+def own_side(
+    base: Taxed, accounts: Sequence[int], withholds: Mapping[int, bool], y: TaxYear
+) -> Taxed:
+    """The accounts with no tax withheld, with the loss carried into the year (no surtax)."""
+    rest = only(base, accounts, y.year, lambda a: not withholds[a])
+    return replace(rest, carried=(y.carried_in, y.year))
+
+
 def split(base: Taxed, accounts: Sequence[int], withholds: Mapping[int, bool], y: TaxYear) -> Split:
     year = y.year
     banks = {
@@ -73,8 +81,7 @@ def split(base: Taxed, accounts: Sequence[int], withholds: Mapping[int, bool], y
         for a, held in withholds.items()
         if held
     }
-    rest = only(base, accounts, year, lambda a: not withholds[a])
-    own = replace(rest, carried=(y.carried_in, year)).year(year).due + (y.surtax or 0.0)
+    own = own_side(base, accounts, withholds, y).year(year).due + (y.surtax or 0.0)
     return Split(banks, own, y.due - sum(banks.values()) - own)
 
 

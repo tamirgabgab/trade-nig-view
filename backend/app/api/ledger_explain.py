@@ -55,6 +55,7 @@ Number = Literal[
     "fees",
     "after_tax",
     "year_tax",
+    "year_own",
     "year_gains",
     "year_losses",
     "year_dividends",
@@ -659,7 +660,7 @@ def nothing(label: str, why: str = "nothing") -> Fact:
 #: The numbers of the tax if all were sold today.
 SOLD = ("tax", "fees", "after_tax")
 #: The tax page's, of its ``year``.
-YEAR = ("year_tax", "year_gains", "year_losses", "year_dividends")
+YEAR = ("year_tax", "year_own", "year_gains", "year_losses", "year_dividends")
 
 
 @router.get("/explain", response_model=Fact, response_model_exclude_defaults=True)
@@ -689,7 +690,7 @@ def explain(
         raise missing
     explainer = Explainer(face)
     if desk is not None and year is not None:
-        got = TaxExplainer(explainer, desk).of_year(number, year)
+        got = TaxExplainer(explainer, desk).of_year(number, year, account_id)
     elif desk is not None:
         got = TaxExplainer(explainer, desk).explain(number, key)
     elif key is not None:

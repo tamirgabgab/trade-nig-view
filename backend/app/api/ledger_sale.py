@@ -198,6 +198,10 @@ class Desk:
                     held, self.terms[key[0]], ix, self.day, self.today.rate, whole
                 )
 
+    def withholds(self) -> dict[int, bool]:
+        """Each taxed account, and whether Israel's tax is withheld in it."""
+        return {a: held for a, held in self.today.withholds.items() if not self.terms[a].exempt}
+
     def venue(self, symbol: str, currency: Currency) -> Venue:
         """Where ``symbol``, kept in ``currency``, is sold."""
         return venue_of(symbol, symbol_info(self.today.universe, symbol), currency)

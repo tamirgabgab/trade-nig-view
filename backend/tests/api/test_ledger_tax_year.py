@@ -90,7 +90,8 @@ def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
         assert (got["surtax_room"] is None) is over
         assert (got["free_gain"] is None) is (got["free_gain_abroad"] is None) is over
     room = page["surtax_room"]
-    assert room["left"] == pytest.approx(721_560 - 600_000 - page["of"]["capital"])
+    assert room["left"] == pytest.approx(721_560 - 600_000 - room["capital"])
+    assert room["capital"] > 0
     assert {b["account_id"] for b in page["banks"]} == {ids["Bank"]}
     assert ok(rich_client, "transactions") == before  # nothing was written
 

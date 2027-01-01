@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Unpack
 
 from app.api.ledger_sale import Desk
@@ -13,6 +14,7 @@ from app.explain import Fact, FactLink, Said, less, made, ruled, total
 from app.ledger import bought_back as bb
 from app.ledger import tax
 from app.ledger.sale import Sale, Seller
+from app.ledger.tax_year import only, own_side
 
 if TYPE_CHECKING:
     from app.api.ledger_explain import Explainer
@@ -66,10 +68,31 @@ class TaxExplainer:
         fact = self.added("Tax if all were sold today", list(self.sales.values()))
         return fact.model_copy(update={"notes": self.desk.sale_notes(self.sales)})
 
-    def of_year(self, number: str, year: int) -> tuple[Fact | None, float | None]:
-        """A number of the tax page's ``year`` (TX2), taken apart, and as the screen has it."""
-        y, recorded = self.desk.base.year(year), self.desk.ground.recorded
+    def of_year(
+        self, number: str, year: int, account_id: int | None
+    ) -> tuple[Fact | None, float | None]:
+        """A number of the tax page's ``year`` (TX2), taken apart, and as the screen has it:
+        ``year_tax`` of the whole year, or of an account whose bank closes it alone; ``year_own``
+        of the accounts with no tax withheld."""
+        desk, recorded = self.desk, self.desk.ground.recorded
+        y, withholds = desk.base.year(year), desk.withholds()
+        accounts = [row.piece.account_id for row in recorded.of]
+        if account_id is not None:
+            if number != "year_tax" or not withholds.get(account_id):
+                return None, None
+            bank = only(desk.base, accounts, year, lambda a: a == account_id)
+            rows = self.mine(recorded, lambda a: a == account_id)
+            label = f"The tax of {year} in {desk.today.names[account_id]} alone"
+            return self.year(label, year, [rows], bank), bank.year(year).due
         match number:
+            case "year_own":
+                own = own_side(desk.base, accounts, withholds, y)
+                rows = self.mine(recorded, lambda a: a in withholds and not withholds[a])
+                label = f"The tax of {year} in the accounts with none withheld"
+                if not y.surtax:
+                    return self.year(label, year, [rows], own), own.year(year).due
+                theirs = self.year("Without the surtax", year, [rows], own)
+                return total(label, [theirs, self.surtax(y)]), own.year(year).due + y.surtax
             case "year_gains" | "year_losses":
                 gains, losses = self.pieces(year, [recorded])
                 rows, shown = (gains, y.gains) if number == "year_gains" else (losses, -y.losses)
@@ -139,10 +162,22 @@ class TaxExplainer:
         after = self.year("This year's tax with it", year, [recorded, sold])
         return made(label, "difference", [after, before])
 
-    def year(self, label: str, year: int, counted: Sequence[bb.Counted]) -> Fact:
+    @staticmethod
+    def mine(counted: bb.Counted, mine: Callable[[int], bool]) -> bb.Counted:
+        """``counted`` with the pieces of the accounts ``mine`` picks."""
+        kept = [
+            (row, sold)
+            for row, sold in zip(counted.of, counted.sold, strict=True)
+            if mine(row.piece.account_id)
+        ]
+        return replace(counted, of=[row for row, _ in kept], sold=[sold for _, sold in kept])
+
+    def year(
+        self, label: str, year: int, counted: Sequence[bb.Counted], base: tax.Taxed | None = None
+    ) -> Fact:
         """A tax year: the tax of its gains, what its dividends and interest still owe or get
-        back, and the surtax."""
-        base = self.desk.base
+        back, and the surtax; ``base``: of some accounts only."""
+        base = base or self.desk.base
         y = base.year(year, counted[1].sold if len(counted) > 1 else ())
         rate = Fact(
             label="Capital-gains tax",
@@ -159,22 +194,25 @@ class TaxExplainer:
             rule = "The dividends' Israeli tax that losses set against them return, below 0"
             parts.append(ruled("Returned on dividends", -y.refund, rule, [], **LAW))
         if y.surtax:
-            income = base.income
-            inputs = [
-                shekels("The year's gains, dividends and interest", y.capital, source=BY_LAW),
-                shekels(
-                    "Your yearly income",
-                    0.0 if income is None else income.amount,
-                    source="Settings > Tax",
-                    link=SETTINGS,
-                ),
-            ]
-            rule = (
-                "3% of what the two together pass the yearly threshold by, and 2% more of the "
-                "first alone above it"
-            )
-            parts.append(ruled("Surtax", y.surtax, rule, inputs, **LAW))
+            parts.append(self.surtax(y))
         return total(label, parts)
+
+    def surtax(self, y: tax.TaxYear) -> Fact:
+        income = self.desk.base.income
+        inputs = [
+            shekels("The year's gains, dividends and interest", y.capital, source=BY_LAW),
+            shekels(
+                "Your yearly income",
+                0.0 if income is None else income.amount,
+                source="Settings > Tax",
+                link=SETTINGS,
+            ),
+        ]
+        rule = (
+            "3% of what the two together pass the yearly threshold by, and 2% more of the "
+            "first alone above it"
+        )
+        return ruled("Surtax", y.surtax or 0.0, rule, inputs, **LAW)
 
     def taxable(self, y: tax.TaxYear, year: int, counted: Sequence[bb.Counted]) -> Fact:
         """The year's gains less the losses set against them."""
