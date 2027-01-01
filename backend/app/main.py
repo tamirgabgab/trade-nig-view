@@ -227,7 +227,7 @@ from app.models.synthetic import is_synthetic
 from app.notify import inbox_feed, telegram
 from app.notify.service import Notifier, Outbox, zone_of
 from app.phone import pairing
-from app.phone.door import Door
+from app.phone.door import Door, Zipped
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
@@ -658,7 +658,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.ports = {urlsplit(o).port for o in settings.chartlab_cors_origins}
     app.middleware("http")(_numbers_in_range)
     app.middleware("http")(_let_in)
-    app.middleware("http")(_guarded)  # added last: runs first, so a refusal has them too
+    app.middleware("http")(_guarded)  # after the two above: runs before them, for a refusal too
+    app.add_middleware(Zipped)
     register_error_handlers(app)
 
     app_db = settings.chartlab_data_dir / "app.db"
