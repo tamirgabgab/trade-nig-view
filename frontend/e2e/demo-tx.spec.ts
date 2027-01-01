@@ -194,7 +194,7 @@ test('one tax year on a page, and the last day to sell in it (TX1, TX2)', async 
         await expect(tax.getByRole('heading', { name: `The tax year ${last}` })).toBeVisible();
         await expect(tax.getByText('What could still lower it')).toHaveCount(0);
         await expect(days).toHaveCount(0);
-        await expect(tax.getByText(`Sold in ${last} and settled in ${year}`)).toBeVisible();
+        await expect(tax.getByText(`Sold in ${last}, to settle in ${year}`)).toBeVisible();
         await expect(tax.getByText(/^AAPL in Bank, sold on/)).toBeVisible();
       },
     );

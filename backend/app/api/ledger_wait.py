@@ -7,7 +7,7 @@ ledger: no Claude tool reads it (CLAUDE.md §10).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, timedelta
 from math import copysign
@@ -183,6 +183,26 @@ class _Waits:
             return 0.0
         return copysign(self.after.added(year, [(date(year, 12, 31), abs(loss), False)]).tax, loss)
 
+    def even(
+        self,
+        seller: Seller,
+        units: float,
+        price: float,
+        day: date,
+        first: wait.Side,
+        *,
+        refused: bool,
+        gains: bool,
+    ) -> float | None:
+        """The price on ``day`` that leaves what ``first`` does; with ``gains``, later ones use
+        what either leaves unused."""
+
+        def stays(q: float) -> float:
+            side = self.side(seller, units, q, day, refused=refused)
+            return side.stays + (self.saves(side.unused - first.unused) if gains else 0.0)
+
+        return wait.even_price(stays, first.stays, price)
+
     def at_risk(self, seller: Seller, units: float, price: float, day: date) -> float:
         return self.desk.counted([(seller, seller.sell(units, price))], day).at_risk
 
@@ -271,22 +291,13 @@ class _Waits:
             if max(abs(worth), abs(used), abs(put_off or 0.0), moved) < max(least, AGORA):
                 continue
 
-            def at(q: float, on: date = day, risky: bool = risky) -> wait.Side:
-                return self.side(seller, units, q, on, refused=risky)
-
-            def with_gains(
-                q: float, at: Callable[[float], wait.Side] = at, sold: float = first.unused
-            ) -> float:
-                side = at(q)
-                return side.stays + self.saves(side.unused - sold)
-
             even = even_used = price
             if abs(worth) >= AGORA:
-                even = wait.even_price(lambda q, at=at: at(q).stays, first.stays, price)
+                even = self.even(seller, units, price, day, first, refused=risky, gains=False)
             if abs(used - worth) < AGORA:
                 even_used = even
             elif abs(used) >= AGORA:
-                even_used = wait.even_price(with_gains, first.stays, price)
+                even_used = self.even(seller, units, price, day, first, refused=risky, gains=True)
             days.append(
                 LedgerWaitDay(
                     turn=turn,
