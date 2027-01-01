@@ -1285,7 +1285,7 @@ Asked for by the user on 2026-12-29 ([DH_PLAN.md](DH_PLAN.md)): every proposal o
 - [x] DH8 — A status page of the background services, and a monthly report of the portfolio to print (ADR 0298)
 - [x] DH9 — The close: the rounds read together, the numbers measured again, windows that keep up with each other (ADR 0299, `docs/DH_REVIEW.md`)
 
-### Phase MG — Repay the mortgage early, or invest (planned 2026-12-30)
+### Phase MG — Repay the mortgage early, or invest (planned 2026-12-30; done 2026-12-31, approved 2027-01-01)
 Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there is no real mortgage behind it. Five rounds; no number of another screen moves.
 - [x] MG1 — The early-repayment fee by the law, and the return at which investing equals repaying, proved (ADR 0300; the engine only, no screen)
 - [x] MG2 — The Planner's Mortgage tab: repay (a shorter term or a lower payment) or invest, with new money or money of the portfolio (ADR 0301)
