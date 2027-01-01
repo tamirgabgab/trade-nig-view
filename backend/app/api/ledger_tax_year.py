@@ -27,6 +27,7 @@ from app.api.ledger_allocation import (
     tax_years,
 )
 from app.api.ledger_sale import Desk
+from app.ledger.tax import income_of
 from app.ledger.tax_dates import BankYear, Venue, last_days, settles, turns_year
 from app.ledger.tax_year import free_gain, split, surtax_room
 from app.storage.ledger import TermsRow
@@ -64,9 +65,14 @@ class LedgerTaxOwn(BaseModel):
 
 class LedgerSurtaxRoom(BaseModel):
     threshold: float
-    income: float = Field(description="The yearly income of Settings > Tax")
+    income: float = Field(description="The year's income of Settings > Tax")
     capital: float = Field(description="The portfolio's income of the year that the surtax counts")
     left: float = Field(description="Below 0: what is above the threshold")
+
+
+class LedgerYearIncome(BaseModel):
+    amount: float
+    since: int = Field(description="The year it was typed for: this one, or the last before it")
 
 
 class LedgerVenueDays(BaseModel):
@@ -114,7 +120,10 @@ class LedgerYearPage(BaseModel):
     )
     free_gain_abroad: float | None = Field(description="The same, a gain from abroad")
     surtax_room: LedgerSurtaxRoom | None = Field(
-        description="null: no yearly income in Settings > Tax, or the year is over"
+        description="null: no income for the year in Settings > Tax, or the year is over"
+    )
+    income: LedgerYearIncome | None = Field(
+        description="What the surtax counts the year with; null: none is typed up to it"
     )
     bank_year: BankYear = Field(description="What the bank counts a sale by (Settings > Tax)")
     venues: list[LedgerVenue] = Field(description="Empty: the year is over")
@@ -207,7 +216,8 @@ def tax_year_page(
     assumed = {a for a in withholds if terms.get(a, TermsRow()).tax_withheld is None}
     mine = [a for a in withholds if not withholds[a] and a in seen]
     paid = sum(recorded[a] for a in mine)
-    room = surtax_room(base.income, y) if year == now else None
+    income = income_of(base.incomes, year)
+    room = surtax_room(income, y) if year == now else None
     return LedgerYearPage(
         as_of=desk.day,
         year=year,
@@ -235,9 +245,10 @@ def tax_year_page(
         free_gain=free_gain(base, y, abroad=False) if year == now else None,
         free_gain_abroad=free_gain(base, y, abroad=True) if year == now else None,
         surtax_room=None if room is None else LedgerSurtaxRoom(**asdict(room)),
+        income=None if income is None else LedgerYearIncome(**asdict(income)),
         bank_year=desk.bank,
         venues=_venues(desk) if year == now else [],
         turned=[] if desk.bank == "trade" else _turned(desk, year),
-        not_modelled=not_modelled(base),
+        not_modelled=not_modelled(base, year),
         warnings=[*desk.today.warnings, *desk.no_index],
     )

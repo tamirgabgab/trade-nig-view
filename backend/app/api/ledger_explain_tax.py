@@ -205,12 +205,12 @@ class TaxExplainer:
         return total(label, parts)
 
     def surtax(self, y: tax.TaxYear) -> Fact:
-        income = self.desk.base.income
+        income = tax.income_of(self.desk.base.incomes, y.year) or tax.Income(0.0, y.year)
         inputs = [
             shekels("The year's gains, dividends and interest", y.capital, source=BY_LAW),
             shekels(
-                "Your yearly income",
-                0.0 if income is None else income.amount,
+                f"Your income besides the portfolio, typed for {income.since}",
+                income.amount,
                 source="Settings > Tax",
                 link=SETTINGS,
             ),

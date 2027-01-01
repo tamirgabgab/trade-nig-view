@@ -29,7 +29,7 @@ from app.api.ledger_allocation import (
     taxed,
 )
 from app.ledger import allocation as alloc
-from app.ledger import book
+from app.ledger import book, tax
 from app.ledger import bought_back as bb
 from app.ledger.book import Currency
 from app.ledger.sale import Sale, Seller, units_for
@@ -186,6 +186,8 @@ class Desk:
         self.ground = taxed(self.today, store, settings, ix)
         self.base = self.ground.base
         self.day = self.today.day
+        #: What this year is counted with for the surtax, of Settings > Tax.
+        self.income = tax.income_of(self.base.incomes, self.day.year)
         self.bank: BankYear = settings.portfolio.bank_year
         lots = book.run(self.today.txns, self.today.market.rate).holdings
         self.terms = self.today.terms

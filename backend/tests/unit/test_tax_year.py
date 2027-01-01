@@ -11,6 +11,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from app.data.issuers import Issuer
+from app.ledger.bought_back import AGORA
 from app.ledger.tax import Dividend, Income, Sold, Taxed, surtax
 from app.ledger.tax_year import free_gain, only, split, surtax_room
 from app.planner.capital_gains import LossRules
@@ -92,8 +93,8 @@ def test_no_gain_is_taxed_at_a_rate_of_0() -> None:
 
 
 def test_the_room_until_the_surtax() -> None:
-    base = replace(_base((100_000, False)), income=Income(500_000, YEAR))
-    room = surtax_room(base.income, base.year(YEAR))
+    base = _base((100_000, False))
+    room = surtax_room(Income(500_000, YEAR), base.year(YEAR))
     assert room is not None
     assert (room.threshold, room.left) == (721_560, 121_560)
     assert surtax(500_000, 100_000 + room.left, YEAR) == 0
@@ -102,7 +103,6 @@ def test_the_room_until_the_surtax() -> None:
     assert over is not None
     assert over.left == -78_440
     assert surtax(700_000, 100_000, YEAR) == pytest.approx(0.03 * 78_440)
-    assert surtax_room(Income(500_000, YEAR + 1), base.year(YEAR)) is None  # not typed for it
     assert surtax_room(None, base.year(YEAR)) is None
 
 
@@ -158,11 +158,12 @@ def test_up_to_the_free_gain_nothing_is_added_and_past_it_something_is(
     abroad: bool,
 ) -> None:
     base = _base(*((v, a) for v, a, _ in sold), dividends=tuple(dividends), carried=carried)
-    base = replace(base, rules=rules, income=Income(700_000, YEAR))
+    base = replace(base, rules=rules, incomes=[Income(700_000, YEAR)])
     y = base.year(YEAR)
     free = free_gain(base, y, abroad=abroad)
     assert free is not None
-    assert 0 <= free <= y.carried_in - y.losses
+    # Found by halving until the two ends are an agora apart: a loss may be passed by less.
+    assert 0 <= free <= y.carried_in - y.losses + AGORA
 
     def costs(gain: float) -> float:
         return base.added(YEAR, [(DAY, gain, abroad)]).tax

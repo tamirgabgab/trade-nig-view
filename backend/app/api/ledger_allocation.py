@@ -435,9 +435,10 @@ def withholding(store: LedgerStore, rows: Sequence[AccountRow]) -> dict[int, boo
     return out
 
 
-def not_modelled(base: tax.Taxed) -> list[str]:
-    """What the estimate leaves out, as the screens list it."""
-    return [*([tax.NO_SURTAX] if base.income is None else []), *tax.NOT_MODELLED]
+def not_modelled(base: tax.Taxed, year: int | None = None) -> list[str]:
+    """What the estimate of ``year`` (None: today's) leaves out, as the screens list it."""
+    counted = base.incomes if year is None else tax.income_of(base.incomes, year)
+    return [*([] if counted else [tax.NO_SURTAX]), *tax.NOT_MODELLED]
 
 
 def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
@@ -485,8 +486,8 @@ class Ground:
 
 
 def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Indexes) -> Ground:
-    """The ground of ``today``. The yearly income typed in Settings > Tax is this year's: no
-    earlier year has it."""
+    """The ground of ``today``, with no income typed in Settings > Tax for a later year: that one
+    is Now, or wait's alone."""
     terms, s, own = today.terms, settings.planner, settings.portfolio
     known = secs.securities(today.txns, store.issuers(), today.universe.resolve)
     mine = [t for t in today.txns if not terms[t.account_id].exempt]
@@ -517,7 +518,6 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             )
         elif t.kind == "tax":
             paid.append((t.day, gross * x))
-    income = own.yearly_income_ils
     rows = [
         bb.Row(p, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad, terms[p.account_id].exempt)
         for p in book.run(today.txns, today.market.rate).sold
@@ -533,7 +533,7 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             gains_rate=s.gains_tax_pct / 100,
             dividend_rate=dividend_rate,
             rules=s.losses.rules(),
-            income=tax.Income(income, today.day.year) if income > 0 else None,
+            incomes=[tax.Income(x, y) for y, x in own.incomes_ils.items() if y <= today.day.year],
             interest=interest,
         ),
         known,

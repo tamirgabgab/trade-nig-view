@@ -151,8 +151,11 @@ class _Waits:
         self.withholds = desk.withholds()
         base, year = desk.base, desk.day.year
         self.next_base = base
-        if base.income is not None and own.next_income_ils is not None:
-            self.next_base = replace(base, income=Income(own.next_income_ils, year + 1))
+        #: Next year's own, when it is typed and this year's is counted: both sides or neither.
+        self.next_income = own.incomes_ils.get(year + 1) if base.incomes else None
+        if self.next_income is not None:
+            following = Income(self.next_income, year + 1)
+            self.next_base = replace(base, incomes=[*base.incomes, following])
         #: Next year's income and nothing else: what a gain pays there, a loss carried on saves.
         self.after = replace(
             self.next_base, pieces=[], dividends=[], interest=[], paid=(), carried=None
@@ -413,6 +416,6 @@ def now_or_wait(
         advances=advances,
         rate_pct=rate,
         inflation_pct=own.wait_inflation_pct,
-        next_income=own.next_income_ils if desk.base.income is not None else None,
+        next_income=waits.next_income,
         warnings=[*warnings, *no_cost(unknown)],
     )

@@ -113,11 +113,11 @@ class LedgerEmployer(BaseModel):
     work: float = Field(description="Of selling what is held today, the work income")
     capital: float = Field(description="And the capital gain")
     tax: float = Field(
-        description="Section 102's, on top of the yearly income and of the whole portfolio's sale"
+        description="Section 102's, on top of the year's income and of the whole portfolio's sale"
     )
     after_tax: float
     income_known: bool = Field(
-        description="A yearly income is typed (Settings > Tax); without one the work income is "
+        description="This year has an income (Settings > Tax); without one the work income is "
         "taxed at the top rate"
     )
     exposure: list[LedgerExposureRow]
@@ -280,7 +280,6 @@ def employer_shares(
     store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
 ) -> LedgerEmployer:
     """The awards today, their tax if what is held were sold, and the exposure to the employer."""
-    income = settings.portfolio.yearly_income_ils
     if not store.awards():
         return LedgerEmployer(
             awards=[],
@@ -290,7 +289,7 @@ def employer_shares(
             capital=0,
             tax=0,
             after_tax=0,
-            income_known=income > 0,
+            income_known=False,
             exposure=[],
             warnings=[],
         )
@@ -303,7 +302,7 @@ def employer_shares(
     owed = emp.tax(
         work,
         capital - unused,
-        income if income > 0 else None,
+        None if desk.income is None else desk.income.amount,
         today.day.year,
         besides=besides,
         points=equity.points,
@@ -332,7 +331,7 @@ def employer_shares(
         capital=capital,
         tax=owed,
         after_tax=value - owed,
-        income_known=income > 0,
+        income_known=desk.income is not None,
         exposure=[
             LedgerExposureRow(
                 kind=r.kind,

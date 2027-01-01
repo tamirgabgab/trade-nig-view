@@ -24,7 +24,7 @@ the year's unused loss: when losses already took dividends, a gain first takes t
 tax returns, though a carried loss is still unused. The tax never falls with :math:`g`, so a
 bisection finds it.
 
-**The room until the surtax** is :math:`H - W - K`: the year's threshold less the yearly income of
+**The room until the surtax** is :math:`H - W - K`: the year's threshold less its income of
 Settings > Tax and the portfolio's own income that the surtax counts (``TaxYear.capital``). Above it
 each shekel pays 3%, and 2% more once :math:`K` alone passes :math:`H`.
 """
@@ -55,7 +55,7 @@ def only(base: Taxed, accounts: Sequence[int], year: int, mine: Callable[[int], 
         interest=[i for i in base.interest if i.day.year == year and mine(i.account_id)],
         paid=(),
         carried=None,
-        income=None,
+        incomes=(),
     )
 
 
@@ -94,7 +94,7 @@ def free_gain(base: Taxed, y: TaxYear, *, abroad: bool) -> float | None:
     alone = replace(
         only(base, [0] * len(base.pieces), year, lambda _: True),
         carried=(y.carried_in, year),
-        income=base.income,
+        incomes=base.incomes,
     )
 
     def taxed(gain: float) -> bool:
@@ -121,8 +121,8 @@ class SurtaxRoom:
 
 
 def surtax_room(income: Income | None, y: TaxYear) -> SurtaxRoom | None:
-    """None without a yearly income, or in a year it was not typed for."""
-    if income is None or y.year < income.since:
+    """None without an income for the year."""
+    if income is None:
         return None
     threshold = tax_year(y.year).surtax_threshold
     return SurtaxRoom(threshold, income.amount, y.capital, threshold - income.amount - y.capital)

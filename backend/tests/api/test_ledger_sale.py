@@ -286,7 +286,7 @@ def test_a_typed_income_adds_the_surtax_to_the_sale_and_the_year(
     _add(client, account, "2025-06-02", kind="sell", symbol="AAA", units=1, amount=1000)
     assert _year(client)["surtax"] is None
     plain = _sale(client, account, "AAA", units=5, price=200)
-    _settings(client, yearly_income_ils=900_000)
+    _settings(client, incomes_ils={2026: 900_000})
     got = _sale(client, account, "AAA", units=5, price=200)
     taxable = sum(x["taxable"] for x in got["lots"])
     assert got["now"]["surtax"] == pytest.approx(0.03 * taxable)

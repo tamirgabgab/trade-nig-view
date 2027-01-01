@@ -36,10 +36,10 @@ gross, :math:`r_c` the rate of its currency (Settings > Tax: 25% in dollars, who
 dollar, 15% on shekels that are not linked; the 2025 annual-return guide, fields 21 to 23). No
 loss is set against it: the guide allows that for the interest of securities only (field 15).
 
-**The surtax** (section 121B, RM1, ADR 0218), only with the user's yearly income besides the
-portfolio :math:`W` (Settings > Tax), from the year it was typed for: with :math:`H` the year's
-threshold and :math:`K` the year's taxable gains, its interest and the dividends no loss was set
-against,
+**The surtax** (section 121B, RM1, ADR 0218), only with the user's income besides the portfolio
+:math:`W` (Settings > Tax), typed for the year or for the last one before it (TX5, ADR 0313): with
+:math:`H` the year's threshold and :math:`K` the year's taxable gains, its interest and the
+dividends no loss was set against,
 
 .. math::
     3\%\,\big[(W + K - H)^+ - (W - H)^+\big] + 2\%\,(K - H)^+
@@ -51,7 +51,7 @@ Tax Authority's 2026 booklet words it; the inflationary amount is in neither).
 Y(\text{year})` with :math:`Y` the gains' tax less the dividend tax returned, and the surtax: the
 year's other sales, its dividends and the carried loss are in it. Below 0 it is what a loss saves.
 
-Not modelled (said on screen): the surtax without a yearly income, an earlier year's foreign tax
+Not modelled (said on screen): the surtax of a year without an income, an earlier year's foreign tax
 credited in a later one, a substantial shareholder's rate, the annual return a carried loss needs,
 and a bank's own set-off.
 """
@@ -79,10 +79,10 @@ Rate = Callable[[date], float | None]
 #: A sold piece: its sale day, its taxable shekels (None: unknown), whether its issuer is abroad.
 Sold = tuple[date, float | None, bool]
 
-#: What the estimate leaves out without the user's yearly income.
+#: What the estimate of a year leaves out without the user's income.
 NO_SURTAX = (
     "The surtax (3% above the yearly threshold, 2% more on capital income above it): type your "
-    "yearly income in Settings > Tax to count it"
+    "income in Settings > Tax to count it"
 )
 #: What the estimate leaves out, as the screen lists it.
 NOT_MODELLED = (
@@ -248,10 +248,15 @@ class TaxYear:
 
 @dataclass(frozen=True, slots=True)
 class Income:
-    """The user's yearly taxable income besides the portfolio, and the year it is true from."""
+    """The user's taxable income besides the portfolio, and the year it was typed for."""
 
     amount: float
     since: int
+
+
+def income_of(incomes: Sequence[Income], year: int) -> Income | None:
+    """The income ``year`` is counted with: the last one typed up to it; None before the first."""
+    return max((i for i in incomes if i.since <= year), key=lambda i: i.since, default=None)
 
 
 def surtax(income: float, capital: float, year: int) -> float:
@@ -270,7 +275,7 @@ def years(
     dividend_rate: float,
     last_year: int,
     rules: LossRules = LAW,
-    income: Income | None = None,
+    incomes: Sequence[Income] = (),
     interest: Sequence[Interest] = (),
 ) -> list[TaxYear]:
     """Every tax year from the first with an event (or the carried loss's) to ``last_year``:
@@ -315,6 +320,7 @@ def years(
         back = list(zip(mine, returned, strict=True))
         # A loss that used every dividend leaves 0, or a rounding error below it.
         capital = max(closed.taxable + received - sum(spared), 0.0) + earned
+        income = income_of(incomes, year)
         out.append(
             TaxYear(
                 year=year,
@@ -331,9 +337,7 @@ def years(
                 carried_out=closed.carried,
                 tax_paid=paid_by.get(year, 0.0),
                 unknown=unknown.get(year, 0),
-                surtax=None
-                if income is None or year < income.since
-                else surtax(income.amount, capital, year),
+                surtax=None if income is None else surtax(income.amount, capital, year),
                 left=closed.left if rules.set_off else -losses,
                 capital=capital,
                 interest=earned,
@@ -374,7 +378,7 @@ class Taxed:
     gains_rate: float
     dividend_rate: float
     rules: LossRules = LAW
-    income: Income | None = None
+    incomes: Sequence[Income] = ()
     interest: Sequence[Interest] = ()
 
     def years(self, last_year: int, sold: Sequence[Sold] = ()) -> list[TaxYear]:
@@ -388,7 +392,7 @@ class Taxed:
             self.dividend_rate,
             last_year,
             self.rules,
-            self.income,
+            self.incomes,
             self.interest,
         )
 

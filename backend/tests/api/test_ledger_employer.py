@@ -105,11 +105,11 @@ def test_a_yearly_income_brings_the_brackets_and_the_joint_surtax(client: TestCl
     portfolio(client)
     award(client, RSU, ESPP)
     top = read(client)["tax"]
-    setting(client, "portfolio", yearly_income_ils=120_000)
+    setting(client, "portfolio", incomes_ils={2026: 120_000})
     low = read(client)
     assert low["income_known"]
     assert 0 < low["tax"] < top
-    setting(client, "portfolio", yearly_income_ils=2_000_000)
+    setting(client, "portfolio", incomes_ils={2026: 2_000_000})
     assert read(client)["tax"] > top  # the surtax
 
 

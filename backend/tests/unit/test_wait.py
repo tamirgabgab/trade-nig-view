@@ -18,8 +18,8 @@ NOW, LATER = date(2027, 12, 20), date(2028, 1, 1)
 
 
 def _taxed(sold: list[tuple[date, float]], income: float | None = None) -> Taxed:
-    got = None if income is None else Income(income, 2027)
-    return Taxed([(d, v, True) for d, v in sold], [], [], None, 0.25, 0.25, income=got)
+    got = [] if income is None else [Income(income, 2027)]
+    return Taxed([(d, v, True) for d, v in sold], [], [], None, 0.25, 0.25, incomes=got)
 
 
 def _stays(

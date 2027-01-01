@@ -71,11 +71,11 @@ def test_the_surtax_and_next_years_income(rich_client: TestClient) -> None:
     """600,000 a year and 300,000 of gains: a gain of 40,000 more pays 3% of it now and nothing of
     it in January, so the price may fall by 1,200 / 75 = 16. With 900,000 next year it pays there
     too. Neither field moves an amount of any other page."""
-    tax_settings(rich_client, tax_base="nominal", yearly_income_ils=600_000)
+    tax_settings(rich_client, tax_base="nominal", incomes_ils={2026: 600_000})
     bank = account(rich_client, "Bank")
     _gain(rich_client, bank, 300_000)
     _hold(rich_client, bank, "UP", 60_000, 1_000)
-    pages = ("tax-year", "income", "if-sold")
+    pages = ("tax-year", "income", "if-sold", "costs", "decisions")
     before = [ok(rich_client, p) for p in pages]
     (line,) = _wait(rich_client)["lines"]
     (day,) = line["days"]
@@ -87,7 +87,11 @@ def test_the_surtax_and_next_years_income(rich_client: TestClient) -> None:
     assert day["even"] == day["even_used"] == pytest.approx(984)
 
     tax_settings(
-        rich_client, next_income_ils=900_000, wait_inflation_pct=3, wait_rate_pct=4, max_wait_days=9
+        rich_client,
+        incomes_ils={2026: 600_000, 2027: 900_000},
+        wait_inflation_pct=3,
+        wait_rate_pct=4,
+        max_wait_days=9,
     )
     assert [ok(rich_client, p) for p in pages] == before
     tax_settings(rich_client, wait_inflation_pct=0, max_wait_days=365)
@@ -103,18 +107,18 @@ def test_later_gains_save_what_they_would_have_paid(rich_client: TestClient, inc
     year of the 40,000 lost would pay a quarter, and 3% more of what passes the surtax's threshold:
     at 900,000 a year the loss saves the same 11,200 on both sides (ADR 0312). Against the tax of
     the two years, counted whole."""
-    tax_settings(rich_client, tax_base="nominal", yearly_income_ils=income)
+    tax_settings(rich_client, tax_base="nominal", incomes_ils={2026: income} if income else {})
     bank = account(rich_client, "Bank")
     _gain(rich_client, bank, 100_000)
     _hold(rich_client, bank, "DOWN", 60_000, 200)
     (line,) = _wait(rich_client)["lines"]
     (day,) = line["days"]
     this, after = date(2026, 11, 24), date(2027, 1, 1)
-    typed = Income(income, 2026) if income else None
+    typed = [Income(income, 2026)] if income else []
 
     def two_years(loss: date, later_gain: float) -> float:
         sold = [(this, 100_000.0, False), (loss, -40_000.0, False), (after, later_gain, False)]
-        whole = Taxed(sold, [], [], None, 0.25, 0.25, income=typed)
+        whole = Taxed(sold, [], [], None, 0.25, 0.25, incomes=typed)
         return whole.year(2026).due + whole.year(2027).due
 
     for key, gain in (("worth", 0.0), ("worth_used", 40_000.0)):
@@ -127,7 +131,7 @@ def test_later_gains_save_what_they_would_have_paid(rich_client: TestClient, inc
 def test_today_and_january_are_simulate_sales(rich_client: TestClient) -> None:
     """Every holding with a tax, whole and in part, to the agora: one engine."""
     ids = write_ledger(rich_client)
-    tax_settings(rich_client, yearly_income_ils=710_000, min_saving_ils=0)
+    tax_settings(rich_client, incomes_ils={2026: 710_000}, min_saving_ils=0)
     _gain(rich_client, ids["Bank"], 200_000)
     lines = _wait(rich_client)["lines"]
     assert len(lines) >= 3

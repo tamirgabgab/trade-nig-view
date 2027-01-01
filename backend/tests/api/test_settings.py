@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import display
@@ -225,6 +226,43 @@ def test_a_saved_v6_thirty_days_of_notifications_become_a_year_once(client: Test
     assert client.put("/api/settings", json=body).status_code == 200
     again = client.get("/api/settings").json()["settings"]
     assert again["notifications"]["inbox_days"] == 30
+
+
+@pytest.mark.parametrize(
+    ("now", "following", "read"),
+    [
+        (700_000, None, {"2026": 700_000}),  # 2027 keeps it until another is typed
+        (700_000, 0, {"2026": 700_000, "2028": 0}),  # an income of nothing was an answer there
+        (0, None, {}),  # "not counted"
+        (0, 300_000, {"2028": 300_000}),
+    ],
+)
+def test_the_one_yearly_income_becomes_2026s_once(
+    client: TestClient, now: float, following: float | None, read: dict[str, float]
+) -> None:
+    """TX5 (schema v8): the income was typed for 2026, and next year's, a field of 2027, for 2028.
+    Nothing else of the document moves, and what is typed after is kept."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    v7 = AppSettings().model_dump(mode="json")
+    v7["portfolio"] |= {"max_fee_pct": 2.5, "wait_rate_pct": 4}
+    del v7["portfolio"]["incomes_ils"]
+    old = {"yearly_income_ils": now, "next_income_ils": following}
+    saved = {**v7, "portfolio": {**v7["portfolio"], **old}}
+    store.put("app", 0, {"schema_version": 7, **saved})
+    got = client.get("/api/settings").json()
+    want = {**v7, "portfolio": {**v7["portfolio"], "incomes_ils": read}}
+    assert got["settings"] == want
+    got["settings"]["portfolio"]["incomes_ils"]["2027"] = 800_000
+    body = {"revision": got["revision"], "settings": got["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
+    again = client.get("/api/settings").json()["settings"]
+    assert again["portfolio"]["incomes_ils"] == {**read, "2027": 800_000}
+
+
+def test_an_income_is_of_a_year_the_tax_tables_have(client: TestClient) -> None:
+    for wrong in ({"2021": 1}, {"2026": -1}, {"2101": 1}, {"now": 1}):
+        body = {"revision": 0, "settings": {"portfolio": {"incomes_ils": wrong}}}
+        assert client.put("/api/settings", json=body).status_code == 422
 
 
 def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None:

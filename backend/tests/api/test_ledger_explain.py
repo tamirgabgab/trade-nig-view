@@ -43,7 +43,7 @@ def test_no_number_moved(rich_client: TestClient) -> None:
     ids = write_ledger(rich_client)
     same(ok(rich_client, "overview"), BEFORE["overview"])
     same(ok(rich_client, "if-sold"), BEFORE["if_sold"])
-    tax_settings(rich_client, yearly_income_ils=600_000)
+    tax_settings(rich_client, incomes_ils={2026: 600_000})
     same(ok(rich_client, "if-sold"), BEFORE["if_sold_surtax"])
     add(rich_client, ids["Bank"], "2026-12-10", "buy", symbol="TEVA.TA", units=100, price=31)
     same(ok(rich_client, "overview"), BEFORE["ahead"])
@@ -183,8 +183,8 @@ def test_every_number_the_overview_has_is_asked_for() -> None:
     "tax",
     [
         {},
-        {"tax_base": "nominal", "yearly_income_ils": 600_000},
-        {"bought_back": "exclude", "bought_back_days": 60, "yearly_income_ils": 900_000},
+        {"tax_base": "nominal", "incomes_ils": {2026: 600_000}},
+        {"bought_back": "exclude", "bought_back_days": 60, "incomes_ils": {2026: 900_000}},
         {"bought_back": "mark", "bought_back_days": 60},
     ],
 )

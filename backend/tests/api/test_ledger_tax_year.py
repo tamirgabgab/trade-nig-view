@@ -73,7 +73,7 @@ def test_the_year_worked_out_by_hand(rich_client: TestClient, two: tuple[int, in
 
 def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
     ids = write_ledger(rich_client)
-    tax_settings(rich_client, yearly_income_ils=600_000)
+    tax_settings(rich_client, incomes_ils={2026: 600_000})
     before = ok(rich_client, "transactions")
     years = {y["year"]: y for y in ok(rich_client, "income", fetch=False)["years"]}
     page = ok(rich_client, "tax-year")
@@ -95,6 +95,51 @@ def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
     assert room["capital"] > 0
     assert {b["account_id"] for b in page["banks"]} == {ids["Bank"]}
     assert ok(rich_client, "transactions") == before  # nothing was written
+
+
+def test_a_year_that_is_over_keeps_its_surtax(
+    rich_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TX5 (ADR 0313). 200,000 of gains on 700,000 a year: 50,000, and 3% of the 178,440 above the
+    threshold. On 1 January 2027 the year owes the same, and the new one is counted with 2026's
+    income until it has its own, which moves nothing of 2026."""
+    tax_settings(rich_client, tax_base="nominal", incomes_ils={2026: 700_000})
+    _sold(rich_client, account(rich_client, "Bank"), "WON", "2026-03-04", 10_000, 210_000)
+    surtax = pytest.approx(0.03 * 178_440)
+    due = pytest.approx(50_000 + 0.03 * 178_440)
+
+    def taxes(year: int = 2026) -> tuple[Any, ...]:
+        page = ok(rich_client, "tax-year", year=year)
+        (row,) = (y for y in ok(rich_client, "income")["years"] if y["year"] == year)
+        (cost,) = (y for y in ok(rich_client, "costs")["years"] if y["year"] == year)
+        my_tax = ok(rich_client, "decisions")["after_tax"]["my_tax"]
+        own = page["own"]["tax"]
+        return page["due"], own, row["surtax"], row["left_to_pay"], cost["sales_tax"], my_tax
+
+    assert taxes() == (due, surtax, surtax, due, due, due)
+    _on(monkeypatch, "2027-01-01")
+    for incomes in ({2026: 700_000}, {2026: 700_000, 2027: 0}):
+        tax_settings(rich_client, incomes_ils=incomes)
+        assert taxes() == (due, surtax, surtax, due, due, due)
+        over = ok(rich_client, "tax-year", year=2026)
+        assert over["surtax_room"] is None
+        assert over["income"] == {"amount": 700_000, "since": 2026}
+        assert "surtax" not in " ".join(over["not_modelled"]).lower()
+        new, since = ok(rich_client, "tax-year"), max(incomes)
+        assert new["income"] == {"amount": incomes[since], "since": since}
+        assert new["surtax_room"]["left"] == pytest.approx(721_560 - incomes[since])
+
+
+def test_a_year_before_the_first_income_says_its_surtax_is_missing(
+    rich_client: TestClient,
+) -> None:
+    write_ledger(rich_client)
+    tax_settings(rich_client, incomes_ils={2026: 700_000})
+    first = ok(rich_client, "tax-year")["years"][-1]
+    assert first < 2026
+    past = ok(rich_client, "tax-year", year=first)
+    assert (past["income"], past["of"]["surtax"]) == (None, None)
+    assert "surtax" in " ".join(past["not_modelled"]).lower()
 
 
 def test_where_each_holding_is_sold_and_until_when(rich_client: TestClient) -> None:

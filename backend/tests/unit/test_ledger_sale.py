@@ -41,7 +41,7 @@ def _year(
         0.25,
         0.25,
         rules,
-        None if income is None else tax.Income(income, 2026),
+        [] if income is None else [tax.Income(income, 2026)],
     )
 
 
@@ -136,10 +136,28 @@ def test_january_starts_from_the_loss_this_year_hands_on() -> None:
 
 def test_no_surtax_before_the_year_the_income_was_typed_for() -> None:
     base = tax.Taxed(
-        [(date(2025, 3, 1), 900_000, False)], [], [], None, 0.25, 0.25, LAW, tax.Income(0, 2026)
+        [(date(2025, 3, 1), 900_000, False)], [], [], None, 0.25, 0.25, LAW, [tax.Income(0, 2026)]
     )
     (past, now) = base.years(2026)
     assert (past.surtax, now.surtax) == (None, 0)
+
+
+def test_each_year_is_counted_with_the_last_income_typed_up_to_it() -> None:
+    """TX5: 2023 typed, 2025 typed as none, 2026 typed; each year's gain is 100,000. A year with no
+    row takes the one before it, 0 is an income of nothing, and the order typed in is nothing."""
+    years = range(2022, 2029)
+    incomes = [tax.Income(900_000, 2026), tax.Income(800_000, 2023), tax.Income(0, 2025)]
+    used = {2022: None, 2023: 800_000, 2024: 800_000, 2025: 0, 2026: 900_000, 2027: 900_000}
+    used[2028] = 900_000
+    sold = [(date(y, 3, 1), 100_000.0, False) for y in years]
+    got = tax.Taxed(sold, [], [], None, 0.25, 0.25, LAW, incomes).years(2028)
+    assert [(y.year, y.surtax) for y in got] == [
+        (y, None if x is None else tax.surtax(x, 100_000, y)) for y, x in used.items()
+    ]
+    assert [y.surtax for y in got] == [
+        None,
+        *(pytest.approx(x) for x in (3_000, 3_000, 0, 3_000, 3_000, 3_000)),
+    ]
 
 
 @given(
@@ -154,7 +172,7 @@ def test_a_loss_that_used_every_dividend_leaves_nothing_for_the_surtax(
     issuer = Issuer("share", "US")
     paid = [tax.Dividend(DAY, g, 0, r, issuer) for g, r in zip(gross, rates, strict=False)]
     base = tax.Taxed(
-        [(DAY, -1e6, True)], paid, [], None, 0.25, 0.25, LAW, tax.Income(400_000, 2026)
+        [(DAY, -1e6, True)], paid, [], None, 0.25, 0.25, LAW, [tax.Income(400_000, 2026)]
     )
     (year,) = base.years(2026)
     assert year.surtax == 0
@@ -186,8 +204,8 @@ def test_the_simulated_tax_is_what_the_years_tax_moves_by_when_the_sale_is_writt
     def year(rows: list[Txn]) -> tuple[tax.Taxed, book.Book]:
         ran = book.run(rows, lambda _: 1.0)
         pieces = [(p.day, tax.taxable_ils(p, NOMINAL), False) for p in ran.sold]
-        since = None if income is None else tax.Income(income, 2026)
-        return tax.Taxed(pieces, [], [], (100.0, 2025), 0.25, 0.25, rules, since), ran
+        typed = [] if income is None else [tax.Income(income, 2026)]
+        return tax.Taxed(pieces, [], [], (100.0, 2025), 0.25, 0.25, rules, typed), ran
 
     base, ran = year(txns)
     seller = Seller(ran.holdings[(1, "A")], Terms(fee_min=5, fee_pct=0.001), NOMINAL, DAY, 1.0)

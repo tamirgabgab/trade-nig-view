@@ -114,7 +114,7 @@ class LedgerGoals(BaseModel):
     goals: list[LedgerGoal]
     accounts: list[LedgerGoalAccount] = Field(description="The ones a goal can stand on")
     employer: float = Field(description="The employer's vested shares, in shekels before tax")
-    income_known: bool = Field(description="A yearly income is typed, for the surtax")
+    income_known: bool = Field(description="This year has an income typed, for the surtax")
     warnings: list[str]
 
 
@@ -256,7 +256,7 @@ class _Past:
 
     def work_rate(self, work: float, equity: Equity) -> float:
         """What a shekel of the employer's work income would pay this year."""
-        income = self.desk.base.income
+        income = self.desk.income
         work = max(work, SOME)
         year = self.today.day.year
         points, insurance = equity.points, equity.insurance
@@ -283,7 +283,7 @@ class _Past:
             series.append(self.index)
         rows = engine.whole(self.first, self.end, series)
         rules = settings.portfolio
-        income = self.desk.base.income
+        income = self.desk.income
         return engine.draw(
             goal,
             self.today.day,
@@ -379,7 +379,7 @@ def goals(
             if not x.model
         ],
         employer=employer,
-        income_known=desk.base.income is not None,
+        income_known=desk.income is not None,
         warnings=[
             *(f"{name}: in more than one goal, and counted whole in each" for name in shared),
             *dict.fromkeys(

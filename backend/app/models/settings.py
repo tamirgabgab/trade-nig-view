@@ -106,14 +106,15 @@ from app.models.planner import (
     Provident,
 )
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, TOP_RATE
-from app.planner.income_tax import DEFAULT_POINTS
+from app.planner.income_tax import DEFAULT_POINTS, FIRST_YEAR
 from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
 #: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new
-#: 2%; v6, BT5, moved Agents' start tab to its Home; v7, WV6, keeps notifications a year).
-SCHEMA_VERSION = 7
+#: 2%; v6, BT5, moved Agents' start tab to its Home; v7, WV6, keeps notifications a year; v8, TX5,
+#: gave each year an income of its own).
+SCHEMA_VERSION = 8
 
 #: The light presets (Follow Windows' day) and the dark ones (its night).
 DayTheme = Literal["light", "paper"]
@@ -787,6 +788,21 @@ def settings_v6_to_v7(document: dict[str, object]) -> dict[str, object]:
     if notifications.get("inbox_days") != 30:  # noqa: PLR2004 - the default until v7
         return document
     return {**document, "notifications": {**notifications, "inbox_days": INBOX_DAYS}}
+
+
+def settings_v7_to_v8(document: dict[str, object]) -> dict[str, object]:
+    """TX5: the one yearly income was this year's whenever it was read. It was typed for 2026 (the
+    user's answer) and holds until another is typed, so 2027 keeps it; 0 was "not counted", which
+    is now no row. "Income next year" came on 2027-01-01, so it is 2028's."""
+    portfolio = document.get("portfolio")
+    if not isinstance(portfolio, dict):
+        return document
+    rest = dict(cast("dict[str, object]", portfolio))
+    first, following = rest.pop("yearly_income_ils", None), rest.pop("next_income_ils", None)
+    incomes = {**({"2026": first} if first else {})}
+    if following is not None:
+        incomes["2028"] = following
+    return {**document, "portfolio": {**rest, "incomes_ils": incomes}}
 
 
 class RiskDefaults(BaseModel):
@@ -1888,8 +1904,13 @@ class PortfolioSettings(BaseModel):
     max_fee_pct: float = Field(default=1.0, gt=0, le=100)
     #: A sale's capital gain by the law (the CPI or the dollar as its index) or nominal.
     tax_base: Literal["law", "nominal"] = "law"
-    #: This year's taxable income besides the portfolio, for the surtax (RM1); 0: not counted.
-    yearly_income_ils: float = Field(default=0.0, ge=0, le=1_000_000_000)
+    #: The taxable income besides the portfolio of each year, for the surtax (RM1, TX5). A year
+    #: with none takes the last one before it; before the first the surtax is not counted. 0 is a
+    #: year with no other income. Next year's moves Now, or wait alone until its year starts.
+    incomes_ils: dict[
+        Annotated[int, Field(ge=FIRST_YEAR, le=2100)],
+        Annotated[float, Field(ge=0, le=1_000_000_000)],
+    ] = Field(default_factory=dict[int, float])
     #: The tax on interest from cash (RM11): dollars count as linked, to the dollar; shekels that
     #: are not linked (the 2025 annual-return guide, fields 21 to 23).
     interest_usd_tax_pct: float = Field(default=25.0, ge=0, le=100)
@@ -1905,11 +1926,9 @@ class PortfolioSettings(BaseModel):
     #: The year-end list leaves out a sale that saves less than this many shekels of tax.
     min_saving_ils: float = Field(default=100.0, ge=0, le=1_000_000)
     #: Now, or wait (TX3), and no amount anywhere else: the longest wait it shows, in days to the
-    #: last one before the change; next year's taxable income (None: as this year's); the yearly
-    #: rate a put-off advance earns (None: the Bank of Israel's); and the CPI's yearly rise until a
-    #: later sale (0: today's index).
+    #: last one before the change; the yearly rate a put-off advance earns (None: the Bank of
+    #: Israel's); and the CPI's yearly rise until a later sale (0: today's index).
     max_wait_days: int = Field(default=365, ge=1, le=365)
-    next_income_ils: float | None = Field(default=None, ge=0, le=1_000_000_000)
     wait_rate_pct: float | None = Field(default=None, ge=0, le=100)
     wait_inflation_pct: float = Field(default=0.0, ge=-20, le=100)
     #: The losses the half-year advance counts (RM3): by the Tax Authority's guidance those not
