@@ -58,6 +58,11 @@ a.today {
   padding-left: var(--space-1);
 }
 
+/* A finger's height on the phone (PH3). */
+:global(:root[data-phone]) .check {
+  min-height: 48px;
+}
+
 /* Each kind's colour: the filters, the grid's events and the agenda's say the same. */
 [data-kind='earnings'] {
   --kind: var(--color-accent);

@@ -1,5 +1,6 @@
 import { useSettingsStore } from '../store/settingsStore.ts';
 import './phone.css';
+import { startPhoneChart } from './phoneIndicators.ts';
 
 const hideAmounts = () => {
   const { privacy, set } = useSettingsStore.getState();
@@ -19,6 +20,7 @@ export function startPhone(): void {
   manifest.href = '/manifest.webmanifest';
   document.head.append(manifest);
   if (window.location.hash === '') window.history.replaceState(null, '', '/#/today');
+  startPhoneChart();
   hideAmounts();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') hideAmounts();

@@ -1,5 +1,6 @@
 import { PROFILE_IDS, type ProfileId } from './api/strategies.ts';
 import { localToday } from './components/lessonsView.ts';
+import { onPhone } from './store/onPhone.ts';
 import { useProfileStore } from './store/profileStore.ts';
 import { useUiStore, VIEW_ORDER, type View } from './store/uiStore.ts';
 
@@ -90,6 +91,7 @@ const VIEW_SLUG: Record<View, string> = {
   day: 'day',
   symbol: 'symbol',
   status: 'status',
+  alerts: 'alerts',
 };
 /** A view's name on screen: the window's title, the start-up view, the palette (FL1, ADR 0245). */
 export const VIEW_NAME: Record<View, string> = {
@@ -107,6 +109,7 @@ export const VIEW_NAME: Record<View, string> = {
   day: 'Day',
   symbol: 'Symbol',
   status: 'Status',
+  alerts: 'Alerts',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-');
@@ -166,7 +169,7 @@ export function parseRoute(hash: string): Route | null {
   const path = hash.replace(/^#\/?/, '');
   const [name, tabName, profileName] = (MOVED[path] ?? path).split('/');
   const view = VIEW_ORDER.find((v) => VIEW_SLUG[v] === name || v === name);
-  if (view === undefined) return null;
+  if (view === undefined || (view === 'alerts' && !onPhone())) return null;
   const tab = tabbed(view)
     ? (PAGE_TABS[view].find(([id, label]) => slug(label) === tabName || id === tabName)?.[0] ??
       null)

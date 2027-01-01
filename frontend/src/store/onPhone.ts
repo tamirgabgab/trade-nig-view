@@ -18,4 +18,5 @@ export const PHONE_VIEWS: ReadonlySet<View> = new Set<View>([
   'markets',
   'symbol',
   'status',
+  'alerts',
 ]);

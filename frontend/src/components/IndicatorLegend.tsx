@@ -115,7 +115,7 @@ export function IndicatorLegend({
             {(view.note ?? view.benchmarkNote) !== null && (
               <span className={styles.note}>{view.note ?? view.benchmarkNote}</span>
             )}
-            <span className={styles.actions}>
+            <span data-edits="" className={styles.actions}>
               <IconButton
                 className={styles.action}
                 label={visible ? `Hide ${view.label}` : `Show ${view.label}`}

@@ -105,6 +105,15 @@ const PortfolioPage = lazy(() =>
 const PhoneFrame = lazy(() =>
   import('./phone/PhoneFrame.tsx').then((m) => ({ default: m.PhoneFrame })),
 );
+const PhoneChartBar = lazy(() =>
+  import('./phone/PhoneChartBar.tsx').then((m) => ({ default: m.PhoneChartBar })),
+);
+const PhonePanel = lazy(() =>
+  import('./phone/PhonePanel.tsx').then((m) => ({ default: m.PhonePanel })),
+);
+const PhoneAlerts = lazy(() =>
+  import('./phone/PhoneAlerts.tsx').then((m) => ({ default: m.PhoneAlerts })),
+);
 const PhonePortfolio = lazy(() =>
   import('./phone/PhonePortfolio.tsx').then((m) => ({ default: m.PhonePortfolio })),
 );
@@ -171,6 +180,7 @@ const PAGES: [View, string, PageComponent][] = [
   ['day', 'day', DayPage],
   ['symbol', 'symbol', SymbolPage],
   ['status', 'status', StatusPage],
+  ['alerts', 'alerts', PhoneAlerts], // the phone's alone (PH3)
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
@@ -340,8 +350,17 @@ export function App() {
         <div className={styles.contents} inert={view !== 'chart'}>
           <BacktestPanel className={styles.results} />
           {equitySweep && <EquitySweepPanel className={styles.results} />}
-          <RightSidebar className={styles.right} />
-          <BottomBar className={styles.bottom} />
+          {phone ? (
+            <Suspense fallback={null}>
+              <PhonePanel />
+              <PhoneChartBar className={styles.bottom} />
+            </Suspense>
+          ) : (
+            <>
+              <RightSidebar className={styles.right} />
+              <BottomBar className={styles.bottom} />
+            </>
+          )}
         </div>
       )}
       {/* Over the chart, which stays mounted once visited (its state and data survive the visit). A page stays

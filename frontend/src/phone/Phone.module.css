@@ -4,6 +4,7 @@
   grid-area: top;
   align-items: center;
   min-width: 0;
+  height: 48px;
   padding-inline: var(--space-4) var(--space-1);
   background: var(--color-bg);
 }
@@ -69,7 +70,7 @@
   font-weight: 600;
 }
 
-:is(.item, .symbol, .choice):focus-visible {
+:is(.item, .symbol, .choice, .row, .line, .ranges > *):focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: -2px;
 }
@@ -100,6 +101,180 @@
   font-size: var(--text-title);
   text-align: start;
   cursor: pointer;
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+}
+
+.choice small {
+  color: var(--color-text-muted);
+}
+
+/* Under the chart (PH3): two buttons, then the ranges, which scroll: one pixel past the screen and
+   Android shrinks the whole app. */
+.bar {
+  display: flex;
+  height: 48px;
+  background: var(--color-bg);
+}
+
+.ranges {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ranges > * {
+  flex: none;
+  min-width: 48px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.ranges > [aria-pressed='true'] {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.ranges > a {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+/* Held sideways, the chart has the whole screen; turned back, the rows are there again. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .top[data-chart],
+  .nav[data-chart],
+  .bar {
+    display: none;
+  }
+}
+
+/* A sheet from the bottom over the chart: a watchlist, the news. */
+.panel {
+  align-self: flex-end;
+  width: 100%;
+  max-height: 80vh;
+}
+
+.list {
+  flex: none;
+  margin: 0 var(--space-4) var(--space-2);
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.rows h3 {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+/* Two lines: the symbol and its price, then its name and the change; its month between them. */
+.row {
+  display: grid;
+  grid-template-areas: 'name spark price' 'about spark change';
+  grid-template-columns: minmax(0, 1fr) auto 6rem;
+  column-gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row > small {
+  grid-area: about;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row > svg {
+  grid-area: spark;
+}
+
+.row > strong {
+  grid-area: price;
+  text-align: end;
+}
+
+.row > span:last-child {
+  grid-area: change;
+  text-align: end;
+}
+
+.row[aria-current] > .name {
+  color: var(--color-accent-text);
+}
+
+.up {
+  color: var(--color-gain-text);
+}
+
+.down {
+  color: var(--color-loss-text);
+}
+
+.flat,
+.note {
+  color: var(--color-text-muted);
+}
+
+.note {
+  margin: 0;
+}
+
+/* The alerts (PH3). */
+.lines {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.lines > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.line {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+}
+
+.line > small {
+  display: grid;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
 }
 
 /* The portfolio (PH2). */

@@ -3009,6 +3009,8 @@
     "(the phone's app) Views › Today, Portfolio, Chart, Markets, More › Alerts, Calendar, Status": "guide-phone#the-app",
     "(the phone's app) Portfolio › More of the portfolio › Decisions, Allocation, Risk, Stress, Goals": "guide-phone#the-app",
     "(the phone's app) Portfolio › Holdings › Last session, Since bought, a holding, Open its page": "guide-phone#the-app",
-    "(the phone's app) Chart › Symbol search, Interval": "guide-phone#the-app"
+    "(the phone's app) Chart › Symbol search, Interval, Watchlists, Indicators › EMA 20 to MACD, 1 day to All data": "guide-phone#the-chart",
+    "(the phone's app) Alerts › a line of what rang, of an alert or of a watcher, Show more": "guide-phone#alerts-the-calendar-and-markets",
+    "(the phone's app) Calendar › Filters; Markets › Sectors › Period, a sector, a stock": "guide-phone#alerts-the-calendar-and-markets"
   }
 }

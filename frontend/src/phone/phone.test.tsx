@@ -174,7 +174,8 @@ describe('the phone (PH2)', () => {
     expect(button('More')).toHaveAttribute('aria-current', 'page');
     await user.click(button('More'));
     await user.click(screen.getByRole('button', { name: 'Alerts' }));
-    expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
+    expect(useUiStore.getState().view).toBe('alerts');
+    await user.click(button('Chart'));
     // The chart's row: its symbol opens the search, its interval is a list.
     expect(screen.getByRole('button', { name: /^Symbol search/ })).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox', { name: 'Interval' }), {

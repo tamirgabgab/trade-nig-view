@@ -218,6 +218,53 @@
   font-weight: 600;
 }
 
+/* The sectors as a list (PH3): a row each, and its stocks under it. */
+.sectors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sectors > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sector,
+.member {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.sector > svg {
+  color: var(--color-text-muted);
+}
+
+details[open] > .sector > svg {
+  rotate: 90deg;
+}
+
+.member {
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  padding: 0 0 0 24px;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.member .name {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The macro values: a name, then the value and when, then the change from the one before. */
 .macro {
   display: grid;

@@ -41,8 +41,7 @@ const MORE: readonly Choice[] = [
   [
     'Alerts',
     () => {
-      ui().setView('chart'); // its panel is the chart's
-      ui().openSidebar('alerts');
+      ui().setView('alerts');
     },
     BellRing,
   ],
@@ -84,7 +83,7 @@ export function PhoneFrame() {
   const inBar = BAR.some(([v]) => v === view);
   return (
     <>
-      <header className={styles.top}>
+      <header className={styles.top} data-chart={view === 'chart' || undefined}>
         {view === 'chart' ? <ChartTitle /> : <h1 className={styles.title}>{VIEW_NAME[view]}</h1>}
         <IconButton
           label="Hide amounts"
@@ -96,7 +95,7 @@ export function PhoneFrame() {
         />
         <InboxButton />
       </header>
-      <nav className={styles.nav} aria-label="Views">
+      <nav className={styles.nav} data-chart={view === 'chart' || undefined} aria-label="Views">
         {BAR.map(([to, Icon]) => (
           <button
             key={to}

@@ -20,6 +20,13 @@
   animation: toast-in var(--duration-base) var(--ease-out);
 }
 
+/* On the phone (PH3) it is as wide as the screen and above the bar of views. */
+:global(:root[data-phone]) .toast {
+  bottom: calc(56px + var(--space-4));
+  width: calc(100vw - 2 * var(--space-4));
+  white-space: normal;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;

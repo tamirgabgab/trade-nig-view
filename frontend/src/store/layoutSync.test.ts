@@ -240,18 +240,16 @@ describe('layout sync', () => {
     expect(useHistoryStore.getState().past).toEqual([]);
   });
 
-  it('on the phone shows the computer’s layout and never saves one (PH1)', async () => {
+  it('on the phone neither reads the computer’s layout nor saves one: its chart is its own (PH3)', async () => {
     localStorage.setItem('chartlab.phone', '1');
     backend({ Unnamed: 3 });
+    const before = useChartStore.getState().symbol;
     const stop = startLayoutSync();
-    await waitFor(() => {
-      expect(useChartStore.getState().symbol).toBe('NVDA');
-    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(useChartStore.getState().symbol).toBe(before);
     useChartStore.getState().setSymbol('MSFT');
     await saveNow();
-    saveLayoutNow();
-    expect(useUiStore.getState().toast?.message).toBe('Layouts are saved on the computer');
-    expect(puts).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
     stop();
   });
 

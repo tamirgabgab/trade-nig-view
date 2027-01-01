@@ -1,9 +1,10 @@
-import { marketDay, valueOf, type MarketGroup, type Returns } from '../api/markets.ts';
+import type { MarketGroup } from '../api/markets.ts';
 import { HEAT_FULL, signedPercent } from '../research/format.ts';
 import research from '../research/Research.module.css';
 import { SectorTreemap } from '../research/SectorTreemap.tsx';
 import { Survivorship } from '../research/Survivorship.tsx';
 import styles from './Markets.module.css';
+import { memberValue } from './memberValue.ts';
 
 /**
  * The sector map (G5-3, G5-6): G4's treemap of every member, coloured by the day's change or a
@@ -26,10 +27,7 @@ export function MarketMap({
 }) {
   const full = HEAT_FULL[period] ?? 0.3;
   const day = period === '1D';
-  // On the day, a stock behind or ahead of its market's session is plain: not set against it.
-  const sessions = new Map(groups.map((g) => [g.market, marketDay(groups, g.market).session]));
-  const value = (q: Returns, market: string) =>
-    day && q.session !== sessions.get(market) ? null : valueOf(q, period);
+  const value = memberValue(groups, period);
   return (
     <section className={styles.card} aria-labelledby="markets-map">
       <div className={styles.cardHead}>
