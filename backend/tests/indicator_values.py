@@ -25,8 +25,9 @@ import numpy as np
 
 from app.backtest.signals import IndicatorSource
 from app.data.universe import Universe
+from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG
-from app.indicators.registry import IndicatorSpec, InvalidParamsError, ParamValue
+from app.indicators.registry import IndicatorSpec, ParamValue
 from app.models.bars import BarFrame, FloatArray, Interval
 from tests.golden.harness import ATOL, RTOL, golden_frames
 from tests.golden.test_golden_bands_oscillators import hourly_frame
@@ -37,24 +38,26 @@ AAPL = next(i for i in Universe.load(E2E / "universe.toml").symbols if i.symbol 
 BLOCK = 100
 BARS = 800  # the newest: past the longest default window (500 bars and 21 more)
 
-#: Every function of the expression language, and the names of a bar.
+#: Every function of the expression language on prices alone, the names of a bar, and the last one
+#: on other indicators: it says nothing of the language in a round that changes those (``moved``).
 EXPRESSIONS = (
     "lag(close, 3) + change(open, 5) + pct(high, 2) + abs(low - close) + log(volume)",
     "mean(close, 7) + std(close, 20) + zscore(hl2, 30) + slope(hlc3, 9)",
     "highest(high, 12) - lowest(low, 12) + sqrt(ohlc4) + sign(change(hlcc4, 1))",
     "rising(close, 2) or falling(close, 4)",
     "cross_above(close, mean(close, 9)) or cross_below(close, mean(close, 20))",
-    "min(close, open, rsi(length=14)) + max(close, ema(length=9))",
-    'days_to("holiday") + 100 * days_to("early_close") + weekday + month',
+    "min(close, open, hl2) + max(close, mean(close, 9))",
+    'days_to("holiday") + 100 * days_to("early_close")',
+    "weekday + 10 * month",
     "hour * 60 + minute",
     "within(close > open, 3) and count(close > open, 10) >= 5",
     "bars_since(close > open, 20) < 2",
-    "close > open then close < open within 1 to 5 while rsi(length=14) > 40",
-    "if(close > open, percentile_rank(close, 50), clip(rsi(length=14), 40, 60))",
+    "close > open then close < open within 1 to 5 while close > mean(close, 50)",
+    "if(close > open, percentile_rank(close, 50), clip(zscore(close, 14), -1, 1))",
     "held(close > mean(close, 20), 3)",
-    "at_least(2, close > open, rsi(length=14) > 50, volume > mean(volume, 20))",
-    "score(close > open, 2, rsi(length=14) > 50, 1.5)",
-    "schmitt(rsi(length=14), 60, 40)",
+    "at_least(2, close > open, close > mean(close, 14), volume > mean(volume, 20))",
+    "score(close > open, 2, close > mean(close, 14), 1.5)",
+    "schmitt(zscore(close, 14), 1, -1)",
     "latch(close > highest(lag(high, 1), 10), close < lowest(lag(low, 1), 10))",
     "toggle(cross_above(close, mean(close, 9)), cross_below(close, mean(close, 9)))",
     "value_when(close > open, close) - lag(close, 1)",
@@ -62,6 +65,7 @@ EXPRESSIONS = (
     "lowest_since(cross_above(close, mean(close, 9)), low)",
     "count_since(close > open, cross_above(close, mean(close, 9)))",
     "rose(close > open) or fell(close > mean(close, 9))",
+    "rsi(length=14) + ema(length=9)",
 )
 
 Values = dict[str, dict[str, list[list[float]]]]  # of a variant, each output's blocks
@@ -193,7 +197,7 @@ def moved(spec: IndicatorSpec) -> str | None:
     for at, outputs in recorded()[spec.id][1].items():
         try:
             now, inner = _read(spec, at)
-        except InvalidParamsError:
+        except ChartLabError:  # a parameter, an option or a function that is no more
             return f"{at}: no longer accepted"
         for output, was in outputs.items():
             if (output not in now or _differs(now[output], was)) and not any(map(_changed, inner)):

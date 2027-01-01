@@ -30,7 +30,7 @@ block). The expression language is held by expressions that use each of its func
 
 - **An addition is no move.** A new option, output or function fails only until the command records it, under the same version: no account's numbers changed.
 - **An expression does not move with what it reads.** It gives other numbers when its RSI does, and the RSI's new version says so to the accounts that read it. Only a
-  change of the language itself needs a version of `expr` and `expr_price`.
+  change of the language itself needs a version of `expr` and `expr_price`, so each of its functions is recorded on prices alone.
 
 ## Limits
 - An account from before this round takes its versions from its next run, with no mark: what it was computed with until then is not known.

@@ -11,6 +11,7 @@ import pytest
 
 from app.analysis.expr_eval import FUNCTIONS
 from app.indicators.catalog import CATALOG
+from app.indicators.expr import compiled
 from app.indicators.ma import MA_TYPES
 from app.models.bars import FloatArray
 from tests import indicator_values
@@ -40,8 +41,8 @@ def test_every_output_has_a_value_in_what_is_recorded() -> None:
         for output in CATALOG[spec_id].outputs:
             name = output.name
             assert any(sum(of[name][0]) > 0 for of in values.values()), f"{spec_id}: {name}"
-    missing = [name for name in FUNCTIONS if not any(f"{name}(" in text for text in EXPRESSIONS)]
-    assert missing == []
+    plain = [text for text in EXPRESSIONS if not compiled(text).indicators]
+    assert [name for name in FUNCTIONS if not any(f"{name}(" in text for text in plain)] == []
 
 
 def _bend(
@@ -89,6 +90,15 @@ def test_an_expression_does_not_move_with_what_it_reads(monkeypatch: pytest.Monk
     assert moved(CATALOG["expr"]) is None
     _bend(monkeypatch, "expr", bend)
     assert moved(CATALOG["expr"]) is not None
+
+
+def test_what_is_no_longer_accepted_is_a_move(monkeypatch: pytest.MonkeyPatch) -> None:
+    rsi = CATALOG["rsi"]
+    params = tuple(replace(p, name="period") if p.name == "length" else p for p in rsi.params)
+    monkeypatch.setitem(CATALOG, "rsi", replace(rsi, params=params))
+    compiled.cache_clear()
+    assert str(moved(CATALOG["expr"])).endswith("no longer accepted")
+    compiled.cache_clear()
 
 
 def test_an_addition_moves_nothing_and_waits_to_be_recorded(
