@@ -1,9 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
 import { ApiError } from '../api/client.ts';
-import { fetchDrawings, saveDrawings } from '../api/drawings.ts';
+import { drawingsQuery, fetchDrawings, saveDrawings } from '../api/drawings.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { DrawingManager, TOOL_LABELS } from '../drawings/manager.ts';
 import type { Drawing } from '../drawings/types.ts';
@@ -36,7 +36,18 @@ export function useDrawingsSync(symbol: string): void {
     [],
   );
 
+  // A phone only shows them, and keeps them with what else it read (PH4).
+  const phone = onPhone();
+  const shown = useQuery({ ...drawingsQuery(symbol), enabled: phone }).data;
   useEffect(() => {
+    if (!phone) return;
+    const { load, unload } = useDrawingStore.getState();
+    if (shown === undefined) unload();
+    else load(shown.symbol, shown.revision, shown.drawings);
+  }, [phone, shown]);
+
+  useEffect(() => {
+    if (phone) return;
     // The previous symbol's drawings must not show (or be edited) on this one meanwhile.
     useDrawingStore.getState().unload();
     const controller = new AbortController();
@@ -56,7 +67,7 @@ export function useDrawingsSync(symbol: string): void {
     return () => {
       controller.abort();
     };
-  }, [symbol]);
+  }, [symbol, phone]);
 
   // One save at a time: each builds on the revision the previous one returned. A change made
   // while a save is in flight is saved right after it; so are the drawings a symbol switch left.

@@ -25,6 +25,8 @@ import { useChartStore } from '../store/chartStore.ts';
 import { toggleAmounts, useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type View } from '../store/uiStore.ts';
 import { Choices, type Choice } from './Choices.tsx';
+import { Away } from './Away.tsx';
+import { forget, useKeeping } from './kept.ts';
 import styles from './Phone.module.css';
 
 const ui = useUiStore.getState;
@@ -94,6 +96,7 @@ export function PhoneFrame() {
           onClick={toggleAmounts}
         />
         <InboxButton />
+        <Away />
       </header>
       <nav className={styles.nav} data-chart={view === 'chart' || undefined} aria-label="Views">
         {BAR.map(([to, Icon]) => (
@@ -130,9 +133,32 @@ export function PhoneFrame() {
           onClose={() => {
             setMore(false);
           }}
-        />
+        >
+          <Keeping />
+        </Choices>
       )}
     </>
+  );
+}
+
+/** Whether what is read is kept (PH4). Turned off, what was kept is deleted at once. */
+function Keeping() {
+  const on = useKeeping((s) => s.on);
+  return (
+    <label className={`${styles.choice} ${styles.keep}`}>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={() => {
+          useKeeping.setState({ on: !on });
+          if (on) forget().catch(() => undefined); // no store in this browser: nothing was kept
+        }}
+      />
+      <span>
+        Keep what I read
+        <small>For seven days on this phone, amounts too, for when the computer is off</small>
+      </span>
+    </label>
   );
 }
 

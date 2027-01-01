@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
@@ -22,7 +23,11 @@ function parse(body: unknown): Backups {
 }
 
 export const useBackups = () =>
-  useQuery({ queryKey: KEY, queryFn: ({ signal }) => apiGet('/backups', parse, { signal }) });
+  useQuery({
+    queryKey: KEY,
+    queryFn: ({ signal }) => apiGet('/backups', parse, { signal }),
+    enabled: !onPhone(), // the computer's (PH4)
+  });
 
 /** Back `app.db` up now; the answer (a failure in its `warning`) replaces the list. */
 export function useBackUpNow(): () => Promise<Backups> {

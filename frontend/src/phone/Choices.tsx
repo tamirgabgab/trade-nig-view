@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -11,10 +12,12 @@ export function Choices({
   title,
   choices,
   onClose,
+  children,
 }: {
   title: string;
   choices: readonly Choice[];
   onClose: () => void;
+  children?: ReactNode;
 }) {
   return (
     <ModalShell title={title} onClose={onClose} className={styles.sheet}>
@@ -35,6 +38,7 @@ export function Choices({
           </li>
         ))}
       </ul>
+      {children}
     </ModalShell>
   );
 }

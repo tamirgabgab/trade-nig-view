@@ -9,9 +9,19 @@ const said = document.getElementById('said');
 fetch('/api/health').then(
   (answer) => {
     if (answer.ok) enter();
+    else if (answer.status === 401) forget();
   },
   () => undefined,
 );
+
+// Disconnected, or never paired: nothing an earlier pairing read stays on this phone (PH4).
+function forget() {
+  localStorage.clear();
+  sessionStorage.clear();
+  indexedDB.deleteDatabase('chartlab-kept'); // the names are src/phone/kept.ts's
+  void caches.delete('chartlab-shell');
+  void navigator.serviceWorker.getRegistration().then((worker) => worker?.unregister());
+}
 
 function enter() {
   localStorage.setItem('chartlab.phone', '1'); // the app reads it: store/onPhone.ts

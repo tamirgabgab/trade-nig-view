@@ -401,7 +401,7 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
-      <ServerDown />
+      {!phone && <ServerDown />}
       <WindowTitle />
       <SymbolSearchDialog />
       <OnceOpened modals={['synthetic', 'syntheticDelete']}>

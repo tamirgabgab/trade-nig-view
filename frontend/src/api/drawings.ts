@@ -1,3 +1,5 @@
+import { queryOptions } from '@tanstack/react-query';
+
 import { RETURN_UNITS } from '../drawings/measure.ts';
 import type { Drawing, DrawingType, FibLevel, LineStyle, ReturnUnit } from '../drawings/types.ts';
 import { POINT_COUNT } from '../drawings/types.ts';
@@ -90,6 +92,13 @@ export function fetchDrawings(symbol: string, signal?: AbortSignal): Promise<Dra
     signal ? { signal } : {},
   );
 }
+
+/** The phone's read of them: kept with the rest for when the computer is off (PH4). */
+export const drawingsQuery = (symbol: string) =>
+  queryOptions({
+    queryKey: ['drawings', symbol],
+    queryFn: ({ signal }) => fetchDrawings(symbol, signal),
+  });
 
 /** Save the whole list on top of `revision` (409 revision_conflict when it is stale). */
 export function saveDrawings(
