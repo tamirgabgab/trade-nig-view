@@ -11,6 +11,7 @@ import { useHeldSubmit } from './useHeldSubmit.ts';
  * inside it. The typed text is kept while editing and committed on Enter or when the field is
  * left, if it is a number within the bounds; else the text stays, the field is marked and says
  * why under it until it is fixed (Escape brings the stored value back), and its form is not sent.
+ * With `onClear` it may be empty (TX3): `value` is then null, and `placeholder` says what is used.
  */
 export function NumberField({
   label,
@@ -23,6 +24,8 @@ export function NumberField({
   step,
   kind,
   inline = false,
+  placeholder,
+  onClear,
   onCommit,
 }: {
   /** The accessible name; also the visible label unless `text` is given. */
@@ -31,7 +34,7 @@ export function NumberField({
   text?: string;
   /** Shown inside the field (₪, $, %, bps): see NumberInput. */
   unit?: string | undefined;
-  value: number;
+  value: number | null;
   /** What it holds (its width, UX1): see NumberInput. */
   kind?: NumberKind | undefined;
   /** Inclusive lower bound. */
@@ -42,6 +45,8 @@ export function NumberField({
   step: number;
   /** In a one-line toolbar: the label beside the field, not above it. */
   inline?: boolean;
+  placeholder?: string | undefined;
+  onClear?: () => void;
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -56,16 +61,22 @@ export function NumberField({
   const input = useRef<HTMLInputElement>(null);
   useHeldSubmit(input);
   const bounds = { min, max, above };
-  const check = (typed: string) =>
-    typed.trim() === '' ? rangeProblem(Number.NaN, bounds) : rangeProblem(Number(typed), bounds);
+  const empty = (typed: string) => typed.trim() === '';
+  /** Half a number ("-", "1e"): the input gives it as empty, and in an empty field tells no one. */
+  const half = () => input.current?.validity.badInput === true;
+  const check = (typed: string) => {
+    if (!empty(typed)) return rangeProblem(Number(typed), bounds);
+    return onClear !== undefined && !half() ? null : rangeProblem(Number.NaN, bounds);
+  };
 
   /** Takes what is typed, if it fits; false when it is refused. */
   const commit = (): boolean => {
-    if (draft === null) return true;
-    const why = check(draft);
+    const why = draft === null && !half() ? null : check(draft ?? '');
     setProblem(why);
     if (why !== null) return false;
-    onCommit(Number(draft));
+    if (draft === null) return true;
+    if (empty(draft)) onClear?.();
+    else onCommit(Number(draft));
     setDraft(null);
     return true;
   };
@@ -80,7 +91,8 @@ export function NumberField({
         min={min ?? above}
         max={max}
         step={step}
-        value={draft ?? value}
+        placeholder={placeholder}
+        value={draft ?? value ?? ''}
         problem={problem}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -92,8 +104,9 @@ export function NumberField({
           if (event.key === 'Enter') {
             // Taken, a form is sent as usual: flushSync first, so its onSubmit sees the value.
             if (!flushSync(commit)) event.preventDefault();
-          } else if (event.key === 'Escape' && draft !== null) {
+          } else if (event.key === 'Escape' && (draft !== null || half())) {
             event.stopPropagation(); // undo the typing, not close a dialog
+            if (half()) event.currentTarget.value = ''; // React sees no change from empty to empty
             setDraft(null);
             setProblem(null);
           }

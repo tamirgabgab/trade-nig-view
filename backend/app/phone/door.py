@@ -131,6 +131,7 @@ _COMPUTED = (
     "/indicators/compute",
     "/planner/equity-compare",
     "/ledger/net-worth",
+    "/ledger/wait",
     "/ledger/year-end",
 )
 

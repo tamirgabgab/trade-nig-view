@@ -1904,6 +1904,14 @@ class PortfolioSettings(BaseModel):
     bank_year: Literal["unknown", "trade", "settlement"] = "unknown"
     #: The year-end list leaves out a sale that saves less than this many shekels of tax.
     min_saving_ils: float = Field(default=100.0, ge=0, le=1_000_000)
+    #: Now, or wait (TX3), and no amount anywhere else: the longest wait it shows, in days to the
+    #: last one before the change; next year's taxable income (None: as this year's); the yearly
+    #: rate a put-off advance earns (None: the Bank of Israel's); and the CPI's yearly rise until a
+    #: later sale (0: today's index).
+    max_wait_days: int = Field(default=365, ge=1, le=365)
+    next_income_ils: float | None = Field(default=None, ge=0, le=1_000_000_000)
+    wait_rate_pct: float | None = Field(default=None, ge=0, le=100)
+    wait_inflation_pct: float = Field(default=0.0, ge=-20, le=100)
     #: The losses the half-year advance counts (RM3): by the Tax Authority's guidance those not
     #: used yet, of accounts with no tax withheld and of earlier years; ``lenient`` the ones of
     #: accounts with tax withheld too; ``strict`` the same half-year's only.

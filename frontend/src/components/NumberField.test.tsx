@@ -56,6 +56,24 @@ describe('NumberField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a number from 0 to 5.');
   });
 
+  it('says half a number typed in an empty field, which no change tells of', () => {
+    const clear = vi.fn();
+    const commit = vi.fn();
+    render(
+      <NumberField label="R" value={null} max={9} step={1} onClear={clear} onCommit={commit} />,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'R' });
+    const half = vi.spyOn(input as HTMLInputElement, 'validity', 'get');
+    half.mockReturnValue({ badInput: true } as ValidityState);
+    fireEvent.blur(input);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    half.mockRestore(); // deleted again: no change tells of that either
+    fireEvent.blur(input);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(clear).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('drops a refused value when the stored one changes from outside', () => {
     const field = (value: number) => (
       <NumberField label="Cost" value={value} min={0} max={5} step={1} onCommit={vi.fn()} />

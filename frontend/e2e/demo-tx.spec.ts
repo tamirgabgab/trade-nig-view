@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
@@ -6,7 +6,8 @@ import { israelToday, taxYear } from './ledgerSeed.ts';
 
 /**
  * Phase TX's demo: one tax year on a page (TX2), who takes its tax, what could still lower it,
- * what 31 December ends, and the last day to sell by exchange with the bank's answer (TX1).
+ * what 31 December ends, and the last day to sell by exchange with the bank's answer (TX1); and a
+ * sale today beside one on the next day that changes its tax (TX3).
  * `scripts/demo-videos TX` records it. It makes its own ledger and holds on any day of the year.
  */
 
@@ -18,30 +19,32 @@ const shekels = (text: string | null) => {
   return Number(digits.replace(/,/g, '')) * (minus ? -1 : 1);
 };
 
+/** An account with no fee, whose bank withholds the tax or not; its id. */
+const open = async (page: Page, name: string, withheld: boolean) => {
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name, currency: 'ILS', kind: 'brokerage' },
+  });
+  const { id } = (await made.json()) as { id: number };
+  const terms = { fee_min: 0, fee_pct: 0, tax_exempt: null, tax_withheld: withheld };
+  const kept = await page.request.put(`/api/ledger/accounts/${String(id)}/terms`, { data: terms });
+  expect(kept.ok()).toBe(true);
+  return id;
+};
+
+const adder = (page: Page) => async (account_id: number, row: object) => {
+  const saved = await page.request.post('/api/ledger/transactions', {
+    data: { account_id, ...row },
+  });
+  expect(saved.ok()).toBe(true);
+};
+
 test('one tax year on a page, and the last day to sell in it (TX1, TX2)', async ({ page }) => {
   await freshStart(page);
   await clearLedger(page);
-  const open = async (name: string, withheld: boolean) => {
-    const made = await page.request.post('/api/ledger/accounts', {
-      data: { name, currency: 'ILS', kind: 'brokerage' },
-    });
-    const { id } = (await made.json()) as { id: number };
-    const terms = { fee_min: 0, fee_pct: 0, tax_exempt: null, tax_withheld: withheld };
-    const kept = await page.request.put(`/api/ledger/accounts/${String(id)}/terms`, {
-      data: terms,
-    });
-    expect(kept.ok()).toBe(true);
-    return id;
-  };
-  const [bank, broker] = [await open('Bank', true), await open('Broker', false)];
+  const [bank, broker] = [await open(page, 'Bank', true), await open(page, 'Broker', false)];
   const [year, last] = [String(taxYear()), String(taxYear() - 1)];
   const usd = { currency: 'USD', day: '2025-01-06' };
-  const add = async (account_id: number, row: object) => {
-    const saved = await page.request.post('/api/ledger/transactions', {
-      data: { account_id, ...row },
-    });
-    expect(saved.ok()).toBe(true);
-  };
+  const add = adder(page);
   try {
     // The bank: a gain this year, and a share far below its cost that is still held. The broker: a
     // smaller gain. And a sale of last year's last day.
@@ -197,5 +200,112 @@ test('one tax year on a page, and the last day to sell in it (TX1, TX2)', async 
     );
   } finally {
     await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('a sale now, or on the next day that changes its tax (TX3)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  const [bank, broker] = [await open(page, 'Bank', true), await open(page, 'Broker', false)];
+  const usd = { currency: 'USD', day: '2025-01-06' };
+  const add = adder(page);
+  try {
+    // The bank: a gain this year and a share far below its cost. The broker: a large gain held.
+    await add(bank, { kind: 'deposit', ...usd, amount: 90_000 });
+    await add(bank, { kind: 'buy', ...usd, symbol: 'AAPL', units: 1_000, price: 5 });
+    await add(bank, { kind: 'buy', ...usd, symbol: 'MSFT', units: 20, price: 3_000 });
+    const sold = {
+      ...usd,
+      symbol: 'AAPL',
+      units: 1_000,
+      price: 90,
+      day: `${String(taxYear())}-01-01`,
+    };
+    await add(bank, { kind: 'sell', ...sold });
+    await add(broker, { kind: 'deposit', ...usd, amount: 20_000 });
+    await add(broker, { kind: 'buy', ...usd, symbol: 'SPY', units: 1_000, price: 20 });
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const tax = region.getByRole('region', { name: 'The tax year', exact: true });
+    const waits = tax.getByRole('table', { name: 'Now, or wait', exact: true });
+    const next = String(taxYear() + 1);
+    const loss = waits.getByRole('row', { name: /^MSFT \(Bank\)/ });
+    const gain = waits.getByRole('row', {
+      name: new RegExp(`^SPY \\(Broker\\).*in ${next}’s tax`),
+    });
+
+    await demoStep(
+      page,
+      '2462',
+      'A loss this year’s gains would use: what waiting for January costs, and the price it needs',
+      async () => {
+        await expect(loss).toContainText(`in ${next}’s tax`);
+        const cells = await loss.getByRole('cell').allInnerTexts();
+        expect(cells[1]).toMatch(/^−₪[\d,.]+ to ₪0\.00$/);
+        expect(cells[2]).toMatch(/^\$[\d,.]+ \(\+/);
+        expect(cells[3]).toMatch(/^\d+\.\d\d% of [\d,]+ periods$/);
+      },
+    );
+
+    await demoStep(
+      page,
+      '2463',
+      'Both sides of it, for the units you type: half of it has half the proceeds',
+      async () => {
+        await loss.getByRole('button', { name: /^Both sides of MSFT/ }).click();
+        const sides = tax.getByRole('region', { name: 'Both sides of MSFT (Bank)' });
+        const proceeds = sides
+          .getByRole('row', { name: /^Proceeds/ })
+          .getByRole('cell')
+          .first();
+        const whole = shekels(await proceeds.textContent());
+        await expect(sides.getByRole('row', { name: /^Tax it adds/ })).toContainText('saves ₪');
+        await sides.getByRole('textbox', { name: /^Units/ }).fill('10');
+        await expect
+          .poll(async () => shekels(await proceeds.textContent()))
+          .toBeCloseTo(whole / 2, 1);
+      },
+    );
+
+    await demoStep(
+      page,
+      '2464',
+      'No tax withheld: its advance waits half a year, and the rate beside the table says what for',
+      async () => {
+        const rate = tax.getByRole('spinbutton', { name: 'Yearly rate for an advance put off' });
+        await expect(rate).toHaveAttribute('placeholder', /\d/); // the Bank of Israel's
+        await rate.fill('4');
+        await rate.press('Enter');
+        await expect(gain).toContainText('of interest');
+        await expect(tax.getByText(/at 4\.00% a year/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '2465',
+      'With another income next year in Settings › Tax: the surtax that waiting saves, and the fall it covers',
+      async () => {
+        await region.getByRole('button', { name: 'Change tax rules' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        for (const [label, typed] of [
+          ['Yearly income besides the portfolio', '1000000'],
+          ['Income next year', '0'],
+        ] as const) {
+          const field = settings.getByLabel(label);
+          await field.fill(typed);
+          await field.press('Enter');
+        }
+        await page.keyboard.press('Escape');
+        await expect(settings).toBeHidden();
+        await expect(gain.getByRole('cell').nth(1)).toHaveText(/^\+₪/);
+        await expect(gain.getByRole('cell').nth(2)).toHaveText(/^\$[\d,.]+ \(−/);
+        await expect(tax.getByText('₪0.00 of income next year')).toBeVisible();
+      },
+    );
+  } finally {
+    await clearLedger(page);
   }
 });

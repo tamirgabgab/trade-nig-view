@@ -104,10 +104,12 @@ class Indexes:
     rate: Rate
     cpi: MacroSeries | None
     base: TaxBase = "law"
+    #: How far the CPI is taken to rise after today, for a sale put off (TX3).
+    ahead: float = 1.0
 
     def cpi_rise(self, p: Piece) -> float:
         """The CPI's rise from the piece's buy day to its sale day."""
-        return self.rise(p.buy_day, p.day)
+        return self.rise(p.buy_day, p.day) * self.ahead
 
     def rise(self, since: date, day: date) -> float:
         """The CPI known on ``day`` over the one known on ``since``, each from 1994 on; 1 without

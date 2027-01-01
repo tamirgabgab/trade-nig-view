@@ -808,6 +808,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await region.getByRole('table', { name: "Funds' yearly fees" }).waitFor();
     await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
+    await region.getByRole('table', { name: 'Now, or wait' }).waitFor();
     await collect('Portfolio: income and tax');
     // RM3: the sales of the account abroad, a half-year of them reported.
     const papers = region.getByRole('region', { name: 'Tax papers' });

@@ -584,6 +584,22 @@ export const useLedgerTaxYear = (year: number | null, settings: unknown) =>
     retry: false, // its refusal is the answer
   });
 
+/* TX3 (ADR 0311): a sale today beside the same sale on a later day. Computed and returned. */
+export type LedgerWait = Schemas['LedgerWait'];
+export type LedgerWaitLine = LedgerWait['lines'][number];
+
+/** Every holding, or one with the units of it. */
+export const useLedgerWait = (body: Schemas['LedgerWaitIn'], settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'wait', body, settings],
+    queryFn: async () => {
+      await savedNow();
+      return apiPost('/ledger/wait', body, (b) => checked(b, 'lines', 'wait') as LedgerWait);
+    },
+    placeholderData: keepPreviousData,
+    retry: false, // its refusal is the answer
+  });
+
 /* RM3 (ADR 0225): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
 export type LedgerTaxPapers = Schemas['LedgerTaxPapers'];
 export type LedgerAbroadLine = Schemas['LedgerAbroadLine'];

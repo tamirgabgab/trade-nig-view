@@ -6628,6 +6628,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/wait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Now Or Wait
+         * @description Each holding sold today, beside the same sale on the next days that change its tax. Nothing
+         *     is written.
+         */
+        post: operations["now_or_wait_api_ledger_wait_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/year-end": {
         parameters: {
             query?: never;
@@ -26460,6 +26481,199 @@ export interface components {
             /** Units */
             units: number;
         };
+        /** LedgerWait */
+        LedgerWait: {
+            /**
+             * Lines
+             * @description Those a day changes by `least` or more, the most first
+             */
+            lines: components["schemas"]["LedgerWaitLine"][];
+            /**
+             * Least
+             * @description Settings > Tax's smallest saving listed
+             */
+            least: number;
+            /**
+             * Max Days
+             * @description The longest wait shown (Settings > Tax)
+             */
+            max_days: number;
+            /**
+             * Advances
+             * @description A holding is in an account with no tax withheld
+             */
+            advances: boolean;
+            /**
+             * Rate Pct
+             * @description The yearly rate of an advance put off: typed, or the Bank of Israel's last; null: neither
+             */
+            rate_pct: number | null;
+            /** Inflation Pct */
+            inflation_pct: number;
+            /**
+             * Next Income
+             * @description Next year's income, when another than this year's was typed and counts
+             */
+            next_income: number | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * LedgerWaitDay
+         * @description A later day, against a sale today; shekels.
+         */
+        LedgerWaitDay: {
+            /**
+             * Turn
+             * @enum {string}
+             */
+            turn: "year" | "half" | "bought_back";
+            /**
+             * Day
+             * Format: date
+             * @description The first day of the change
+             */
+            day: string;
+            /**
+             * Days
+             * @description From today
+             */
+            days: number;
+            /**
+             * Last
+             * @description The last day to sell before it, the year's by the bank's answer; null: ask it
+             */
+            last: string | null;
+            later: components["schemas"]["LedgerWaitSide"];
+            /**
+             * Worth
+             * @description What stays more than of a sale today, an unused loss worth nothing. Of `bought_back`, if today's loss at risk is refused
+             */
+            worth: number;
+            /**
+             * Worth Used
+             * @description The same, with later gains to use every loss
+             */
+            worth_used: number;
+            /**
+             * Even
+             * @description The price, in the holding's currency, that makes `worth` 0; 0: any price leaves waiting ahead; null: none does
+             */
+            even: number | null;
+            /**
+             * Even Used
+             * @description The price that makes `worth_used` 0
+             */
+            even_used: number | null;
+            /** @description How often its closes moved to `even` or beyond in as many days; null: no move, or not enough of a past */
+            past: components["schemas"]["LedgerWaitPast"] | null;
+            /**
+             * Put Off
+             * @description The interest, until the later day, of the advance both sales have; not in `worth`. null: the tax is withheld with the sale, or no rate is known
+             */
+            put_off: number | null;
+        };
+        /** LedgerWaitIn */
+        LedgerWaitIn: {
+            /** @description This one alone, with its days that change little too */
+            holding?: components["schemas"]["LedgerHoldingKey"] | null;
+            /**
+             * Units
+             * @description Of `holding`; null: all of it
+             */
+            units?: number | null;
+        };
+        /** LedgerWaitLine */
+        LedgerWaitLine: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Held */
+            held: number;
+            /** Units */
+            units: number;
+            /** Price */
+            price: number;
+            now: components["schemas"]["LedgerWaitSide"];
+            /**
+             * At Risk
+             * @description Of today's loss, what was bought again near today
+             */
+            at_risk: number;
+            /**
+             * Now Refused
+             * @description What stays today if that loss is refused
+             */
+            now_refused: number;
+            /**
+             * Late
+             * @description By the bank's answer, or while it is not known, a sale today may be in the next year's report
+             */
+            late: boolean;
+            /** Days */
+            days: components["schemas"]["LedgerWaitDay"][];
+        };
+        /** LedgerWaitPast */
+        LedgerWaitPast: {
+            /**
+             * Share
+             * @description Of the periods, a fraction
+             */
+            share: number;
+            /**
+             * Periods
+             * @description One from each daily close: they overlap
+             */
+            periods: number;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+        };
+        /**
+         * LedgerWaitSide
+         * @description The sale on one day, at today's price and dollar; shekels.
+         */
+        LedgerWaitSide: {
+            /**
+             * Year
+             * @description The tax year it is in
+             */
+            year: number;
+            /** Gross */
+            gross: number;
+            /** Fee */
+            fee: number;
+            /**
+             * Tax
+             * @description What it adds to its year's tax; below 0: saved
+             */
+            tax: number;
+            /**
+             * Stays
+             * @description `gross` less the fee and the tax, a saving in it
+             */
+            stays: number;
+            /**
+             * Unused
+             * @description What it adds to the loss its year does not use
+             */
+            unused: number;
+            /**
+             * Advance
+             * @description What it adds to its half-year's advance (below 0: takes off), by the law as the tax papers count it; null: the tax is withheld with the sale
+             */
+            advance: number | null;
+            /** Advance Due */
+            advance_due: string | null;
+        };
         /**
          * LedgerWay
          * @description From the money put in to the value, by cause, in the view's currency (WV5): ``start`` and
@@ -32931,6 +33145,20 @@ export interface components {
              * @default 100
              */
             min_saving_ils: number;
+            /**
+             * Max Wait Days
+             * @default 365
+             */
+            max_wait_days: number;
+            /** Next Income Ils */
+            next_income_ils?: number | null;
+            /** Wait Rate Pct */
+            wait_rate_pct?: number | null;
+            /**
+             * Wait Inflation Pct
+             * @default 0
+             */
+            wait_inflation_pct: number;
             /**
              * Advance Losses
              * @default guidance
@@ -58416,6 +58644,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerYearPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    now_or_wait_api_ledger_wait_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerWaitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerWait"];
                 };
             };
             /** @description Validation Error */

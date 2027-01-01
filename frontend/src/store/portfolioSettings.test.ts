@@ -55,6 +55,14 @@ test('the half-year report: an unknown loss mode and a part of a day fall back (
   );
 });
 
+test('Now, or wait: an empty income and rate stay empty, and 0 is not empty (TX3)', () => {
+  const mine = { next_income_ils: 0, wait_rate_pct: 0, max_wait_days: 30, wait_inflation_pct: -1 };
+  expect(sanitizePortfolio(mine)).toEqual({ ...PORTFOLIO_DEFAULTS, ...mine });
+  const wrong = { next_income_ils: -1, wait_rate_pct: '4', max_wait_days: 366 };
+  expect(sanitizePortfolio(wrong)).toEqual(PORTFOLIO_DEFAULTS);
+  expect(PORTFOLIO_DEFAULTS).toMatchObject({ next_income_ils: null, wait_rate_pct: null });
+});
+
 test('what the bank counts a late sale by: not known, unless it is one of the two (TX1)', () => {
   expect(PORTFOLIO_DEFAULTS.bank_year).toBe('unknown');
   expect(sanitizePortfolio({ bank_year: 'settlement' }).bank_year).toBe('settlement');

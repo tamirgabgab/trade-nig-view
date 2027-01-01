@@ -539,6 +539,10 @@ export const INDEX: readonly Entry[] = [
   ['Near: days before or after the sale', 'tax', 'portfolio.bought_back_days'],
   ['Your bank counts a sale by', 'tax', 'portfolio.bank_year'],
   ['Smallest saving listed (Year-end list)', 'tax', 'portfolio.min_saving_ils'],
+  ['Longest wait shown (Now, or wait)', 'tax', 'portfolio.max_wait_days'],
+  ['Income next year (Now, or wait)', 'tax', 'portfolio.next_income_ils'],
+  ['Yearly rate for an advance put off (Now, or wait)', 'tax', 'portfolio.wait_rate_pct'],
+  ['Yearly inflation until a later sale (Now, or wait)', 'tax', 'portfolio.wait_inflation_pct'],
   ['Losses the half-year advance counts', 'tax', 'portfolio.advance_losses'],
   [
     'Remind in Today: days before the report (Half-year report)',

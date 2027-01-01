@@ -9,7 +9,8 @@ import type { Sort } from '../components/columns.ts';
  * within how many days, the smallest saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
  * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds; and the months until a thesis
- * is due a look (RM9). Every number is a percent but the shekels, the days and the months.
+ * is due a look (RM9); and what Now, or wait takes for the later sale (TX3). Every number is a
+ * percent but the shekels, the days and the months.
  * `holdings` is no control of Settings: the view, the columns and the sort of Holdings, picked on the page
  * (QW4); nor is `report_parts`, ticked in the monthly report's dialog (DH8).
  */
@@ -29,6 +30,8 @@ export type AdvanceLosses = PortfolioSettings['advance_losses'];
 export type BankYear = PortfolioSettings['bank_year'];
 export type ReportPart = PortfolioSettings['report_parts'][number];
 export type GuardRule = PortfolioSettings['guard_rules'][number];
+/** Empty until typed: then today's own is used (this year's income, the Bank of Israel's rate). */
+type MayBeEmpty = 'next_income_ils' | 'wait_rate_pct';
 type Numeric = Exclude<
   keyof PortfolioSettings,
   | 'tax_base'
@@ -39,6 +42,7 @@ type Numeric = Exclude<
   | 'guard_telegram'
   | 'holdings'
   | 'report_parts'
+  | MayBeEmpty
 >;
 
 /** The portfolio's rules by their names, in the order they are shown. */
@@ -93,6 +97,10 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   bought_back: null,
   bought_back_days: 7,
   min_saving_ils: 100,
+  max_wait_days: 365,
+  next_income_ils: null,
+  wait_rate_pct: null,
+  wait_inflation_pct: 0,
   advance_losses: 'guidance',
   bank_year: 'unknown',
   advance_remind_days: 30,
@@ -119,7 +127,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
-export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
+export const PORTFOLIO_RANGES: Record<Numeric | MayBeEmpty, readonly [number, number]> = {
   min_trade_ils: [0, 10_000_000],
   max_fee_pct: [0, 100],
   yearly_income_ils: [0, 1_000_000_000],
@@ -127,6 +135,10 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   interest_ils_tax_pct: [0, 100],
   bought_back_days: [0, 60],
   min_saving_ils: [0, 1_000_000],
+  max_wait_days: [1, 365],
+  next_income_ils: [0, 1_000_000_000],
+  wait_rate_pct: [0, 100],
+  wait_inflation_pct: [-20, 100],
   advance_remind_days: [0, 90],
   var_level_pct: [80, 99.9],
   warn_holding_pct: [0, 100],
@@ -141,7 +153,7 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   goal_odds_pct: [50, 99],
   goal_real_pct: [0, 20],
 };
-export const ABOVE = new Set<Numeric>([
+export const ABOVE = new Set<Numeric | MayBeEmpty>([
   'max_fee_pct',
   'warn_holding_pct',
   'warn_currency_pct',
@@ -178,14 +190,15 @@ export const BANK_YEARS: readonly (readonly [BankYear, string])[] = [
 ];
 
 /** The numbers with no fraction. */
-export const WHOLE = new Set<Numeric>([
+export const WHOLE = new Set<Numeric | MayBeEmpty>([
   'bought_back_days',
+  'max_wait_days',
   'advance_remind_days',
   'typed_days',
   'thesis_months',
 ]);
 
-function ranged(key: Numeric, v: unknown): number {
+function ranged(key: Numeric | MayBeEmpty, v: unknown): number | null {
   const [lo, hi] = PORTFOLIO_RANGES[key];
   const ok =
     typeof v === 'number' &&
@@ -217,8 +230,8 @@ function sanitizeHoldings(raw: unknown): HoldingsView {
 export function sanitizePortfolio(raw: unknown): PortfolioSettings {
   const r = isRecord(raw) ? raw : {};
   const numbers = Object.fromEntries(
-    (Object.keys(PORTFOLIO_RANGES) as Numeric[]).map((k) => [k, ranged(k, r[k])]),
-  ) as Record<Numeric, number>;
+    (Object.keys(PORTFOLIO_RANGES) as (Numeric | MayBeEmpty)[]).map((k) => [k, ranged(k, r[k])]),
+  ) as Record<Numeric, number> & Record<MayBeEmpty, number | null>;
   const rules = r['guard_rules'];
   const parts = r['report_parts'];
   return {

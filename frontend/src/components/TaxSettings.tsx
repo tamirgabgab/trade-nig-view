@@ -20,6 +20,7 @@ import { NumberField } from './NumberField.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
+import { WaitFields } from './WaitFields.tsx';
 
 const RATES = [
   ['gains_tax_pct', 'Gains tax'],
@@ -59,8 +60,9 @@ const HINTS: Record<LossMode, string> = {
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
  * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
  * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
- * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), and the
- * half-year advance's losses and its reminder (RM3).
+ * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), what
+ * Now, or wait takes for the later sale (TX3), and the half-year advance's losses and its reminder
+ * (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -287,7 +289,46 @@ export function TaxSettings() {
         </div>
         <p className={styles.hint}>
           Portfolio › Income &amp; tax lists a holding at a loss when selling it saves at least this
-          much tax, and more than its fee.
+          much tax, and more than its fee. Now, or wait lists a holding that waiting changes by it.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Now, or wait</legend>
+        <div className={styles.fields}>
+          <NumberField
+            label="Longest wait shown, in days"
+            value={portfolio.max_wait_days}
+            min={PORTFOLIO_RANGES.max_wait_days[0]}
+            max={PORTFOLIO_RANGES.max_wait_days[1]}
+            step={1}
+            onCommit={(days) => {
+              set({ portfolio: { ...portfolio, max_wait_days: Math.round(days) } });
+            }}
+          />
+          <NumberField
+            label="Income next year"
+            unit="₪"
+            kind="money"
+            placeholder="As this year’s"
+            value={portfolio.next_income_ils}
+            min={PORTFOLIO_RANGES.next_income_ils[0]}
+            max={PORTFOLIO_RANGES.next_income_ils[1]}
+            step={10_000}
+            onClear={() => {
+              set({ portfolio: { ...portfolio, next_income_ils: null } });
+            }}
+            onCommit={(next_income_ils) => {
+              set({ portfolio: { ...portfolio, next_income_ils } });
+            }}
+          />
+          <WaitFields advance />
+        </div>
+        <p className={styles.hint}>
+          For Portfolio › Income &amp; tax › Now, or wait alone: no other amount moves with them.
+          Next year’s income counts for the surtax when this year’s is typed above; empty, it is the
+          same. The rate is what the money of an advance put off half a year earns; empty, the Bank
+          of Israel’s last one. The inflation raises a shekel holding’s cost until the later sale;
+          0: today’s index.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

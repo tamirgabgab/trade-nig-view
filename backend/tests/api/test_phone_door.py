@@ -91,11 +91,12 @@ def test_every_route_is_refused_unless_it_is_on_the_list(
 def test_what_is_never_on_the_list() -> None:
     never = ("privacy", "assistant", "chat", "backup", "import", "diagnostics", "agents", "notify")
     assert not [path for _, path in READS if any(word in path for word in never)]
-    # Four that compute from their body and keep nothing; every other one is a GET.
+    # Five that compute from their body and keep nothing; every other one is a GET.
     assert [path for method, path in READS if method != "GET"] == [
         "/api/indicators/compute",
         "/api/planner/equity-compare",
         "/api/ledger/net-worth",
+        "/api/ledger/wait",
         "/api/ledger/year-end",
     ]
 
@@ -152,6 +153,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "/api/indicators/compute": {"symbol": "AAPL", "id": "ema"},
     "/api/planner/equity-compare": {"symbol": "AAPL", "time": 1_709_251_200, "vesting_months": 12},
     "/api/ledger/net-worth": {"apartment": "", "home": None},
+    "/api/ledger/wait": {},
     "/api/ledger/year-end": {},
 }
 
