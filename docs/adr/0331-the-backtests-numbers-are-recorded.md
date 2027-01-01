@@ -37,7 +37,7 @@ opposite signal, a stop and the last bar. Nothing held a Day run, a coin, any ot
 - The golden model gives the same twelve runs (six, and the hindsight of each): every trade, and the equity within 1e-13.
 - By a separate reading of the CSV files: no Day trade crosses its day (New York's for AAPL, UTC for the coin), none opens in the last 15 minutes, and a
   session's exit is at its last bar's close. Where a part was sold before, the trade's exit price is the mean of the two parts by their units.
-- The coin's Sharpe ratios and the net profits equal the same formulas written by hand. **No error was found.**
+- The Sharpe ratio and the net profit of all six equal the same formulas written by hand, the Sharpe within 4e-12. **No error was found.**
 - 26 small changes of the code, one at a time (a target 1% nearer, a fee 1% higher, a coin's day an hour shorter, a cap of 9 trades in place of 10). Each fails the
   recording. 12 of them do not fail the golden comparison on the same arguments, among them the session's close, the last 15 minutes, whole units and the bars of a year.
 
