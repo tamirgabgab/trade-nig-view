@@ -499,6 +499,28 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.storage.backup_dir).toBe('E:\\backups');
   });
 
+  it('a folder saved over another browser’s changes keeps them, in the saves after it too (TX5)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await whenSettingsLoaded();
+    // Another browser, which tells this one nothing: an income, and the volume off.
+    const doc = appDefaults();
+    server.settings = {
+      ...doc,
+      chart: { ...doc.chart, volume: false },
+      portfolio: { ...doc.portfolio, incomes_ils: { 2024: 1 } },
+    };
+    server.revision = 2;
+    await saveBackupDir('E:\\backups');
+    useThemeStore.getState().setTheme('paper');
+    await waitFor(() => {
+      expect(server.settings.appearance.theme).toBe('paper');
+    });
+    expect(server.settings.storage.backup_dir).toBe('E:\\backups');
+    expect(server.settings.chart.volume).toBe(false);
+    expect(server.settings.portfolio.incomes_ils).toEqual({ 2024: 1 });
+  });
+
   it('a refused folder in an ordinary save goes back to the saved one; the rest saves', async () => {
     const server = backend(1);
     stop = startSettingsSync();

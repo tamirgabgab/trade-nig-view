@@ -601,22 +601,21 @@ function keepSavedFolder(dir: string | null): void {
 export function saveBackupDir(dir: string | null): Promise<void> {
   const run = queue.then(async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (revision === null || synced === null) {
-        const got = await fetchSettings();
-        revision = got.revision;
-        synced = got.settings;
-      }
-      const doc = { ...synced, storage: { ...synced.storage, backup_dir: dir } };
+      // Not loaded yet: read for this save alone, as `synced` is what the stores were given.
+      const base =
+        revision === null || synced === null
+          ? await fetchSettings()
+          : { revision, settings: synced };
+      const storage = { ...base.settings.storage, backup_dir: dir };
       try {
-        const saved = await saveSettings(revision, doc);
-        revision = saved.revision;
-        synced = saved.settings;
+        const saved = await saveSettings(base.revision, { ...base.settings, storage });
+        if (revision !== null) adopt(saved);
         keepSavedFolder(dir);
         post({ kind: 'settings' });
         return;
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 409)) throw error;
-        revision = null; // read again, then the folder on top of it
+        await reread(); // another window's changes, then the folder on top of them
       }
     }
   });
