@@ -7,7 +7,8 @@ import { israelToday, taxYear } from './ledgerSeed.ts';
 /**
  * Phase TX's demo: one tax year on a page (TX2), who takes its tax, what could still lower it,
  * what 31 December ends, and the last day to sell by exchange with the bank's answer (TX1); and a
- * sale today beside one on the next day that changes its tax (TX3).
+ * sale today beside one on the next day that changes its tax (TX3); and the learn page that works
+ * one year out by hand (TX4).
  * `scripts/demo-videos TX` records it. It makes its own ledger and holds on any day of the year.
  */
 
@@ -308,4 +309,25 @@ test('a sale now, or on the next day that changes its tax (TX3)', async ({ page 
   } finally {
     await clearLedger(page);
   }
+});
+
+test('one tax year worked out by hand (TX4)', async ({ page }) => {
+  await freshStart(page);
+  await openTab(page, 'Portfolio');
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  await demoStep(
+    page,
+    '2470',
+    'From the Portfolio’s chapter of the guide, a learn page works one tax year out by hand: a sale today, and the same one in January',
+    async () => {
+      await region.getByRole('button', { name: 'Open its guide section' }).first().click();
+      const title = 'One tax year: sell now, or in January';
+      await page.getByRole('complementary').getByRole('link', { name: title }).first().click();
+      const learn = page.getByRole('complementary', { name: title });
+      const example = learn.getByRole('heading', { name: 'Worked example' });
+      await example.scrollIntoViewIfNeeded();
+      await expect(example).toBeInViewport();
+      await expect(learn.getByText('Only in a yearly return').first()).toBeAttached();
+    },
+  );
 });

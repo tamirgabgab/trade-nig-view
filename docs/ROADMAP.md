@@ -1294,11 +1294,11 @@ Asked for by the user on 2026-12-30 ([MG_PLAN.md](MG_PLAN.md)). In theory: there
 - [x] MG5 — The close: two learn pages with an example and three exercises to solve by hand, a review whose four corrections move numbers of later days and of history, the guide, one demo (ADR 0304, `docs/MG_REVIEW.md`)
 
 ### Phase TX — The tax page of the whole year (planned 2026-12-30)
-Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build it in spare time. Four rounds on the engines that exist; no amount moves.
+Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build it in spare time. Four rounds on the engines that exist; no amount of another page moves.
 - [x] TX1 — The last safe day of each holding by its exchange and its holidays, the trade's day beside the settlement's
 - [x] TX2 — The year so far, who takes its tax, what could still lower it, and what 31 December ends (ADR 0310, with TX1)
 - [x] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may move meanwhile (ADR 0311)
-- [ ] TX4 — The close: a review, a learn page, the guide, one demo
+- [x] TX4 — The close: a learn page with an example worked by hand, a review that corrected what a loss carried on saves (the surtax in it) and the sentences it contradicted, the guide, one demo (ADR 0312, `docs/TX_REVIEW.md`)
 
 ### Phase PH — ChartLab on the phone (from 2027-01-01)
 Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app on Android, from outside the home too, to look and not to change. Four rounds; no number moves.
