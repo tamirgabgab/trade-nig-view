@@ -20,14 +20,14 @@ What a moved first bar does, measured:
   100 bars short left 131 trades and an equity of 180,888.90 in place of 215,684.49.
 
 ## Decision
-- **The first run to write records the time of the first bar of each series it read**, as `frozen.firsts` in the agent's document: `{"BTC-USD 5m": 1735689600}`. Each
+- **A run that writes records the time of the first bar of each series it reads for the first time**, as `frozen.firsts` in the agent's document: `{"BTC-USD 5m": 1735689600}`. Each
   series has its own: the decision bars, a longer interval's, another symbol's (a benchmark). Every later run, view, report and reconciliation reads
-  from that bar on, whatever the count.
+  from that bar on, whatever the count. It is the agent's first run, but for a symbol that had no bar by then. A look at an account never writes, and a run at an
+  earlier cursor neither.
 - **The first run reads what it read before:** the newest 250,000. So an agent's first run still equals its backtest.
-- **Not in the hash.** An agent started before this round has no `firsts`; its next run records them, and its hash stays as it was. A finished replay's next run is
-  one to the same moment. A look at an account never writes them, and a run at an earlier cursor neither.
-- **An agent from before gets the first bar of each series that reaches its start day.** One that does not (its cache was cleared, or the symbol is younger) is read by
-  count until it does, each series by itself.
+- **An agent started before this round** has no `firsts`, and its hash stays as it was. Its next run records them, if every series it reads reaches the agent's start day
+  (a finished replay's next run is one to the same moment). If one does not, the agent is read by count as before, until a run where all do. So the change never leaves it with
+  fewer bars than it had: a bars cache cleared just before would otherwise have fixed a short history for good. A live account's series reach its start, as it was opened on them.
 - **A look back is the agent as it ran,** from its first bar to an earlier day. A replay longer than 250,000 bars trades from its first run's first bar, not from its start date,
   and a look at a day before that bar now says so (`too_few_bars`). It used to compute another run there, by count back from that day, with trades the journal does not have.
 - **By count as before:** `/backtest`, signals, Ideas, the leaderboard, the recommendations board, the calibration. They have no journal to keep.

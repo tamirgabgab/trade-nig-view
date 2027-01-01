@@ -136,9 +136,9 @@ class Started(BaseModel):
     hash: str
     strategies: list[Frozen]
     spreads: dict[str, FrozenSpread | None] | None = None  # AG8: by symbol (definition)
-    #: Each series' first bar as its first run read it (AG9, ``runner``). Not in the hash: an agent
-    #: started before gets them at its next run.
-    firsts: dict[str, int] = {}
+    #: Each series' first bar, as first read (AG9, ``runner``); None: an agent from before. Not in
+    #: the hash.
+    firsts: dict[str, int] | None = None
 
 
 class AgentOut(BaseModel):
@@ -569,7 +569,7 @@ def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetim
     spreads = _spreads(definition, frozen, desk)
     hashed = digest(definition, frozen, spreads)
     agent_id = f"{now:%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
-    block = Started(hash=hashed, strategies=frozen, spreads=spreads)
+    block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts={})
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         "name": name,
@@ -603,7 +603,7 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     cursor = _cursor(definition, at, now)
     live = definition.mode == "forward"
     deps = desk.service, desk.files, desk.profiles
-    firsts = {} if started is None else started.firsts
+    firsts = {} if started is None else started.firsts  # None: an agent from before AG9
     controls = _controls(definition, rows)
     ran = run_agent(definition, frozen, cursor, live, *deps, *controls, spreads, firsts)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
@@ -628,14 +628,13 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
         appended.append(JournalRow(kind="run", known_at=cursor, detail=detail))
     else:  # a look back writes nothing
         appended = []
-    # Frozen at the first run, its first bars with it. An agent from before AG9 gets them at its
-    # next one, a look back excepted: of each series that reaches its start (not a cleared cache's).
-    opened = date_to_ts(definition.start)
-    kept = ran.firsts
-    if last is not None:
-        kept = firsts | {k: t for k, t in kept.items() if cursor >= last and t <= opened}
-    if started is None or kept != firsts:
-        block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=kept)
+    # Frozen at the first run, and each series' first bar as it is first read, a look back excepted.
+    # An agent from before AG9 waits for a run whose every series reaches its start day: a cleared
+    # cache's do not, and would stay short for good.
+    opened = date_to_ts(definition.start) + SECONDS_PER_DAY
+    whole = firsts is not None or all(t < opened for t in ran.firsts.values())
+    if started is None or (ran.firsts != firsts and whole and cursor >= (last or 0)):
+        block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=ran.firsts)
         desk.store.put(agent_id, revision, document | {"frozen": block.model_dump(mode="json")})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         start: dict[str, object] = {"hash": hashed}

@@ -296,32 +296,49 @@ def test_a_look_back_is_the_agent_as_it_ran_from_its_first_bar(
     assert (r.status_code, r.json()["code"]) == (422, "too_few_bars")
 
 
+def _firsts(api: TestClient, agent: str) -> dict[str, int] | None:
+    return _state(api).agents.get(agent)[1]["frozen"].get("firsts")
+
+
+@pytest.mark.parametrize("profile", ["position", "swing"])
 def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
-    api: TestClient, monkeypatch: pytest.MonkeyPatch
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, profile: str
 ) -> None:
-    """AG9: a replay that ended runs to the same moment again. A series that does not reach its
-    start (a cleared cache; SPY's bars here, from 2021) is not saved; once it does, it is."""
-    _save(api, "cross", SMA_CROSS)
-    agent = _agent(api, _single(["aapl", "SPY"]))
+    """AG9: a replay that ended runs to the same moment again. Bars that do not reach its start
+    day (a cleared cache) are not saved as its first; once they are back, they are."""
+    _save(api, "cross", SMA_CROSS | {"profile": profile})
+    # Swing's start here is the first hourly bar's own day: 09:30, not its midnight.
+    hourly = _state(api).bar_service.get_bars("AAPL", Interval.H1, limit=10**9).frame.time
+    opened = datetime.fromtimestamp(int(hourly[0]), UTC).date().isoformat()
+    window = {} if profile == "position" else {"start": opened, "end": "2030-01-01"}
+    agent = _agent(api, _single(["aapl"], **window) | {"profile": profile})
     agents = _state(api).agents
     whole = _run(api, agent)
-
-    def saved() -> dict[str, int]:
-        return agents.get(agent)[1]["frozen"].get("firsts", {})
-
-    kept = saved()
-    assert sorted(kept) == ["AAPL 1D", "SPY 1D"]  # a first run: each, wherever it starts
+    kept = _firsts(api, agent)
+    assert kept
     revision, document, *_ = agents.get(agent)
     block = {k: v for k, v in document["frozen"].items() if k != "firsts"}
     agents.put(agent, revision, document | {"frozen": block})
     with monkeypatch.context() as cleared:
-        first_reads(cleared, 300)
+        first_reads(cleared, 50)
         assert _run(api, agent)["diverged"] is True
-        assert saved() == {}
-    _run(api, agent, "2020-06-30")  # a look back writes nothing
-    assert saved() == {}
+        assert _firsts(api, agent) is None
+    _run(api, agent, whole["time"][len(whole["time"]) // 2])  # a look back writes nothing
+    assert _firsts(api, agent) is None
     assert _run(api, agent)["equity"] == whole["equity"]
-    assert saved() == {"AAPL 1D": kept["AAPL 1D"]}
+    assert _firsts(api, agent) == kept
+
+
+def test_a_symbol_listed_after_the_first_run_keeps_its_first_bar_from_then_on(
+    api: TestClient,
+) -> None:
+    """AG9: SPY's bars here begin in 2021, after the agent's start and its first run."""
+    _save(api, "cross", SMA_CROSS)
+    agent = _agent(api, _single(["AAPL", "SPY"]))
+    _run(api, agent, "2020-12-31")
+    assert sorted(_firsts(api, agent) or {}) == ["AAPL 1D"]
+    _run(api, agent)
+    assert sorted(_firsts(api, agent) or {}) == ["AAPL 1D", "SPY 1D"]
 
 
 def test_every_series_an_agent_reads_keeps_its_own_first_bar(api: TestClient) -> None:
