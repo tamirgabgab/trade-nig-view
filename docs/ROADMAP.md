@@ -1305,4 +1305,4 @@ Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app
 - [x] PH1 — The door: a listener of its own, pairing, a closed list of what may be read, the private network's setup (ADR 0320)
 - [x] PH2 — The phone's frame, Today and Portfolio, and the installation (ADR 0321)
 - [x] PH3 — Chart, Alerts, Calendar and Markets for a finger (ADR 0322)
-- [ ] PH4 — The last look when the computer is off, and the close: a security review, the guide, one demo
+- [x] PH4 — What was before what is ahead, the last look when the computer is off, and the close: a security review ([PH_REVIEW.md](PH_REVIEW.md)), the guide, one demo (ADR 0323)

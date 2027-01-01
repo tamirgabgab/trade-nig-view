@@ -832,7 +832,9 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   others by the socket a request came on. One host name, nothing from the internet, our own origin, a paired phone (a one-time code for a key in a
   `__Host-` cookie, its SHA-256 in `data/phone/paired.json`), and a closed list of what may be read (`READS` of `app/phone/door.py`): every other
   route is a 403, a new one too. `tests/api/test_phone_door.py` asks for every route of the app and compares `app.db` before and after. Only what
-  installs the app (its manifest and icons) needs no key, and answers at the door alone are compressed (PH2, ADR 0321).
+  installs the app (its manifest and icons) needs no key, and answers at the door alone are compressed (PH2, ADR 0321). The phone keeps what it read for
+  seven days and shows it only while the computer does not answer (PH4, ADR 0323; `src/phone/kept.ts`, `public/phone-sw.js`); the page it gets without a
+  key deletes all of it. The review is [PH_REVIEW.md](PH_REVIEW.md).
 - **This machine only** (ADR 0056): a request whose `Host` is not in `CHARTLAB_ALLOWED_HOSTS` (default `localhost`,
   `127.0.0.1`, `::1`) is a 400 (DNS rebinding); a POST/PUT/DELETE whose `Origin` is not the app's own page (an allowed
   host on a port of `CHARTLAB_CORS_ORIGINS`, or the backend's own `/api/docs`) is a 403 (CSRF). Requests without an
