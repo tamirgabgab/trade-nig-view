@@ -1,4 +1,6 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render as mount, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { newDrawing } from '../drawings/manager.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -11,6 +13,13 @@ function Sync({ symbol }: { symbol: string }) {
   useDrawingsSync(symbol);
   return null;
 }
+
+/** The app's query provider: a phone reads the drawings with it. */
+const client = new QueryClient();
+const Provider = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+);
+const render = (ui: ReactElement) => mount(ui, { wrapper: Provider });
 
 const line = newDrawing(
   'trend_line',

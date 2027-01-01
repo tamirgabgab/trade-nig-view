@@ -59,8 +59,8 @@ export function ReadAhead() {
       document.removeEventListener('visibilitychange', begin);
     };
   }, [on]);
-  const done = useCallback(() => {
-    markRead();
+  const done = useCallback((all: boolean) => {
+    if (all) markRead(); // else the next opening tries again
     setReading(false);
   }, []);
   return on && reading ? <Reading onDone={done} /> : null;
@@ -70,7 +70,7 @@ const TABS = PAGE_TABS.portfolio.map(([id]) => id);
 
 /** One page's part at a time, drawn outside the page: each asks for exactly what it will ask for
  *  when it is opened, whatever that is. */
-function Reading({ onDone }: { onDone: () => void }) {
+function Reading({ onDone }: { onDone: (all: boolean) => void }) {
   const list = useLedgerAccounts().data;
   const holdings = useLedgerHoldings().data?.holdings;
   useLedgerTransactions();
@@ -84,19 +84,28 @@ function Reading({ onDone }: { onDone: () => void }) {
   const tab = TABS[at];
   const symbol = held[at - TABS.length];
   const over = known && (list.length === 0 || (tab === undefined && symbol === undefined));
+  // Whether the page and its files are kept; null: not yet.
+  const [shell, setShell] = useState<boolean | null>(null);
   useEffect(() => {
     pages()
       .then(keepShell)
-      .catch(() => undefined); // cut off: the next opening keeps them
+      .then(
+        () => {
+          setShell(true);
+        },
+        () => {
+          setShell(false);
+        },
+      );
   }, []);
   useEffect(() => {
-    if (!known || !quiet) return;
+    if (!known || !quiet || (over && shell === null)) return;
     // An answer can ask for another.
-    const next = over ? setTimeout(onDone, 200) : setTimeout(setAt, 200, at + 1);
+    const next = over ? setTimeout(onDone, 200, shell) : setTimeout(setAt, 200, at + 1);
     return () => {
       clearTimeout(next);
     };
-  }, [known, over, at, quiet, onDone]);
+  }, [known, over, at, quiet, shell, onDone]);
   if (!known || over) return null;
   return createPortal(
     symbol !== undefined ? (

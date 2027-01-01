@@ -2,6 +2,7 @@ import { useInbox } from '../api/inbox.ts';
 import { useSymbolQuote, useSymbols } from '../api/market.ts';
 import { VIEW_NAME } from '../routes.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { windowRole } from '../store/windowRole.ts';
 import { format, formatPrice } from './formatNumber.ts';
@@ -17,7 +18,8 @@ export function WindowTitle() {
   const view = useUiStore((s) => s.view);
   const symbol = useChartStore((s) => s.symbol);
   const decimals = useSymbols().data?.find((s) => s.symbol === symbol)?.decimals ?? 2;
-  const quote = useSymbolQuote(view === 'chart' ? symbol : null, true).data;
+  // A phone's app has no title to read it in (PH4).
+  const quote = useSymbolQuote(view === 'chart' && !onPhone() ? symbol : null, true).data;
   const unread = useInbox().data?.unread ?? 0;
   const words = [view === 'chart' ? symbolName(symbol) : VIEW_NAME[view]];
   if (quote !== undefined && quote.last !== null) {

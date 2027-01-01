@@ -682,8 +682,8 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
   const portfolio = page.getByRole('region', { name: 'Portfolio', exact: true });
   const trades = page.getByRole('region', { name: 'Transactions' });
   /** What the phone holds: the answers by their names, and whether the app's page is there. */
-  const held = () =>
-    page.evaluate(async () => {
+  const held = (at = page) =>
+    at.evaluate(async () => {
       const names = (await indexedDB.databases()).map((d) => d.name);
       if (!names.includes('chartlab-kept')) return { answers: [] as string[], page: false };
       const db = await new Promise<IDBDatabase>((resolve) => {
@@ -758,7 +758,17 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
       const read = () => page.evaluate(() => localStorage.getItem('chartlab.phoneRead'));
       await expect.poll(read, { timeout: 40_000 }).not.toBeNull();
       expect((await held()).answers.join()).toContain('["bars","TEVA.TA","1D"');
-      await expect.poll(async () => (await held()).page).toBe(true);
+      // An update of the computer's ChartLab is the phone's too, over an older page it kept.
+      const kept = () => page.evaluate(async () => (await caches.match('/'))?.text());
+      const build = await kept();
+      expect(build).toContain('/assets/');
+      await page.evaluate(async () => {
+        await (await caches.open('chartlab-shell')).put('/', new Response('an older build'));
+        localStorage.removeItem('chartlab.phoneRead');
+      });
+      await visit(page, `${door}/#/portfolio/holdings`);
+      await expect.poll(read, { timeout: 40_000 }).not.toBeNull();
+      expect(await kept()).toBe(build);
       await offline(true);
       await visit(page, `${door}/#/portfolio/holdings`);
       await expect(away).toHaveText(
@@ -776,20 +786,43 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
   await demoStep(
     page,
     '2536',
-    'The history is there without having been opened: every tab, and the chart of what is held',
+    'The next day too, the whole history is there without having been opened, and a holding’s chart',
     async () => {
-      for (const tab of [...TABS, ...OTHERS]) {
-        await visit(page, `${door}/#/portfolio/${tab}`);
-        await expect(away, tab).toHaveText(/As of .*\d\.\s*$/); // nothing was not kept
-        await expect(page.getByText(/^(Reading|Could not load)/), tab).toHaveCount(0);
+      const next = await page.context().newPage();
+      next.on('pageerror', (e) => errors.push(e.message));
+      await next.setViewportSize(PHONE);
+      await next.clock.install({ time: Date.now() + 86_400_000 }); // for every window from here on
+      const line = next.getByRole('status').filter({ hasText: 'No answer from the computer.' });
+      const whole = /As of \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\.\s*$/; // and nothing was not kept
+      await next.goto(`${door}/#/chart`);
+      await expect(next.getByLabel('Price legend')).toContainText(/AAPL · 1D.*C\s*[\d.]+/s);
+      await expect(line).toHaveText(whole);
+      await bar(next).getByRole('button', { name: 'Portfolio' }).click();
+      // Tapped from tab to tab, as a hand does: what was kept a day ago is asked of nobody.
+      const tabs = ['Performance', 'Net worth', 'Income', 'Holdings'];
+      const others = ['Decisions', 'Allocation', 'Risk', 'Stress', 'Goals'];
+      for (const tab of [...tabs, ...others]) {
+        if (others.includes(tab)) {
+          await next.getByRole('button', { name: 'More of the portfolio' }).click();
+          await next.getByRole('button', { name: tab, exact: true }).click();
+        } else await next.getByRole('tab', { name: tab }).click();
+        await expect(next.getByText(/^(Reading|Could not load)/), tab).toHaveCount(0);
+        await expect(line, tab).toHaveText(whole);
+        await expect(next.getByText('does not answer'), tab).toHaveCount(0);
       }
-      await bar(page).getByRole('button', { name: 'Chart' }).click();
-      await page.getByRole('button', { name: /^Symbol search/ }).click();
-      await page.keyboard.type('TEVA');
-      await page.getByRole('option', { name: /TEVA/ }).first().click();
-      await expect(page.getByLabel('Price legend')).toContainText(/TEVA\.TA · 1D.*C\s*[\d.]+/s);
-      await bar(page).getByRole('button', { name: 'Markets' }).click(); // never opened there
-      await expect(away).toContainText('What is missing here was not kept.');
+      await bar(next).getByRole('button', { name: 'Chart' }).click();
+      await next.getByRole('button', { name: /^Symbol search/ }).click();
+      await next.keyboard.type('TEVA');
+      await next.getByRole('option', { name: /TEVA/ }).first().click();
+      await expect(next.getByLabel('Price legend')).toContainText(/TEVA\.TA · 1D.*C\s*[\d.]+/s);
+      await expect(line).toHaveText(whole);
+      await next.setViewportSize({ width: PHONE.height, height: PHONE.width });
+      await expect(bar(next)).toBeHidden();
+      await expect(line).toBeVisible(); // an old price keeps its time on the whole screen too
+      await next.setViewportSize(PHONE);
+      await bar(next).getByRole('button', { name: 'Markets' }).click(); // never opened there
+      await expect(line).toContainText('What is missing here was not kept.');
+      await next.close();
     },
   );
 
@@ -798,6 +831,8 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
     '2537',
     'When the computer answers again, the line goes and the page fills in by itself',
     async () => {
+      await bar(page).getByRole('button', { name: 'Markets' }).click();
+      await expect(away).toContainText('What is missing here was not kept.');
       await offline(false);
       await expect(away).toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByRole('heading', { name: 'Movers', level: 2 })).toBeVisible();
@@ -811,16 +846,17 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
     '2538',
     'After seven days without the computer nothing is shown, and nothing is left on the phone',
     async () => {
+      await page.goto('about:blank');
       await offline(true);
       const later = await page.context().newPage();
-      await later.clock.install({ time: Date.now() + 7 * 86_400_000 });
+      await later.clock.setSystemTime(Date.now() + 9 * 86_400_000);
       await later.goto(`${door}/#/portfolio/holdings`);
       await expect(later.getByRole('status').first()).toHaveText(
         'No answer from the computer. What is missing here was not kept.',
       );
       await expect(later.getByText(/₪|••••/)).toHaveCount(0);
+      expect((await held(later)).answers).toEqual([]);
       await later.close();
-      expect((await held()).answers).toEqual([]);
       await offline(false);
     },
   );
@@ -867,6 +903,18 @@ test('the phone’s history, and its last look without the computer (PH4)', asyn
           })),
         )
         .toEqual({ answers: 0, files: 0, settings: 0, workers: 0 });
+      // The word that nothing is to be kept is the user's, and stays for the next pairing.
+      await page.evaluate(() => {
+        localStorage.setItem('chartlab.phoneKeeping', '{"state":{"on":false},"version":0}');
+        localStorage.setItem('chartlab.phoneRead', 'x');
+      });
+      await page.reload();
+      await expect
+        .poll(() => page.evaluate(() => Object.keys(localStorage)))
+        .toEqual(['chartlab.phoneKeeping']);
+      await page.evaluate(() => {
+        localStorage.clear();
+      });
     },
   );
   await page.setViewportSize(COMPUTER);

@@ -175,14 +175,17 @@ export function parseQuotes(body: unknown): Quote[] {
 /** While a shown symbol's history is still downloading: its row fills within seconds. */
 const PENDING_POLL_MS = 3000;
 
+/** The names are of the data, wherever it came from (the phone's own keeping, PH4). */
+const named = (symbols: SymbolInfo[]) => {
+  setSymbolNames(symbols);
+  return symbols;
+};
+
 export function useSymbols() {
   return useQuery({
     queryKey: ['symbols'],
-    queryFn: async ({ signal }) => {
-      const symbols = await apiGet('/symbols', parseSymbols, { signal });
-      setSymbolNames(symbols);
-      return symbols;
-    },
+    queryFn: ({ signal }) => apiGet('/symbols', parseSymbols, { signal }),
+    select: named,
     staleTime: Infinity,
   });
 }

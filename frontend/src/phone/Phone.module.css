@@ -175,7 +175,7 @@
 
 /* Held sideways, the chart has the whole screen; turned back, the rows are there again. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .top[data-chart],
+  .top[data-chart] > :not(.away), /* an old price keeps its time */
   .nav[data-chart],
   .bar {
     display: none;

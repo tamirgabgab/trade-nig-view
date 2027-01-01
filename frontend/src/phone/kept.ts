@@ -1,6 +1,10 @@
-import type { Query, QueryClient } from '@tanstack/react-query';
+import { onlineManager, type Query, type QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { ApiError } from '../api/client.ts';
+import { aroundToday } from '../calendar/events.ts';
+import { localToday } from '../components/lessonsView.ts';
 
 /**
  * What the phone read, kept on it for when the computer is off (PH4, ADR 0323; the user's choice:
@@ -14,8 +18,10 @@ const ANSWERS = 'chartlab-kept';
 const SHELL = 'chartlab-shell';
 
 interface Answer {
-  hash: string;
-  key: readonly unknown[];
+  /** The question's place: one answer a question, whatever day or bar it was asked on. */
+  place: string;
+  /** The question itself (`questionOf`). */
+  question: string;
   data: unknown;
   /** When the computer gave it (ms). */
   at: number;
@@ -49,7 +55,7 @@ async function answers(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   if (opened === undefined) {
     const request = indexedDB.open(ANSWERS, 1);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore('answers', { keyPath: 'hash' });
+      request.result.createObjectStore('answers', { keyPath: 'place' });
     };
     opened = done(request);
     void opened.then((db) => {
@@ -61,36 +67,45 @@ async function answers(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   return (await opened).transaction('answers', mode).objectStore('answers');
 }
 
-/** The answers this build may show; one too old, or another build's, is deleted. */
-async function readKept(now = Date.now()): Promise<Answer[]> {
-  const store = await answers('readwrite');
-  const all = (await done(store.getAll())) as Answer[];
-  const good = ({ at, build }: Answer) => now - at < KEPT_MS && build === script();
-  for (const old of all) if (!good(old)) store.delete(old.hash);
-  return all.filter(good);
+/** A query's question as text, the day it is asked on said as today: tomorrow it is the same one. */
+function questionOf({ queryHash }: Query): string {
+  const { start, end } = aroundToday(localToday());
+  return queryHash
+    .replaceAll(new Date().toDateString(), 'today')
+    .replace(`start=${start}&end=${end}`, 'around today');
 }
+
+/** An indicator is asked again at each new bar: its newest answer takes the last one's place. */
+const placeOf = (question: string) =>
+  question.startsWith('["indicator"') ? question.replace(/"(start|end)":[^,}]+/g, '') : question;
 
 const noop = () => undefined;
 
+/** Neither too old nor another build's. */
+const isGood = ({ at, build }: Answer) => Date.now() - at < KEPT_MS && build === script();
+
 /** Keeps an answer, when there is one. */
-function keep({ queryHash: hash, queryKey, state }: Query): void {
-  if (state.data === undefined || queryKey[0] === 'health') return;
-  const answer: Answer = {
-    hash,
-    key: queryKey,
-    data: state.data,
-    at: state.dataUpdatedAt,
-    build: script(),
-  };
+function keep(query: Query): void {
+  const { data, dataUpdatedAt: at } = query.state;
+  if (data === undefined || query.queryKey[0] === 'health') return;
+  const question = questionOf(query);
+  const answer: Answer = { place: placeOf(question), question, data, at, build: script() };
   // What the browser cannot hold (no room, a value that is no data) is not kept.
   answers('readwrite')
     .then((s) => done(s.put(answer)))
     .catch(noop);
 }
 
-/** What was read until now is kept, and from here on each answer as it comes. */
+async function dropOld(): Promise<void> {
+  const store = await answers('readwrite');
+  for (const answer of (await done(store.getAll())) as Answer[])
+    if (!isGood(answer)) store.delete(answer.place);
+}
+
+/** What was read until now is kept, and from here on each answer as it comes. What is too old is
+ *  deleted, at each opening. */
 export function keepAnswers(client: QueryClient): () => void {
-  readKept().catch(noop); // each opening deletes what is too old
+  dropOld().catch(noop);
   const cache = client.getQueryCache();
   cache.getAll().forEach(keep);
   return cache.subscribe((event) => {
@@ -98,11 +113,49 @@ export function keepAnswers(client: QueryClient): () => void {
   });
 }
 
-/** The computer does not answer: what was kept goes back where nothing newer is. */
-export async function putBack(client: QueryClient): Promise<void> {
-  for (const { key, data, at } of await readKept())
-    if ((client.getQueryState(key)?.dataUpdatedAt ?? 0) < at)
-      client.setQueryData(key, data, { updatedAt: at });
+/**
+ * The computer does not answer: until the returned function is called nothing more is asked of it,
+ * and what a page shows, or comes to show, is filled from what was kept.
+ */
+export function showKept(client: QueryClient): () => void {
+  const cache = client.getQueryCache();
+  const fill = async (query: Query) => {
+    const { data, dataUpdatedAt, status } = query.state;
+    if (data !== undefined) {
+      // What is here stays, without the error of asking again in vain.
+      if (status === 'error')
+        client.setQueryData(query.queryKey, data, { updatedAt: dataUpdatedAt });
+      return;
+    }
+    const question = questionOf(query);
+    const answer = (await done((await answers('readonly')).get(placeOf(question)))) as
+      Answer | undefined;
+    if (answer?.question === question && isGood(answer) && query.state.data === undefined)
+      client.setQueryData(query.queryKey, answer.data, { updatedAt: answer.at });
+  };
+  const show = (query: Query) => {
+    if (query.queryKey[0] !== 'health') fill(query).catch(noop); // no store: the page's own words
+  };
+  onlineManager.setOnline(false);
+  let stop: () => void = noop;
+  let over = false;
+  void client.cancelQueries({ predicate: (q) => q.queryKey[0] !== 'health' }).then(() => {
+    if (over) return;
+    // One that waits for another answer before it asks (not active yet) too.
+    cache
+      .getAll()
+      .filter((query) => query.getObserversCount() > 0)
+      .forEach(show);
+    stop = cache.subscribe((event) => {
+      if (event.type === 'observerAdded') show(event.query as Query);
+    });
+  });
+  return () => {
+    over = true;
+    stop();
+    onlineManager.setOnline(true);
+    void client.invalidateQueries();
+  };
 }
 
 /** When all of it was last read ahead, by which build: one reading an hour, over its openings too. */
@@ -122,10 +175,6 @@ export async function forget(): Promise<void> {
   await done((await answers('readwrite')).clear());
 }
 
-/** What the app asks for around its pages (the window's title, the palette), and two reminders asked
- *  by the day: nothing on the screen misses them. */
-const AROUND: readonly unknown[] = ['health', 'quotes', 'backtest-runs', 'advance-due', 'reviews'];
-
 /** The oldest answer on the screen (ms), and whether something there was not kept. */
 export function onScreen(client: QueryClient): { at: number | null; missing: boolean } {
   const shown = client
@@ -133,20 +182,23 @@ export function onScreen(client: QueryClient): { at: number | null; missing: boo
     .findAll({ type: 'active' })
     // Lists that do not change with the time (the symbols' names) say nothing of a number's age.
     .filter((q) => q.observers.some((o) => o.options.staleTime !== Infinity))
-    .filter((q) => !q.queryKey.slice(0, 2).some((name) => AROUND.includes(name)));
+    .filter((q) => q.queryKey[0] !== 'health');
   const times = shown.map((q) => q.state.dataUpdatedAt).filter((at) => at > 0);
   return {
     at: times.length === 0 ? null : Math.min(...times),
-    missing: shown.some((q) => q.state.status === 'pending'),
+    // The server's own refusal is its answer.
+    missing: shown.some(
+      ({ state }) => state.data === undefined && !(state.error instanceof ApiError),
+    ),
   };
 }
 
 /** The page and the files it loaded, for `phone-sw.js`: the files first, then the page that names
- *  them, then what an older build left. */
+ *  them, then what an older build left. It throws when it could not. */
 export async function keepShell(): Promise<void> {
   const page = await fetch('/');
-  // A newer build than this one: its own opening keeps it, with its files.
-  if (!page.ok || !(await page.clone().text()).includes(script())) return;
+  // Of a newer build than this one: its own opening keeps it, with its files.
+  if (!page.ok || !(await page.clone().text()).includes(script())) throw new Error('Another build');
   const files = new Set(
     performance
       .getEntriesByType('resource')
@@ -154,6 +206,7 @@ export async function keepShell(): Promise<void> {
       .filter((u) => u.origin === window.location.origin && u.pathname.startsWith('/assets/'))
       .map((u) => u.pathname),
   );
+  if (!files.has(script())) throw new Error('The list of files is not whole');
   const shell = await caches.open(SHELL);
   for (const file of files) if ((await shell.match(file)) === undefined) await shell.add(file);
   await shell.put('/', page);

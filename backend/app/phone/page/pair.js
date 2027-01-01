@@ -16,7 +16,10 @@ fetch('/api/health').then(
 
 // Disconnected, or never paired: nothing an earlier pairing read stays on this phone (PH4).
 function forget() {
+  const keeping = localStorage.getItem('chartlab.phoneKeeping');
   localStorage.clear();
+  // But that nothing is to be kept was the user's word: a new pairing does not change it.
+  if (keeping?.includes('"on":false')) localStorage.setItem('chartlab.phoneKeeping', keeping);
   sessionStorage.clear();
   indexedDB.deleteDatabase('chartlab-kept'); // the names are src/phone/kept.ts's
   void caches.delete('chartlab-shell');

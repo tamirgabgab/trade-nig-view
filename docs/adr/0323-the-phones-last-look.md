@@ -22,13 +22,19 @@ own for now.
 ### 2. What is kept: the answers the app holds
 - React Query already holds each answer with the time it came. On the phone each is also put in the browser's IndexedDB, as it is, with that time. So
   the pages need no second way to read, a computed `POST` is kept as a `GET` is, and only what the door gives can be there.
-- **They are put back only when the computer does not answer,** where nothing newer is. An app that is opened with the computer on never shows a kept number
-  while the new one is on its way.
+- **They are put back only when the computer does not answer,** one by one as a page comes to ask for them, where nothing newer is. An app that is opened with
+  the computer on never shows a kept number while the new one is on its way.
+- **Until it answers, nothing more is asked of it** (React Query's own "offline", which the app says by the computer's silence and not by the browser's idea of a
+  network). Else a tab opened a minute later would ask in vain and show an error over its kept numbers.
+- **A question is the same one tomorrow.** Some hold the day they are asked on (the tax year, now or wait, the calendar's two months): it is kept as *today*. An
+  indicator is asked again at each new bar: its newest answer takes the last one's place, or an open minute chart would fill the phone.
 - **The line with the time.** In place of the computer's card: *No answer from the computer. As of 01/01/2027 15:42.* The time is the **oldest** of the
-  answers on the screen, so nothing there is older than it says. What was not kept is said too, by one sentence and not a page that reads for ever.
+  answers on the screen, so nothing there is older than it says. It stays when the chart has the whole screen. What was not kept is said too, by one sentence and not
+  a page that reads for ever.
 - **Read ahead.** With the app open and the computer on, the portfolio's tabs are drawn once outside the page, one after the other, then the daily chart
   of each share held. Each asks for exactly what it will ask for when it is opened, so a tab that changes needs no list changed. Once an hour at most.
-- An answer is of one build of the app: another may hold it in another form, so it is deleted and read again.
+- An answer is of one build of the app: another may hold it in another form, so it is deleted and read again. So is the page: an opening with the computer on keeps
+  the newer one, and the hour between two readings begins only when both the answers and the page are kept.
 
 ### 3. Opening without the computer
 - A service worker of some 50 lines (`frontend/public/phone-sw.js`), registered on the phone alone. It answers only for the page and its files, which the app
@@ -44,7 +50,7 @@ own for now.
 - What is older than seven days: not put back, and deleted at each opening. An app left open that long without the computer empties too.
 - All of it, at once, by the switch in More (**Keep what I read**).
 - All of it by Disconnect: the page a phone without a key gets empties the browser's storage for this address, the page's files and the worker included. It does so
-  only after the computer itself said that the phone is not paired.
+  only after the computer itself said that the phone is not paired. One word stays: that the switch was off, so a new pairing keeps nothing either.
 
 ## Consequences
 - **Amounts are on the phone, in the browser's private storage, not encrypted by ChartLab.** Android encrypts it with the phone's own lock. A key of ChartLab's would

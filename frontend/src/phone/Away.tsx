@@ -5,7 +5,7 @@ import { useHealth } from '../api/health.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useNow } from '../components/useNow.ts';
-import { keepAnswers, KEPT_MS, onScreen, putBack, useKeeping } from './kept.ts';
+import { keepAnswers, KEPT_MS, onScreen, showKept, useKeeping } from './kept.ts';
 import styles from './Phone.module.css';
 import { ReadAhead } from './ReadAhead.tsx';
 
@@ -32,10 +32,10 @@ export function Away() {
     });
     const stop = client.getQueryCache().subscribe(look);
     look();
-    putBack(client).catch(() => undefined); // no store in this browser: the line alone
+    const back = showKept(client);
     return () => {
       stop();
-      void client.invalidateQueries();
+      back();
     };
   }, [down, client]);
   // An app left open for seven days without the computer shows no more than one opened then.

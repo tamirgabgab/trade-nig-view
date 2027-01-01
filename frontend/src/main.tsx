@@ -45,13 +45,12 @@ const queryClient = new QueryClient({
   defaultOptions: {
     mutations: { networkMode: 'always' },
     queries: {
-      networkMode: 'always',
+      // A phone's app says itself when its computer does not answer, and asks nothing then (PH4).
+      networkMode: phone ? 'online' : 'always',
       refetchOnReconnect: true, // off with 'always': what the server could not download is asked again
       staleTime: 60_000,
-      // A phone's app is left and come back to (PH4): what it shows is asked again, and what it read
-      // stays for when the computer is off.
+      // A phone's app is left and come back to (PH4): what it shows is asked again.
       refetchOnWindowFocus: phone,
-      gcTime: phone ? Infinity : 300_000,
       // A server that does not answer is waited for (QW2): what is on the screen stays, and what
       // is missing fills in when it is back. Any other failure is tried three times more, but for
       // what a phone may not read (PH1). A read

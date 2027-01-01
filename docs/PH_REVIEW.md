@@ -50,6 +50,8 @@ With a paired phone's own cookie unless it says otherwise, on the tests' server.
 | PH3 | Fields that looked live for the year's bank checks, the rules and a sale's answer; the door refused them, the screen did not say so | Read only there; the walkthrough changes every live field and no answer is a refusal |
 | PH3 | The setup's "open it again" had the same exit code as a failure of `uv` | A code of its own |
 | PH4 | After Disconnect the phone still held its copy of the settings | The page that asks for a code empties everything |
+| PH4 | The switch that keeps nothing turned itself on again with a new pairing | It stays off |
+| PH4 | A kept price could stand with no time beside it (the chart on the whole screen), or with another's (the watchlist) | The line stays, and counts the list's prices |
 
 ## What stays
 1. **A phone held open** shows what the app shows. Android's lock is the lock; the amounts are hidden at each opening. A fingerprint for ChartLab was offered and left for later.

@@ -44,6 +44,7 @@ export function useHealth() {
       }),
     refetchInterval: (q) => (q.state.status === 'error' ? DOWN_POLL_MS : HEALTH_POLL_MS),
     retry: false,
+    networkMode: 'always',
     staleTime: 0,
   });
   // An error the server wrote is an answer.

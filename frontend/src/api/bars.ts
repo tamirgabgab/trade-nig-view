@@ -340,7 +340,7 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     isLoadingOlder: result.isFetchingNextPage,
     olderFailed: result.isFetchNextPageError,
     isLoading:
-      result.isFetching &&
+      (result.isFetching || result.isPaused) && // a phone's computer does not answer: still not here
       !result.isFetchingNextPage &&
       (result.isPlaceholderData || pages === undefined),
     // A failed older page only stops paging; the chart keeps what it has.

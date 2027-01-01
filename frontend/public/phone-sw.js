@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
     if (pathname === '/') event.respondWith(page(request));
   } else if (pathname === '/api/health') {
     if (Date.now() - silent < WAIT_MS) event.respondWith(Response.error());
-  } else if (!pathname.startsWith('/api/')) {
+  } else if (pathname.startsWith('/assets/')) {
     // A file's name holds its content: the answer's `Vary` (the page's requests differ from the one
     // that kept it) changes nothing.
     const kept = caches.match(request, { ignoreVary: true });
