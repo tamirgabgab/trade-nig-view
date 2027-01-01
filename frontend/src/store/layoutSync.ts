@@ -335,10 +335,9 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
     fetchLayout(name)
       .then((layout) => {
         if (stopped) return;
-        const kept = layout !== null && choices(currentLayout()) !== choices(asRead);
-        if (layout === null) useLayoutStore.setState({ revision: 0, status: 'saved' });
-        else if (kept) useLayoutStore.setState({ revision: layout.revision, status: 'saved' });
-        else applyLayout(layout);
+        const kept = choices(currentLayout()) !== choices(asRead);
+        if (layout !== null && !kept) applyLayout(layout);
+        else useLayoutStore.setState({ revision: layout?.revision ?? 0, status: 'saved' });
         if (!kept) markRead();
         own = useUiStore.getState().view === 'chart';
         paged = !own;
