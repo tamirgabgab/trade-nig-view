@@ -1299,3 +1299,10 @@ Asked for by the user on 2026-12-30 ([TX_PLAN.md](TX_PLAN.md)), who will build i
 - [x] TX2 — The year so far, who takes its tax, what could still lower it, and what 31 December ends (ADR 0310, with TX1)
 - [ ] TX3 — Now, or wait: both sides of each day that changes the tax, and how far the price may fall meanwhile
 - [ ] TX4 — The close: a review, a learn page, the guide, one demo
+
+### Phase PH — ChartLab on the phone (planned 2027-01-01)
+Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app on Android, from outside the home too, to look and not to change. Four rounds; no number moves.
+- [ ] PH1 — The door: a listener of its own, pairing, a closed list of what may be read, the private network's setup
+- [ ] PH2 — The phone's frame, Today and Portfolio, and the installation
+- [ ] PH3 — Chart, Alerts, Calendar and Markets for a finger
+- [ ] PH4 — The last look when the computer is off, and the close: a security review, the guide, one demo
