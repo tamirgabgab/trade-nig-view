@@ -855,6 +855,39 @@ describe('settings sync (DEF0)', () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
+  it('an income taken off is taken off app.db too, and another window’s year stays (TX5)', async () => {
+    const doc = appDefaults();
+    const incomes = (of: Record<string, number>) => ({
+      ...doc,
+      portfolio: { ...doc.portfolio, incomes_ils: of },
+    });
+    const server = backend(1, incomes({ 2026: 700_000 }));
+    stop = startSettingsSync();
+    const type = (incomes_ils: Record<string, number>) => {
+      const { portfolio, set } = useSettingsStore.getState();
+      set({ portfolio: { ...portfolio, incomes_ils } });
+    };
+    await waitFor(() => {
+      expect(useSettingsStore.getState().portfolio.incomes_ils).toEqual({ 2026: 700_000 });
+    });
+    type({ 2026: 700_000, 2028: 0 });
+    await waitFor(() => {
+      expect(server.settings.portfolio.incomes_ils).toEqual({ 2026: 700_000, 2028: 0 });
+    });
+    // Another window types 2024 meanwhile: the save meets a conflict and keeps it.
+    server.settings = incomes({ 2024: 1, 2026: 700_000, 2028: 0 });
+    server.revision += 1;
+    type({ 2026: 700_000 });
+    await waitFor(() => {
+      expect(server.settings.portfolio.incomes_ils).toEqual({ 2024: 1, 2026: 700_000 });
+    });
+    expect(useSettingsStore.getState().portfolio.incomes_ils).toEqual({ 2024: 1, 2026: 700_000 });
+    type({});
+    await waitFor(() => {
+      expect(server.settings.portfolio.incomes_ils).toEqual({});
+    });
+  });
+
   it('the lanes’ looks are saved by rule: a text with dots, and one taken off (LK9b)', async () => {
     const server = backend(1);
     stop = startSettingsSync();

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Fact } from '../api/explain.ts';
@@ -262,6 +262,12 @@ test('which year’s income the surtax is counted with, and where a year of none
   expect(await screen.findByText(/and the surtax, with your income of 2024/)).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Type your income of 2026' }));
   expect(useUiStore.getState()).toMatchObject({ modal: 'settings', settingsSection: 'tax' });
+  cleanup();
+  // The tax tables start in 2022: no income can be typed for a year before it.
+  pages = { '': { ...PAGE, income_year: null, year: 2021 } };
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByText(/without the surtax, which is counted from 2022/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Type your income/ })).toBeNull();
 });
 
 test('the last day to sell follows the bank’s answer, and a fund’s is the bank’s to say', async () => {

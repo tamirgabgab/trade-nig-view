@@ -9,6 +9,7 @@ import { Skeleton } from '../components/Skeleton.tsx';
 import { useNow } from '../components/useNow.ts';
 import { Explained } from '../explain/Explained.tsx';
 import planner from '../planner/Planner.module.css';
+import { FIRST_INCOME_YEAR } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { LATE } from './bankList.ts';
@@ -181,10 +182,12 @@ function Made({ page }: { page: LedgerYearPage }) {
       <p className={styles.note}>
         With what the dividends{some(of.interest) && ' and the interest'} still owe or get back
         {from === null
-          ? `, and without the surtax: no income is typed for ${year}`
+          ? year < FIRST_INCOME_YEAR
+            ? `, and without the surtax, which is counted from ${FIRST_INCOME_YEAR}`
+            : `, and without the surtax: no income is typed for ${year}`
           : `, and the surtax, with your income of ${from}`}
         . <GoTo section="Tax by year">See every step by year</GoTo>{' '}
-        {from !== year && (
+        {from !== year && year >= FIRST_INCOME_YEAR && (
           <Button
             data-edits=""
             onClick={() => {

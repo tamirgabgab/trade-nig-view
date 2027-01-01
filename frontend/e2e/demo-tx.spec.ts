@@ -376,6 +376,25 @@ test('a year that is over keeps its surtax (TX5)', async ({ page }) => {
         await expect(due).toHaveText(surtaxed ?? '');
       },
     );
+
+    await demoStep(
+      page,
+      '2473',
+      'An income taken off in Settings › Tax is off after the app is opened again, and so is its surtax',
+      async () => {
+        await region.getByRole('button', { name: 'Change tax rules' }).click();
+        await expect(settings.getByLabel(`Income in ${last}`)).toHaveValue('1000000');
+        const saved = page.waitForResponse(
+          (r) => r.url().endsWith('/api/settings') && r.request().method() === 'PUT' && r.ok(),
+        );
+        await type(last, '');
+        await saved;
+        await page.reload();
+        await tax.getByRole('combobox', { name: 'Year' }).selectOption(String(last));
+        await expect(tax.getByText(`no income is typed for ${last}`)).toBeVisible();
+        expect(shekels(await due.textContent())).toBe(without);
+      },
+    );
   } finally {
     await clearLedger(page);
   }
