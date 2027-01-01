@@ -1,0 +1,231 @@
+/* The phone's frame (PH2): a row above every view and a bar below it. */
+.top {
+  display: flex;
+  grid-area: top;
+  align-items: center;
+  min-width: 0;
+  padding-inline: var(--space-4) var(--space-1);
+  background: var(--color-bg);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-page);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.symbol {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  font-size: var(--text-title);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav {
+  display: grid;
+  grid-area: nav;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--color-surface);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--phone-bar);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.item[aria-current='page'] {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+:is(.item, .symbol, .choice):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* A list of places (More; the portfolio's other tabs). */
+.sheet {
+  width: min(28rem, calc(100vw - 2 * var(--space-4)));
+}
+
+.choices {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-title);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The portfolio (PH2). */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.tabs {
+  display: flex;
+  margin: 0 calc(-1 * var(--space-4)) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs > [role='tablist'] {
+  flex: 1;
+  gap: 0;
+  min-width: 0;
+  padding-inline: var(--space-2) 0;
+  border-bottom: 0;
+}
+
+.heading {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-strong);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.switch {
+  margin-block: var(--space-2);
+}
+
+.holdings {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.holdings > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Two lines: the name and the value, then the units at their price and the change. */
+.holding {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+  cursor: pointer;
+}
+
+.holding > svg {
+  grid-row: span 2;
+  color: var(--color-text-muted);
+  transition: rotate var(--duration-base) var(--ease-out);
+}
+
+details[open] > .holding > svg {
+  rotate: 90deg;
+}
+
+.holding > :nth-child(even):not(.name) {
+  color: var(--color-text-muted);
+}
+
+.holding small {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: var(--text-title);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name > small {
+  margin-inline-start: var(--space-2);
+  font-weight: 400;
+}
+
+.holding > :is(strong, span:last-child) {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.sum {
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: default;
+}
+
+.details {
+  padding: 0 0 var(--space-3) 24px;
+}
+
+.details p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.details dl {
+  margin: 0 0 var(--space-3);
+}
+
+.details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  text-align: end;
+}

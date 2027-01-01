@@ -67,6 +67,7 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
           onChange={setPicked}
         />
         <Button
+          data-edits=""
           disabled={data === undefined || data.total === 0}
           onClick={() => {
             setEditing(true);
@@ -76,6 +77,7 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
         </Button>
         {saved !== undefined && (
           <Button
+            data-edits=""
             onClick={() => {
               const active = data?.active === dimension;
               removeWithUndo(
@@ -200,7 +202,7 @@ function PlanSection({
   const amount = typed.trim() === '' ? 0 : Number(typed);
   const valid = Number.isFinite(amount) && amount >= 0 && (amount === 0 || account !== null);
   return (
-    <section className={styles.section} aria-label="Rebalancing plan">
+    <section data-edits="" className={styles.section} aria-label="Rebalancing plan">
       <h2 className={styles.heading}>Rebalancing plan</h2>
       <div className={styles.bar}>
         <SegmentedControl

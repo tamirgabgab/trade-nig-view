@@ -260,26 +260,26 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.appearance.theme).toBe('paper');
   });
 
-  it('on the phone nothing is saved, and amounts hidden there stay hidden after a reload (PH1)', async () => {
+  it('on the phone nothing is saved, and the amounts are hidden or shown there by it alone', async () => {
     localStorage.setItem('chartlab.phone', '1');
     const server = backend(1);
-    stop = startSettingsSync();
-    await whenSettingsLoaded();
     useThemeStore.getState().setTheme('paper');
-    const { privacy, set } = useSettingsStore.getState();
-    set({ privacy: { ...privacy, hide_amounts: true } });
-    await savedNow();
-    stop();
-    stop = startSettingsSync();
-    await savedNow();
-    expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
-    // Hidden on the computer too for a while, then shown there again: still hidden here.
-    for (const hide_amounts of [true, false]) {
-      server.settings = { ...appDefaults(), privacy: { ...appDefaults().privacy, hide_amounts } };
-      stop();
+    for (const [here, there] of [
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, false],
+    ] as const) {
+      const { privacy, set } = useSettingsStore.getState();
+      set({ privacy: { ...privacy, hide_amounts: here } });
+      server.settings = {
+        ...appDefaults(),
+        privacy: { ...appDefaults().privacy, hide_amounts: there },
+      };
       stop = startSettingsSync();
       await savedNow();
-      expect(useSettingsStore.getState().privacy.hide_amounts).toBe(true);
+      expect(useSettingsStore.getState().privacy.hide_amounts).toBe(here);
+      stop();
     }
     expect(server.puts).toHaveLength(0);
   });

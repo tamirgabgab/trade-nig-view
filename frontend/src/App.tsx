@@ -101,6 +101,13 @@ const WatchBoard = lazy(() =>
 const PortfolioPage = lazy(() =>
   import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
 );
+// The phone's frame and its portfolio (PH2): a chunk the computer never asks for.
+const PhoneFrame = lazy(() =>
+  import('./phone/PhoneFrame.tsx').then((m) => ({ default: m.PhoneFrame })),
+);
+const PhonePortfolio = lazy(() =>
+  import('./phone/PhonePortfolio.tsx').then((m) => ({ default: m.PhonePortfolio })),
+);
 const SaleDialog = lazy(() =>
   import('./portfolio/SaleDialog.tsx').then((m) => ({ default: m.SaleDialog })),
 );
@@ -226,7 +233,7 @@ export function App() {
   // Its own threshold: from 1,024 px the side panel docks, but the drawer still lies over the chart
   // below 1,100 px (a column beside both would leave the chart under 300 px).
   const narrow = useMediaQuery('(max-width: 1099px)');
-  const learnColumn = learnOnChart.shown !== null && !narrow;
+  const learnColumn = learnOnChart.shown !== null && !narrow && !phone;
   // The chart keeps 400px beside the left toolbar and the rail (100px) and a docked side panel;
   // the drawer gives way down to its own minimum.
   const chrome = 500 + (docked ? sidePanel : 0);
@@ -299,6 +306,7 @@ export function App() {
         styles.shell,
         (results || equitySweep) && styles.withResults,
         learnColumn && styles.withLearn,
+        phone && styles.phone,
       ]
         .filter(Boolean)
         .join(' ')}
@@ -312,11 +320,21 @@ export function App() {
       }
     >
       <SkipLinks />
-      <TopToolbar className={styles.top} />
-      {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
-      <div className={styles.contents} inert={view !== 'chart'}>
-        <DrawingToolbar className={styles.left} />
-      </div>
+      {phone ? (
+        <LazyBoundary className={styles.planner}>
+          <Suspense fallback={null}>
+            <PhoneFrame />
+          </Suspense>
+        </LazyBoundary>
+      ) : (
+        <>
+          <TopToolbar className={styles.top} />
+          {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
+          <div className={styles.contents} inert={view !== 'chart'}>
+            <DrawingToolbar className={styles.left} />
+          </div>
+        </>
+      )}
       <ChartWorkspace className={styles.chart} loaded={charted} />
       {charted && (
         <div className={styles.contents} inert={view !== 'chart'}>
@@ -344,6 +362,8 @@ export function App() {
                   <p className={`${styles.planner} ${styles.loading}`}>
                     {VIEW_NAME[id]} is not on the phone. Open it on the computer.
                   </p>
+                ) : phone && id === 'portfolio' ? (
+                  <PhonePortfolio className={styles.planner} />
                 ) : (
                   <Page className={styles.planner} />
                 )}

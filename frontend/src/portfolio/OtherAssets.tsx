@@ -62,7 +62,7 @@ export function OtherAssets({ assets }: { assets: readonly LedgerAsset[] }) {
                       {a.pace_pct ? format(a.pace_pct, 'percent', { signed: true }) : '—'}
                     </td>
                     <td>
-                      <div className={styles.rowActions}>
+                      <div data-edits="" className={styles.rowActions}>
                         <Button
                           size="sm"
                           aria-label={`Edit ${a.name}`}
@@ -94,6 +94,7 @@ export function OtherAssets({ assets }: { assets: readonly LedgerAsset[] }) {
       )}
       <div className={styles.bar}>
         <Button
+          data-edits=""
           size="sm"
           onClick={() => {
             setOpen({ asset: null });

@@ -56,7 +56,7 @@ export function Loans({ loans }: { loans: readonly LedgerLoan[] }) {
                     <td>{formatDay(n.ends)}</td>
                     <td>{bank === undefined ? '—' : formatDay(bank.day)}</td>
                     <td>
-                      <div className={styles.rowActions}>
+                      <div data-edits="" className={styles.rowActions}>
                         <MortgageOpen
                           size="sm"
                           label={`Repay ${n.name} early, or invest?`}
@@ -94,6 +94,7 @@ export function Loans({ loans }: { loans: readonly LedgerLoan[] }) {
       )}
       <div className={styles.bar}>
         <Button
+          data-edits=""
           size="sm"
           onClick={() => {
             setOpen({ loan: null });

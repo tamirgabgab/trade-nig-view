@@ -96,6 +96,7 @@ function Rules({ data }: { data: LedgerRisk }) {
       </p>
       <div className={styles.bar}>
         <Button
+          data-edits=""
           disabled={checkNow.isPending}
           onClick={() => {
             checkNow.mutate(undefined, {
@@ -110,6 +111,7 @@ function Rules({ data }: { data: LedgerRisk }) {
           Check now
         </Button>
         <Button
+          data-edits=""
           onClick={() => {
             useUiStore.getState().openSettingsSection('portfolio');
           }}
@@ -167,6 +169,7 @@ function UsAssets({ us }: { us: LedgerUsAssets | null }) {
           </p>
           {us.lines.some((x) => !x.checked) && (
             <Button
+              data-edits=""
               onClick={() => {
                 useUiStore.getState().openPage('portfolio', 'income');
               }}

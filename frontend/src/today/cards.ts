@@ -15,6 +15,9 @@ export const CARD_TITLES: Record<TodayCard, string> = {
   movers: 'Movers',
 };
 
+/** The cards that open what a phone may not read (PH2): left out of Today there. */
+export const DESK_CARDS: readonly TodayCard[] = ['accounts', 'journal', 'proposals', 'problems'];
+
 /** Today's layout, and what changes it (kept in the settings, so in every window). */
 export function useTodayLayout() {
   const layout = useSettingsStore((s) => s.general.today);

@@ -3005,6 +3005,10 @@
     "Planner › Hindsight › Every 12 months": "guide-planner#my-money-over-time",
     "Settings › Phone › ChartLab on the phone › Show another code": "guide-phone#pair-a-phone",
     "Settings › Phone › Paired phones › Disconnect a phone": "guide-phone#pair-a-phone",
-    "(the phone's first page) The code’s eight digits, Pair this phone": "guide-phone#pair-a-phone"
+    "(the phone's first page) The code’s eight digits, Pair this phone": "guide-phone#pair-a-phone",
+    "(the phone's app) Views › Today, Portfolio, Chart, Markets, More › Alerts, Calendar, Status": "guide-phone#the-app",
+    "(the phone's app) Portfolio › More of the portfolio › Decisions, Allocation, Risk, Stress, Goals": "guide-phone#the-app",
+    "(the phone's app) Portfolio › Holdings › Last session, Since bought, a holding, Open its page": "guide-phone#the-app",
+    "(the phone's app) Chart › Symbol search, Interval": "guide-phone#the-app"
   }
 }

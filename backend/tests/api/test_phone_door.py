@@ -26,6 +26,7 @@ from tests.conftest import IsolatedSettings
 
 __all__ = ["rich_client"]
 
+PUBLIC = Path(__file__).parents[3] / "frontend" / "public"
 HOST = "desk.tail0000.ts.net"
 AT_DOOR = f"https://{HOST}:{PORT}"
 OWN = {"origin": AT_DOOR}
@@ -368,6 +369,9 @@ def test_no_door_before_it_is_set_up(client: TestClient) -> None:
 # The real server
 
 
+INSTALLS = ("/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png")
+
+
 @pytest.fixture
 def served(tmp_path: Path) -> Iterator[tuple[int, int]]:
     """The app under uvicorn on two sockets, as ``app.serve`` starts it: the computer's port and
@@ -377,7 +381,15 @@ def served(tmp_path: Path) -> Iterator[tuple[int, int]]:
     data = tmp_path / "data"
     (data / "phone").mkdir(parents=True)
     (data / "phone" / "address.txt").write_text(f"{HOST}\n", "utf-8")
-    settings = IsolatedSettings(offline=True, chartlab_data_dir=data, chartlab_phone_port=phones)
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    for file in ("/index.html", *INSTALLS):
+        (dist / file[1:]).write_bytes(
+            (PUBLIC / file[1:]).read_bytes() if file in INSTALLS else b"app"
+        )
+    settings = IsolatedSettings(
+        offline=True, chartlab_data_dir=data, chartlab_phone_port=phones, chartlab_ui_dir=dist
+    )
     server = uvicorn.Server(uvicorn.Config(create_app(settings), log_level="warning"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": socks})
     thread.start()
@@ -386,6 +398,27 @@ def served(tmp_path: Path) -> Iterator[tuple[int, int]]:
     yield mine, phones
     server.should_exit = True
     thread.join(10)
+
+
+def test_the_app_is_installed_before_or_after_its_pairing(served: tuple[int, int]) -> None:
+    """Android may ask for these without the page's cookie; the app's own page still needs it."""
+    at = f"http://127.0.0.1:{served[1]}"
+    with httpx.Client(headers={"host": HOST}) as http:
+        manifest = http.get(f"{at}/manifest.webmanifest")
+        assert manifest.headers["content-type"] == "application/manifest+json"
+        icons = [icon["src"] for icon in manifest.json()["icons"]]
+        assert ["/manifest.webmanifest", *icons] == list(INSTALLS)
+        for icon in icons:
+            got = http.get(f"{at}{icon}")
+            assert (got.status_code, got.headers["content-type"]) == (200, "image/png")
+        assert "Pair this phone" in http.get(f"{at}/").text
+        for other in ("/icon-192.png/../api/health", "/favicon.svg", "/icon-193.png"):
+            refused(http.get(f"{at}{other}"), 401, "phone_not_paired")
+        refused(
+            http.post(f"{at}{icons[0]}", headers={"origin": f"https://{HOST}"}),
+            401,
+            "phone_not_paired",
+        )
 
 
 def test_the_port_tells_the_phone_from_the_computer(served: tuple[int, int]) -> None:
@@ -403,5 +436,11 @@ def test_the_port_tells_the_phone_from_the_computer(served: tuple[int, int]) -> 
         code = http.post(f"http://127.0.0.1:{mine}/api/phone/code").json()["code"]["digits"]
         own = {**name, "origin": f"https://{HOST}"}
         got = http.post(f"{at}/pair", content=code, headers=own)
-        key = got.headers["set-cookie"].split(";")[0]
-        assert http.get(f"{at}/api/health", headers={**name, "cookie": key}).status_code == 200
+        key = {**name, "cookie": got.headers["set-cookie"].split(";")[0]}
+        assert http.get(f"{at}/api/health", headers=key).status_code == 200
+        # Only what goes out by the door is compressed (PH2).
+        small = http.get(f"{at}/api/symbols", headers=key)
+        plain = http.get(f"http://127.0.0.1:{mine}/api/symbols")
+        assert small.headers["content-encoding"] == "gzip"
+        assert "content-encoding" not in plain.headers
+        assert small.json() == plain.json()

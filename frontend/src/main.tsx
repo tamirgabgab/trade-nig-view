@@ -7,6 +7,8 @@ import { DOWN_POLL_MS } from './api/health.ts';
 import { keepMessage } from './api/inbox.ts';
 import { App } from './App.tsx';
 import { RootErrorBoundary } from './components/RootErrorBoundary.tsx';
+import { startPhone } from './phone/start.ts';
+import { onPhone } from './store/onPhone.ts';
 import { openAtStart } from './store/startPlace.ts';
 import { keepToasts } from './store/uiStore.ts';
 import './styles/global.css';
@@ -64,6 +66,7 @@ if (!rootElement) {
   throw new Error('Root element #root not found');
 }
 
+if (onPhone()) startPhone();
 openAtStart();
 createRoot(rootElement).render(
   <StrictMode>

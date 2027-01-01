@@ -130,6 +130,7 @@ export function NetWorthTab() {
         <ApartmentSelect choice={choice} onChange={setChoice} scenarios={scenarios} />
         {home !== undefined && home.loan > 0 && (
           <Button
+            data-edits=""
             onClick={() => {
               setMortgage(true);
             }}

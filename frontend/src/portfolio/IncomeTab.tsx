@@ -15,6 +15,7 @@ import { Button } from '../components/Button.tsx';
 import { amountMark, format } from '../components/formatNumber.ts';
 import { Skeleton } from '../components/Skeleton.tsx';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
@@ -346,6 +347,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
       <p className={styles.note}>
         Loss rules: <strong>{LOSS_NAMES[lossMode(data.losses)]}</strong>{' '}
         <Button
+          data-edits=""
           onClick={() => {
             useUiStore.getState().openSettingsSection('tax');
           }}
@@ -411,6 +413,7 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
                 <select
                   aria-label={`Kind of ${r.symbol}`}
                   value={r.kind}
+                  disabled={onPhone()}
                   onChange={(event) => {
                     saveRow(r, { kind: event.target.value as LedgerIssuer['kind'] });
                   }}
@@ -426,6 +429,7 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
                 <select
                   aria-label={`Issuer's country of ${r.symbol}`}
                   value={r.country}
+                  disabled={onPhone()}
                   onChange={(event) => {
                     saveRow(r, { country: event.target.value as LedgerIssuer['country'] });
                   }}
@@ -444,6 +448,7 @@ function Securities({ saved }: { saved: LedgerSecurity[] }) {
       </table>
       {waiting.length > 0 && (
         <Button
+          data-edits=""
           disabled={save.isPending}
           onClick={() => {
             save.mutate(
@@ -472,6 +477,7 @@ function CarriedLoss({ saved }: { saved: LedgerIncome['carried_loss'] }) {
   const ready = amount.trim() !== '' && value > 0 && /^\d{4}$/.test(year.trim());
   return (
     <form
+      data-edits=""
       className={styles.bar}
       aria-label="Loss carried from before the ledger"
       onSubmit={(e) => {

@@ -259,6 +259,7 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
         <div className={styles.bar}>
           <span>{h.paid === null ? 'No paid amount typed' : `Paid: ${ils(h.paid)}`}</span>
           <Button
+            data-edits=""
             disabled={remove.isPending}
             onClick={() => {
               remove.mutate(at);
@@ -270,6 +271,7 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
       ) : (
         h.sales > 0 && (
           <form
+            data-edits=""
             className={styles.bar}
             noValidate
             onSubmit={(e) => {

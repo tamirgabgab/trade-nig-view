@@ -8,6 +8,7 @@ import { formatDay } from '../components/calendar.ts';
 import { amountsIn } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import planner from '../planner/Planner.module.css';
+import { onPhone } from '../store/onPhone.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { Failed } from './Failed.tsx';
 import styles from './Portfolio.module.css';
@@ -28,6 +29,7 @@ export function Theses() {
     return <Failed error={error} />;
   }
   if (data === undefined) return null;
+  if (onPhone() && data.symbols.every((s) => s.versions.length === 0)) return null; // none to read
   return (
     <section className={styles.section} aria-label="Theses">
       <h2 className={styles.heading}>Theses</h2>
@@ -89,6 +91,7 @@ export function Theses() {
         </div>
       )}
       <Button
+        data-edits=""
         size="sm"
         onClick={() => {
           setWriting(true);

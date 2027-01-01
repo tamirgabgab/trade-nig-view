@@ -103,6 +103,7 @@ export function parseStatus(data: string): LiveStatus | null {
 export function useLiveFeed(symbols: readonly string[]): void {
   const key = symbols.join(',');
   useEffect(() => {
+    if (key === '') useLiveStore.setState({ prices: {} }); // with no stream, none of them is live
     if (key === '' || typeof EventSource === 'undefined') return; // jsdom has none
     const source = new EventSource(`/api/live?symbols=${encodeURIComponent(key)}`);
     let pending: Record<string, LiveTick> = {};

@@ -1,0 +1,35 @@
+/* ChartLab on the phone (PH2, ADR 0321): loaded there alone. Sizes for a finger, and nothing wider
+   than the screen: what does not fit scrolls in a box of its own. */
+:root[data-phone] {
+  --size-control: 48px;
+  --size-icon-button: 48px;
+  --size-widgetbar: 48px;
+  --phone-bar: 56px;
+}
+
+/* A page's title is in the top row, its `?` opens a chapter made for a desk, and what changes the
+   computer is not for the phone (the server refuses it too). */
+:root[data-phone] :is([data-page-title], [data-guide], [data-edits]),
+:root[data-phone]
+  header:has(> [data-page-title]):not(:has([role='tablist'], select, button:not([data-guide]))) {
+  display: none;
+}
+
+:root[data-phone] [role='dialog'] {
+  min-width: 0;
+}
+
+/* A target is 48px high. One inside a sentence is as high as its line; the chart (PH3) and a map,
+   whose tiles have heights of their own, keep theirs. */
+:root[data-phone] :is(button, summary):not(p *, main *, footer *, [style*='height'] *) {
+  min-height: 48px;
+}
+
+:root[data-phone] summary {
+  align-content: center;
+}
+
+/* The portfolio's row of sections is higher here: a section gone to stops under it. */
+:root[data-phone] section h2 {
+  scroll-margin-top: 76px;
+}

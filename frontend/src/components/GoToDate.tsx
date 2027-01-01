@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { dayEnds } from './calendar.ts';
 import { DatePicker } from './DatePicker.tsx';
 import { localDate } from './formatClock.ts';
@@ -18,6 +19,7 @@ export function GoToDate() {
     <DatePicker
       label="Go to date"
       iconOnly
+      floating={onPhone()} // its bar scrolls there, and would cut what opens above it
       days={days}
       value={last === undefined ? undefined : localDate(last.time, zone)}
       onPick={(day) => {

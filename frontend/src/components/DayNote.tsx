@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '../api/client.ts';
 import { useSaveJournalDay, type JournalDay } from '../api/journal.ts';
+import { onPhone } from '../store/onPhone.ts';
 import { useNoteDrafts, type NoteDrafts } from '../store/noteDraftStore.ts';
 import { Button } from './Button.tsx';
 import { datesIn } from './calendar.ts';
@@ -60,7 +61,7 @@ export function DayNote({
           ref={box}
           className={own.text}
           value={shown}
-          readOnly={shown !== text}
+          readOnly={shown !== text || onPhone()}
           onFocus={() => {
             setWriting(true);
           }}
@@ -77,7 +78,7 @@ export function DayNote({
           }}
         />
       </label>
-      <div className={own.actions}>
+      <div data-edits="" className={own.actions}>
         <Button
           size="sm"
           disabled={busy || !changed}

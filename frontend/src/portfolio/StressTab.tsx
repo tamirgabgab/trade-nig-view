@@ -495,6 +495,7 @@ function StandIns({
                 <td>{h.chosen !== null ? 'You' : before.length > 0 ? 'Suggested' : '—'}</td>
                 <td>
                   <Button
+                    data-edits=""
                     size="sm"
                     aria-label={`Change the stand-in of ${h.symbol}`}
                     onClick={() => {

@@ -30,6 +30,7 @@ const show = (services: ServiceRow[]) => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.removeItem('chartlab.phone');
   useUiStore.setState({ view: 'chart', modal: null });
 });
 
@@ -66,4 +67,15 @@ it('says that all is well, and when a service does next', async () => {
   expect(screen.queryByRole('group', { name: 'Needs attention' })).toBeNull();
   expect(screen.getByText(/^Next \d\d\/\d\d\/\d{4} \d\d:\d\d$/)).toBeInTheDocument();
   expect(screen.getByText('Next soon')).toBeInTheDocument();
+});
+
+it('on the phone leads only to what the phone has (PH2)', async () => {
+  localStorage.setItem('chartlab.phone', '1');
+  show([
+    row({}),
+    row({ id: 'calendar', name: 'Calendar' }),
+    row({ id: 'backups', name: 'Backups' }),
+  ]);
+  const links = await screen.findAllByRole('button', { name: /^Open (?!its guide)/ });
+  expect(links.map((b) => b.textContent)).toEqual(['Open calendar']);
 });

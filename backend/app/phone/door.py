@@ -9,7 +9,7 @@ answering this computer's own names alone. Every request at the door has to pass
    (Tailscale's *funnel*) is refused, whatever it holds.
 3. **Our own page.** Anything but a ``GET`` names this same origin.
 4. **A paired phone.** The cookie holds the key it was given (``app.phone.pairing``). Without it
-   there is the page that asks for the code, and nothing else.
+   there is the page that asks for the code, and what installs the app (its name and icons).
 5. **The list.** ``READS``: what the phone's pages read, by name. A route that is not here is
    refused, a new one too, and nothing here writes (``tests/api/test_phone_door.py`` asks for each
    route of the app, and compares ``app.db`` before and after).
@@ -25,8 +25,10 @@ from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 from fastapi.responses import FileResponse
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import StreamingResponse
 from starlette.routing import compile_path
+from starlette.types import Receive, Scope, Send
 
 from app.errors import problem
 from app.phone.pairing import IDLE_S, Phones
@@ -139,6 +141,15 @@ READS: tuple[tuple[str, str], ...] = (
 )
 _LISTED = [(method, compile_path(path)[0]) for method, path in READS]
 
+#: What Android reads to install the app (PH2, ADR 0321), sometimes without the page's cookie. They
+#: say ChartLab's name, as the page that asks for the code does.
+_ICONS = (
+    "/manifest.webmanifest",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/icon-maskable-512.png",
+)
+
 Next = Callable[[Request], Awaitable[Response]]
 
 
@@ -162,6 +173,15 @@ async def while_paired(
         if not phones.paired(phone_id):
             return
         yield chunk
+
+
+class Zipped(GZipMiddleware):
+    """Answers at the door are compressed (PH2): a third of the bytes over a phone's network. The
+    computer's ports stay as they were, and a stream is never held back."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        at_door = scope["type"] == "http" and scope["app"].state.door.at(Request(scope))
+        await (super().__call__ if at_door else self.app)(scope, receive, send)
 
 
 class Door:
@@ -188,6 +208,8 @@ class Door:
         path = str(request.scope["path"])
         if request.method == "POST" and path == "/pair":
             return await self._pair(request)
+        if request.method == "GET" and path in _ICONS:
+            return await call_next(request)
         key = request.cookies.get(COOKIE)
         phone = self.phones.who(key)
         if key is None or phone is None:
