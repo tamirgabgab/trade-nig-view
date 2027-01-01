@@ -58,6 +58,7 @@ def test_a_loss_by_hand(rich_client: TestClient) -> None:
     assert (day["worth"], day["worth_used"]) == (pytest.approx(-5_000), pytest.approx(0))
     assert (day["even"], day["even_used"]) == (pytest.approx(650), 600)
     assert (day["past"], day["put_off"], got["rate_pct"]) == (None, None, None)
+    assert got["advances"] is False
 
     # With losses not carried on, the other end is the same one.
     tax_settings(rich_client, losses={"carry": False})
@@ -157,6 +158,7 @@ def test_the_bank_of_israels_rate_or_none(
     _hold(rich_client, broker, "UP", 60_000, 1_000)
     tax_settings(rich_client, min_saving_ils=0)
     got = _wait(rich_client)
+    assert got["advances"] is True
     assert got["rate_pct"] > 0
     assert got["lines"][0]["days"][0]["put_off"] > 0
     real = MacroService.get

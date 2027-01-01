@@ -24,10 +24,10 @@ const signed = (v: number) => gainMoney(v, 'ILS');
 const some = (v: number | null) => v !== null && Math.abs(v) >= 0.005;
 
 /** What is not the same from that day on. */
-function changes({ turn, later }: Day, { now }: LedgerWaitLine): string {
+function changes({ turn, later }: Day): string {
   if (turn === 'year') return `in ${String(later.year)}’s tax`;
   if (turn === 'bought_back') return 'its loss is no longer near a buy';
-  return `its advance is due on ${formatDay(later.advance_due ?? '')}, not ${formatDay(now.advance_due ?? '')}`;
+  return `its advance is due only on ${formatDay(later.advance_due ?? '')}`;
 }
 
 /** What waiting is worth: one amount, or two when later gains would use the loss. */
@@ -38,34 +38,24 @@ function worthText({ worth, worth_used, put_off }: Day): string {
   return some(put_off) ? `${ends}, and ${ils(put_off ?? 0)} of interest` : ends;
 }
 
-/** The price a sale on that day needs, to leave as much as one today. */
+/** The price at which a sale on that day leaves as much as one today. */
 function priceText(even: number | null, { price, currency }: LedgerWaitLine): string {
-  if (even === null) return 'No price is enough';
+  if (even === null) return 'None does';
   if (even === 0) return 'Any price';
-  if (even === price) return '—';
+  if (even === price) return 'Today’s';
   const move = format((100 * (even - price)) / price, 'percent', { signed: true });
-  const to = unitPrice(even, currency);
-  return even < price ? `Fall to ${to} (${move})` : `Needs ${to} (${move})`;
+  return `${unitPrice(even, currency)} (${move})`;
 }
 
 const pastText = ({ past }: Day) =>
-  past === null ? '—' : `${formatFraction(past.share)} of ${format(past.periods, 'count')}`;
+  past === null ? '—' : `${formatFraction(past.share)} of ${format(past.periods, 'count')} periods`;
 
 /**
  * Now, or wait (TX3, ADR 0311): a sale today beside the same sale on the next day that changes its
  * tax, what waiting is worth and how far the price may move until then. It states, and recommends
- * neither; nothing is written. `advance`: an account of theirs has no tax withheld; `said`: the
- * warnings the page already shows.
+ * neither; nothing is written. `said`: the warnings the page already shows.
  */
-export function NowOrWait({
-  query,
-  advance,
-  said,
-}: {
-  query: ReturnType<typeof useWaits>;
-  advance: boolean;
-  said: string[];
-}) {
+export function NowOrWait({ query, said }: { query: ReturnType<typeof useWaits>; said: string[] }) {
   const names = new Map((useLedgerAccounts().data ?? []).map((a) => [a.id, a.name]));
   const [shown, setShown] = useState<string | null>(null);
   const { data } = query;
@@ -75,7 +65,7 @@ export function NowOrWait({
     <div aria-busy={query.isFetching}>
       <h3 className={styles.heading}>Now, or wait</h3>
       <div className={styles.bar}>
-        <WaitFields advance={advance} published={data?.rate_pct} />
+        <WaitFields advance={data?.advances === true} published={data?.rate_pct} />
       </div>
       {query.error !== null ? (
         <Failed error={query.error} />
@@ -100,10 +90,10 @@ export function NowOrWait({
                           Waiting is worth
                         </th>
                         <th scope="col" className={styles.num}>
-                          Until then the price may
+                          Price that leaves the same
                         </th>
                         <th scope="col" className={styles.num}>
-                          Moved so far in the past
+                          Moved that far in the past
                         </th>
                         <td />
                       </tr>
@@ -115,7 +105,7 @@ export function NowOrWait({
                             <th scope="row">{name(x)}</th>
                             <td>
                               <span className={planner.wraps}>
-                                {formatDay(d.day)}, in {plural(d.days, 'day')}: {changes(d, x)}
+                                {formatDay(d.day)}, in {plural(d.days, 'day')}: {changes(d)}
                               </span>
                             </td>
                             <td className={styles.num}>{worthText(d)}</td>
@@ -159,19 +149,18 @@ function Read({ data }: { data: LedgerWait }) {
   return (
     <>
       <p className={styles.note}>
-        What stays after the fee and the tax, a saving in it, less what stays of a sale today. Both
-        at today&apos;s price and dollar,{' '}
+        What stays after the fee and the tax, a saving in it, less what stays of a sale today; below
+        0, waiting costs it. Both at today&apos;s price
         {inflation === 0
-          ? 'and today’s index'
-          : `with prices up ${format(inflation, 'percent')} a year until then`}
-        {data.next_income !== null && `, and ${ils(data.next_income)} of income next year`}. Below
-        0, waiting costs it.{' '}
+          ? ', dollar and index'
+          : ` and dollar, with the CPI up ${format(inflation, 'percent')} a year until then`}
+        {data.next_income !== null && `, and ${ils(data.next_income)} of income next year`}.{' '}
         {days.some((d) => some(d.worth - d.worth_used)) &&
           'Two amounts: with no later gain to use the loss, and with enough of them. The price is for the first. '}
         {days.some((d) => some(d.put_off)) &&
           `The interest is of an advance paid half a year later, at ${format(rate, 'percent')} a year. `}
         {days.some((d) => d.past !== null) &&
-          'The past: of every daily close here, how often the price had moved so far as many days on. The periods overlap, and what was is not the chance of what comes. '}
+          'The past: from each of its daily closes here, how often the price had moved that far, or farther, as many days on. The periods overlap, and what was is not the chance of what comes. '}
         What the money would earn meanwhile is not counted.
       </p>
       {late.length > 0 && (
@@ -195,7 +184,10 @@ function Sides({ line, name }: { line: LedgerWaitLine; name: string }) {
   const query = useWaits({ account_id: line.account_id, symbol: line.symbol }, wanted);
   const x = query.data?.lines[0] ?? line;
   const { days, now } = x;
-  const sides: (readonly [Side, Day | null])[] = [[now, null], ...days.map((d) => [d.later, d] as const)];
+  const sides: (readonly [Side, Day | null])[] = [
+    [now, null],
+    ...days.map((d) => [d.later, d] as const),
+  ];
   const rows: [string, (side: Side, day: Day | null) => string, boolean?][] = [
     ['Proceeds', (s) => ils(s.gross)],
     ['Fee', (s) => ils(s.fee)],
@@ -211,7 +203,7 @@ function Sides({ line, name }: { line: LedgerWaitLine; name: string }) {
   rows.push(
     ['Last day to sell before it', (_, d) => lastText(d)],
     ['Waiting is worth', (_, d) => (d === null ? '—' : worthText(d)), true],
-    ['Until then the price may', (_, d) => (d === null ? '—' : priceText(d.even, x))],
+    ['Price that leaves the same', (_, d) => (d === null ? '—' : priceText(d.even, x))],
   );
   if (days.some((d) => some(d.worth - d.worth_used))) {
     rows.push([
@@ -219,7 +211,7 @@ function Sides({ line, name }: { line: LedgerWaitLine; name: string }) {
       (_, d) => (d === null ? '—' : priceText(d.even_used, x)),
     ]);
   }
-  rows.push(['Moved so far in the past, of the periods', (_, d) => (d ? pastSince(d) : '—')]);
+  rows.push(['Moved that far in the past', (_, d) => (d ? pastSince(d) : '—')]);
   return (
     <section aria-label={`Both sides of ${name}`} aria-busy={query.isFetching}>
       <h4 className={styles.heading}>{name}: today, and later</h4>

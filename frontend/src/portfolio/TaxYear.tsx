@@ -124,11 +124,7 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
                 <Lowers page={data} />
                 <Ends page={data} />
               </div>
-              <NowOrWait
-                query={waits}
-                advance={data.own.accounts.length > 0}
-                said={[...said, ...data.warnings]}
-              />
+              <NowOrWait query={waits} said={[...said, ...data.warnings]} />
               <LastDays page={data} />
             </>
           ) : (

@@ -26450,6 +26450,11 @@ export interface components {
              */
             max_days: number;
             /**
+             * Advances
+             * @description A holding is in an account with no tax withheld
+             */
+            advances: boolean;
+            /**
              * Rate Pct
              * @description The yearly rate of an advance put off: typed, or the Bank of Israel's last; null: neither
              */

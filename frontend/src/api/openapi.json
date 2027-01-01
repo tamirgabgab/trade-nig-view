@@ -61007,6 +61007,11 @@
             "title": "Max Days",
             "description": "The longest wait shown (Settings > Tax)"
           },
+          "advances": {
+            "type": "boolean",
+            "title": "Advances",
+            "description": "A holding is in an account with no tax withheld"
+          },
           "rate_pct": {
             "anyOf": [
               {
@@ -61074,6 +61079,7 @@
           "lines",
           "least",
           "max_days",
+          "advances",
           "rate_pct",
           "inflation_pct",
           "next_income",

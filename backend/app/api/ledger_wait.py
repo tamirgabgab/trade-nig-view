@@ -128,6 +128,7 @@ class LedgerWait(BaseModel):
     )
     least: float = Field(description="Settings > Tax's smallest saving listed")
     max_days: int = Field(description="The longest wait shown (Settings > Tax)")
+    advances: bool = Field(description="A holding is in an account with no tax withheld")
     rate_pct: float | None = Field(
         description="The yearly rate of an advance put off: typed, or the Bank of Israel's last; "
         "null: neither"
@@ -323,8 +324,10 @@ def now_or_wait(
     desk.need_dollars()
     own = settings.portfolio
     warnings = [*desk.today.warnings, *desk.no_index]
+    withholds = desk.withholds()
+    advances = any(not (s.terms.exempt or withholds[a]) for (a, _), s in desk.sellers.items())
     rate = own.wait_rate_pct
-    if rate is None and not all(desk.withholds().values()):
+    if rate is None and advances:
         try:
             rate = boi_rate(desk.day, macro) * 100
         except DataUnavailableError as exc:
@@ -370,6 +373,7 @@ def now_or_wait(
         ),
         least=own.min_saving_ils,
         max_days=own.max_wait_days,
+        advances=advances,
         rate_pct=rate,
         inflation_pct=own.wait_inflation_pct,
         next_income=own.next_income_ils if desk.base.income is not None else None,

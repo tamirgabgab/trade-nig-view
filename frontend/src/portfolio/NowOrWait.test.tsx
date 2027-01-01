@@ -64,6 +64,7 @@ const WAITS: LedgerWait = {
   lines: [LOSS, ADVANCE],
   least: 100,
   max_days: 365,
+  advances: true,
   rate_pct: 3.25,
   inflation_pct: 0,
   next_income: null,
@@ -101,9 +102,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function Page({ advance = true }: { advance?: boolean }) {
+function Page() {
   const query = useWaits();
-  return <NowOrWait query={query} advance={advance} said={['said already']} />;
+  return <NowOrWait query={query} said={['said already']} />;
 }
 
 /** A row's cells, the button's left out. */
@@ -119,15 +120,15 @@ it('says what waiting is worth and how far the price may move', async () => {
     'DOWN (Bank)',
     '01/01/2027, in 38 days: in 2027’s tax',
     '−₪5,000.00 to ₪0.00',
-    'Needs ₪650.00 (+8.33%)',
+    '₪650.00 (+8.33%)',
     '—',
   ]);
   expect(cells(advance)).toEqual([
     'AAPL (Broker)',
-    '01/07/2026, in 90 days: its advance is due on 31/01/2027, not 31/07/2026',
+    '01/07/2026, in 90 days: its advance is due only on 31/01/2027',
     '+₪1,200.00, and ₪162.54 of interest',
-    'Fall to $984.00 (−1.60%)',
-    '31.25% of 2,972',
+    '$984.00 (−1.60%)',
+    '31.25% of 2,972 periods',
   ]);
   expect(screen.queryByText(/said already/)).not.toBeInTheDocument();
   expect(screen.getByText(/new one/)).toBeInTheDocument();
@@ -149,7 +150,11 @@ it('opens both sides of a holding, and asks for the units typed', async () => {
   expect(row('What stays')).toEqual(['What stays, a saving in it', '₪65,000.00', '₪60,000.00']);
   expect(row('Loss its year')).toEqual(['Loss its year does not use', '₪0.00', '₪20,000.00']);
   expect(row('Last day')).toEqual(['Last day to sell before it', '—', 'Ask your bank']);
-  expect(row('The same, with')).toEqual(['The same, with later gains to use the loss', '—', '—']);
+  expect(row('The same, with')).toEqual([
+    'The same, with later gains to use the loss',
+    '—',
+    'Today’s',
+  ]);
 
   const units = screen.getByRole('textbox', { name: /Units \(of 100\)/ });
   await user.clear(units);
@@ -179,7 +184,7 @@ it('says what a refused loss leaves', async () => {
   const user = userEvent.setup();
   renderWithQuery(<Page />);
   expect(await screen.findByText(/its loss is no longer near a buy/)).toBeInTheDocument();
-  expect(screen.getByText('No price is enough')).toBeInTheDocument();
+  expect(screen.getByText('None does')).toBeInTheDocument();
   expect(screen.getByText(/A sale of DOWN today may settle only in January/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /Both sides of DOWN/ }));
   expect(await screen.findByText(/Doing nothing pays no fee/)).toBeInTheDocument();
@@ -204,8 +209,8 @@ it('keeps the two typed fields, and an emptied rate is the Bank of Israel’s ag
 });
 
 it('asks for no rate where every account has its tax withheld', async () => {
-  waits = { ...WAITS, lines: [LOSS] };
-  renderWithQuery(<Page advance={false} />);
+  waits = { ...WAITS, lines: [LOSS], advances: false };
+  renderWithQuery(<Page />);
   await screen.findByRole('table', { name: 'Now, or wait' });
   expect(screen.queryByRole('spinbutton', { name: /advance put off/ })).not.toBeInTheDocument();
 });
