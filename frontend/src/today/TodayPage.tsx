@@ -326,7 +326,7 @@ function Blocks({ day, order }: { day: Today; order: readonly TodayCard[] }) {
             >
               <span className={styles.main}>{h.symbol}</span>
               {h.value_change === null ? (
-                <span className={styles.muted}>No bars for a day’s move</span>
+                <span className={styles.muted}>Too few bars for a day’s move</span>
               ) : (
                 <>
                   <Gain value={h.value_change} text={money(h.value_change, h.currency)} />
