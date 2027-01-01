@@ -26,8 +26,8 @@ What a moved first bar does, measured:
   earlier cursor neither.
 - **The first run reads what it read before:** the newest 250,000. So an agent's first run still equals its backtest.
 - **An agent started before this round** has no `firsts`, and its hash stays as it was. Its next run records them, if every series it reads reaches the agent's start day
-  (a finished replay's next run is one to the same moment). If one does not, the agent is read by count as before, until a run where all do. So the change never leaves it with
-  fewer bars than it had: a bars cache cleared just before would otherwise have fixed a short history for good. A live account's series reach its start, as it was opened on them.
+  (a finished replay's next run is one to the same moment). If one does not, the agent is read by count as before, until a run where all do. So no bar it may have traded
+  is cut for good: a bars cache cleared just before the update would otherwise have done that. A live account's series reach its start, as it was opened on them.
 - **A look back is the agent as it ran,** from its first bar to an earlier day. A replay longer than 250,000 bars trades from its first run's first bar, not from its start date,
   and a look at a day before that bar now says so (`too_few_bars`). It used to compute another run there, by count back from that day, with trades the journal does not have.
 - **By count as before:** `/backtest`, signals, Ideas, the leaderboard, the recommendations board, the calibration. They have no journal to keep.
@@ -44,6 +44,10 @@ first run still move it.
   by count. Their difference is the bars the backtest dropped.
 
 ## Limits
+- **An agent from before, with a series already longer than 250,000 bars since its start:** the series begins after its start day, which looks the same as a cleared cache. Nothing is recorded, and it is read by
+  count as before. No live account is that old (the first ones are of December 2026); a long 5-minute replay from before can be. A new agent on the same strategy is not touched by it.
+- **An agent from before, with its cache cleared between the update and its next run,** can still have the history *before* its start day shortened for good, when what is downloaded again reaches that day. Every bar traded is
+  there; `obv` and `accdist` count from a later bar, and a start close to that bar has less warm-up.
 - **An account retired before this round** runs no more, so it has no first bars and is still shown by count. It would lose its first trades from view after 250,000 more bars.
 - **A bars cache that was cleared** downloads the first year again, and not what was before it. Until a backfill brings the older bars back, the run starts at the oldest bar
   there is. If that changes a decision, the run says so, by its late and gone rows, as it does for any bar that changed.

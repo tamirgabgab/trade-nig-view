@@ -610,9 +610,8 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
     diverged = bool(late or gone)
-    later = last is None or cursor > last
     seen: list[SeenBar] = []
-    if later:
+    if last is None or cursor > last:
         equity = float(ran.account.equity[-1])
         detail: dict[str, object] = {
             "equity": equity,
