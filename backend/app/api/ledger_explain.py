@@ -670,7 +670,7 @@ def explain(
     service: Bars,
     macro: Macro,
     settings: Settings,
-    number: Annotated[Number, Query(description="As `/overview` and `/if-sold` name it")],
+    number: Annotated[Number, Query(description="Of `/overview`, `/if-sold` or `/tax-year`")],
     account_id: Annotated[int | None, Query(description="None: every real account")] = None,
     symbol: Annotated[str | None, Query(max_length=32, description="One holding's")] = None,
     year: Annotated[int | None, Query(ge=1948, le=2100, description="Of `/tax-year`")] = None,

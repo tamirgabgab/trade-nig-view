@@ -57343,7 +57343,7 @@ export interface operations {
     explain_api_ledger_explain_get: {
         parameters: {
             query: {
-                /** @description As `/overview` and `/if-sold` name it */
+                /** @description Of `/overview`, `/if-sold` or `/tax-year` */
                 number: "value" | "day" | "day_pct" | "profit" | "twr_pct" | "gain" | "gain_pct" | "price" | "weight_pct" | "units" | "average_cost" | "cost" | "cost_ils" | "tax" | "fees" | "after_tax" | "year_tax" | "year_own" | "year_gains" | "year_losses" | "year_dividends";
                 /** @description None: every real account */
                 account_id?: number | null;

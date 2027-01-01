@@ -113,15 +113,13 @@ class SurtaxRoom:
     threshold: float
     income: float
     capital: float
-
-    @property
-    def left(self) -> float:
-        """Below 0: what is above the threshold already."""
-        return self.threshold - self.income - self.capital
+    #: Below 0: what is above the threshold already.
+    left: float
 
 
 def surtax_room(income: Income | None, y: TaxYear) -> SurtaxRoom | None:
     """None without a yearly income, or in a year it was not typed for."""
     if income is None or y.year < income.since:
         return None
-    return SurtaxRoom(tax_year(y.year).surtax_threshold, income.amount, y.capital)
+    threshold = tax_year(y.year).surtax_threshold
+    return SurtaxRoom(threshold, income.amount, y.capital, threshold - income.amount - y.capital)

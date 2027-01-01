@@ -9,6 +9,7 @@ ledger: no Claude tool reads it (CLAUDE.md §10).
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated, get_args
 
@@ -230,11 +231,7 @@ def tax_year_page(
         unused_carried=min(y.left, y.carried_in),
         free_gain=free_gain(base, y, abroad=False) if year == now else None,
         free_gain_abroad=free_gain(base, y, abroad=True) if year == now else None,
-        surtax_room=None
-        if room is None
-        else LedgerSurtaxRoom(
-            threshold=room.threshold, income=room.income, capital=room.capital, left=room.left
-        ),
+        surtax_room=None if room is None else LedgerSurtaxRoom(**asdict(room)),
         bank_year=desk.bank,
         venues=_venues(desk) if year == now else [],
         turned=[] if desk.bank == "trade" else _turned(desk, year),

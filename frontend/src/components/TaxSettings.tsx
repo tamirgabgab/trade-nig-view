@@ -59,7 +59,8 @@ const HINTS: Record<LossMode, string> = {
  * real portfolio use, the rates of interest on cash (RM11), how a sale's gain is counted, the
  * yearly income the surtax needs (RM1), what a tax year does with its losses: strict, by the law or
  * lenient, or each rule on its own, a study fund's gain above its ceiling (ES7), a loss bought back
- * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), and the half-year advance's losses and its reminder (RM3).
+ * and the year-end list's smallest saving (RM2), what the bank counts a late sale by (TX1), and the
+ * half-year advance's losses and its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);

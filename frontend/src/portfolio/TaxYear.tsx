@@ -103,7 +103,9 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
       {query.error !== null ? (
         <Failed error={query.error} />
       ) : data === undefined ? (
-        <Skeleton label="Reading the tax year…" />
+        <div className={styles.yearRoom}>
+          <Skeleton label="Reading the tax year…" />
+        </div>
       ) : (
         <>
           <Warnings of={data.warnings.filter((w) => !said.includes(w))} />
@@ -120,7 +122,9 @@ export function TaxYear({ said = [] }: { said?: string[] }) {
               <LastDays page={data} />
             </>
           ) : (
-            <Ended page={data} />
+            <ul className={styles.list}>
+              <Unused page={data} done />
+            </ul>
           )}
           <Turned page={data} />
         </>
@@ -388,14 +392,6 @@ function Ends({ page }: { page: LedgerYearPage }) {
         )}
       </ul>
     </div>
-  );
-}
-
-function Ended({ page }: { page: LedgerYearPage }) {
-  return (
-    <ul className={styles.list}>
-      <Unused page={page} done />
-    </ul>
   );
 }
 

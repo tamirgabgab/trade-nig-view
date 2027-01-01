@@ -16466,10 +16466,10 @@
                 "year_dividends"
               ],
               "type": "string",
-              "description": "As `/overview` and `/if-sold` name it",
+              "description": "Of `/overview`, `/if-sold` or `/tax-year`",
               "title": "Number"
             },
-            "description": "As `/overview` and `/if-sold` name it"
+            "description": "Of `/overview`, `/if-sold` or `/tax-year`"
           },
           {
             "name": "account_id",
