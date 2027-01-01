@@ -182,13 +182,16 @@ class _Waits:
         seller = law.sellers[key]
         counted = law.counted([(seller, self.sale(seller, units, price, day))], day)
         sold = counted.without if refused else counted.sold
-        nets: list[float] = []
-        for more in ([], list(zip(counted.of, sold, strict=True))):
-            base = replace(law.base, pieces=[*law.base.pieces, *(s for _, s in more)])
-            results = half_results(law.ground, self.withholds, half.year, more)
-            carried = base.year(half.year).carried_in
-            halves = adv.advances(results, carried, self.own.advance_losses, base.rules)
-            nets.append(halves[half.half - 1].net)
+        carried = law.base.year(half.year).carried_in
+        nets = [
+            adv.advances(
+                half_results(law.ground, self.withholds, half.year, more),
+                carried,
+                self.own.advance_losses,
+                law.base.rules,
+            )[half.half - 1].net
+            for more in ((), zip(counted.of, sold, strict=True))
+        ]
         return (nets[1] - nets[0]) * law.base.gains_rate
 
     def turns(

@@ -148,6 +148,7 @@
     "^Portfolio › Holdings › Ledger health › (?:Type a price|Open data quality|Add split|Show the shares|Add deposit|Add balance): [^›]+$": "guide-portfolio#ledger-health",
     "^Portfolio › Holdings › Holdings › Simulate sale of [^›]+$": "guide-portfolio#simulating-a-sale",
     "^Portfolio › Income & tax › Year-end list › (?:Count [^›]+ in the joint saving|Simulate sale of [^›]+)$": "guide-portfolio#the-year-end-list",
+    "^Portfolio › Income & tax › The tax year › Both sides of [^›]+$": "guide-portfolio#now-or-wait",
     "^Portfolio › Income & tax › Tax papers › (?:January–June|July–December) \\d{4} › (?:Advance paid \\(₪, optional\\)|Mark as reported|Unmark as reported)$": "guide-portfolio#papers-for-the-tax-return",
     "^Simulate a sale: [^›]+ › ": "guide-portfolio#simulating-a-sale",
     "^Portfolio › Stress › Stand-ins › Change the stand-in of [^›]+$": "guide-portfolio#what-stands-for-a-young-holding",
@@ -2554,6 +2555,8 @@
   "manual": {
     "(the second window) App toolbar › Follow the main window: Following, Not following, No main window or a symbol that waits": "guide-chart#a-chart-that-follows",
     "(the second window) App toolbar › What follows › Its interval too, Its crosshair too": "guide-chart#a-chart-that-follows",
+    "Portfolio › Income & tax › The tax year › Yearly rate for an advance put off (an account with no tax withheld)": "guide-portfolio#now-or-wait",
+    "Portfolio › Income & tax › Both sides of a holding › Units (of what is held), the oldest lots first": "guide-portfolio#now-or-wait",
     "Monthly report › Apartment": "guide-portfolio#the-monthly-report",
     "Planner › Hindsight › Decisions that changed nothing": "guide-planner#hindsight",
     "(any page, after Alt+W) › Explain mode › Turn off": "guide-portfolio#where-a-number-comes-from",
