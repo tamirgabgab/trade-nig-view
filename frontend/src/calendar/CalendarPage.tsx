@@ -26,6 +26,7 @@ import { ICS_MONTHS } from '../components/dateSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Calendar.module.css';
 import {
+  aroundToday,
   eventText,
   KIND_NAMES,
   monthsAhead,
@@ -36,7 +37,8 @@ import {
   unknownDays,
 } from './events.ts';
 
-type Mode = 'month' | 'agenda';
+/** The phone has two agendas (PH4): what was, the newest first, and what is ahead. */
+type Mode = 'month' | 'agenda' | 'past' | 'ahead';
 const ALL = '';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -93,18 +95,18 @@ function EventButton({ event }: { event: CalendarEvent }) {
  * at its day; a click on a day up to today opens its page (WV6). Information, not advice.
  */
 export function CalendarPage({ className }: { className: string | undefined }) {
-  const phone = onPhone(); // opens on the agenda, its filters folded (PH3)
+  const phone = onPhone(); // opens on what was (PH4), its filters folded (PH3)
   const zone = useDisplayTimeZone();
   const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
   const [month, setMonth] = useState(today.slice(0, 7));
   const dates = useSettingsStore((s) => s.dates);
   const setSettings = useSettingsStore((s) => s.set);
-  const [mode, setMode] = useState<Mode>(phone ? 'agenda' : 'month');
+  const [mode, setMode] = useState<Mode>(phone ? 'past' : 'month');
   // An event marker's click on the chart (LP2): its month.
   useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), {
     onTake: (of) => {
       setMonth(of);
-      setMode('month'); // the phone's agenda may start after that event
+      setMode('month'); // the phone's agendas may not reach that event
     },
   });
   const [kinds, setKinds] = useState<ReadonlySet<EventKind>>(new Set(EVENT_KINDS));
@@ -114,9 +116,12 @@ export function CalendarPage({ className }: { className: string | undefined }) {
   const weeks = useMemo(() => monthWeeks(month), [month]);
   const first = weeks[0]?.[0] ?? `${month}-01`;
   const last = weeks.at(-1)?.at(-1) ?? `${month}-28`;
+  // The phone's agendas are the months around today's, read as one: the same answer for both.
+  const around = mode === 'past' || mode === 'ahead';
+  const near = aroundToday(today);
   const query = useCalendar({
-    start: first,
-    end: last,
+    start: around ? near.start : first,
+    end: around ? near.end : last,
     symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
   });
   const events = useMemo(
@@ -128,48 +133,56 @@ export function CalendarPage({ className }: { className: string | undefined }) {
     for (const e of events) out.set(e.date, [...(out.get(e.date) ?? []), e]);
     return out;
   }, [events]);
-  // The phone's agenda of this month starts today (PH3); Month has the days before.
-  const from = phone && mode === 'agenda' ? today : '';
-  const inMonth = events.filter(
-    (e) => e.date.startsWith(month) && (e.date >= from || !today.startsWith(month)),
+  const days = [...byDay.keys()].filter((day) =>
+    mode === 'past' ? day <= today : mode === 'ahead' ? day >= today : day.startsWith(month),
   );
+  if (mode === 'past') days.reverse();
   const pending = query.data?.pending ?? [];
-  const unknown = unknownDays(query.data?.known ?? {}, `${month}-01`, monthEnd(month), kinds);
+  const unknown = unknownDays(
+    query.data?.known ?? {},
+    mode === 'past' ? near.start : mode === 'ahead' ? today : `${month}-01`,
+    mode === 'past' ? today : mode === 'ahead' ? near.end : monthEnd(month),
+    kinds,
+  );
 
   const actions = (
     <>
-      <button
-        type="button"
-        className={styles.step}
-        aria-label="Previous month"
-        onClick={() => {
-          setMonth(shiftMonth(month, -1));
-        }}
-      >
-        ‹
-      </button>
-      <span className={styles.month} aria-live="polite">
-        {monthName(month)}
-      </span>
-      <button
-        type="button"
-        className={styles.step}
-        aria-label="Next month"
-        onClick={() => {
-          setMonth(shiftMonth(month, 1));
-        }}
-      >
-        ›
-      </button>
-      <button
-        type="button"
-        className={styles.today}
-        onClick={() => {
-          setMonth(today.slice(0, 7));
-        }}
-      >
-        This month
-      </button>
+      {!around && (
+        <>
+          <button
+            type="button"
+            className={styles.step}
+            aria-label="Previous month"
+            onClick={() => {
+              setMonth(shiftMonth(month, -1));
+            }}
+          >
+            ‹
+          </button>
+          <span className={styles.month} aria-live="polite">
+            {monthName(month)}
+          </span>
+          <button
+            type="button"
+            className={styles.step}
+            aria-label="Next month"
+            onClick={() => {
+              setMonth(shiftMonth(month, 1));
+            }}
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            className={styles.today}
+            onClick={() => {
+              setMonth(today.slice(0, 7));
+            }}
+          >
+            This month
+          </button>
+        </>
+      )}
       <select
         data-edits=""
         className={styles.today}
@@ -213,10 +226,18 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         label="Calendar view"
         value={mode}
         onChange={setMode}
-        options={[
-          { value: 'month', label: 'Month' },
-          { value: 'agenda', label: 'Agenda' },
-        ]}
+        options={
+          phone
+            ? [
+                { value: 'past', label: 'Past' },
+                { value: 'ahead', label: 'Ahead' },
+                { value: 'month', label: 'Month' },
+              ]
+            : [
+                { value: 'month', label: 'Month' },
+                { value: 'agenda', label: 'Agenda' },
+              ]
+        }
       />
     </>
   );
@@ -319,13 +340,22 @@ export function CalendarPage({ className }: { className: string | undefined }) {
             </tbody>
           </table>
         ) : (
-          <ol className={styles.agenda} aria-label={`${monthName(month)} agenda`}>
-            {inMonth.length === 0 && query.data !== undefined && (
+          <ol
+            className={styles.agenda}
+            aria-label={
+              mode === 'past'
+                ? 'What was'
+                : mode === 'ahead'
+                  ? 'What is ahead'
+                  : `${monthName(month)} agenda`
+            }
+          >
+            {days.length === 0 && query.data !== undefined && (
               <li className={planner.note}>
-                No {from === '' ? '' : 'more '}events this month with these filters.
+                No events {around ? 'here' : 'this month'} with these filters.
               </li>
             )}
-            {[...new Set(inMonth.map((e) => e.date))].map((day) => (
+            {days.map((day) => (
               <li
                 key={day}
                 data-today={day === today ? '' : undefined}

@@ -1,6 +1,6 @@
 # Phase PH — ChartLab on the phone (plan)
 
-- Status: **PH1, PH2 and PH3 built** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md), [ADR 0321](adr/0321-the-phones-app.md), [ADR 0322](adr/0322-the-phones-chart-and-markets.md)); PH4 is planned, one at a time; the questions of each are asked before it.
+- Status: **built, PH1 to PH4** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md), [ADR 0321](adr/0321-the-phones-app.md), [ADR 0322](adr/0322-the-phones-chart-and-markets.md), [ADR 0323](adr/0323-the-phones-last-look.md)); its security review is [PH_REVIEW.md](PH_REVIEW.md), and its demo on the real phone waits for the user.
 - Asked for by the user on 2027-01-01: an app to open on the phone, comfortable to look at things with.
 - **The user's answers so far (2027-01-01):** an Android phone; from outside the home too; the computer is on only sometimes when they want to look.
 - **What it is:** the same ChartLab, running on the user's computer, opened by the phone as an installed app: an icon, a window of its own, no address bar. No app store, no server in a cloud, no copy of `app.db`
@@ -120,6 +120,7 @@ PH1 comes first because nothing else is worth having without it, and because it 
 | PH3 | **Answered 2027-01-01** | Its own, with six indicators by a tap; the whole screen when held sideways; in Markets the movers, the sectors as a list, the news, then breadth and macro |
 | PH4 | Keep amounts on the phone for when the computer is off? | Yes, for seven days, with a switch |
 | PH4 | A fingerprint before the app opens? | Android's own lock first; one of ChartLab's only if it is missed |
+| PH4 | **Answered 2027-01-01** | Everything, amounts too, for seven days; the charts of what is held and every chart opened; no lock of ChartLab's now; and first of all more of the past than of the future: the transactions, the calendar's past, Today's order, a day to go to on the chart |
 
 ## Numbers kept for this phase
 ADR 0320 to 0329 and demo steps 2500 to 2549; `app.db` stays at version 21 (the paired phones are in a small file in `data/`, not in the database, and a restore asks to pair again).

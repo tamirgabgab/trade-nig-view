@@ -29,7 +29,7 @@ import { onPhone } from '../store/onPhone.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 import type { TodayCard } from '../store/generalSettings.ts';
-import { CARD_TITLES, DESK_CARDS, useTodayLayout } from './cards.ts';
+import { CARD_TITLES, phoneCards, useTodayLayout } from './cards.ts';
 import { CustomizeDialog } from './CustomizeDialog.tsx';
 import { fillName } from './fillName.ts';
 import { ComingUp, EventRows, GoalsNow, PortfolioNow } from './HomeCards.tsx';
@@ -468,9 +468,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
   const day = query.data;
   const [{ order, hidden }] = useTodayLayout();
   const [customize, setCustomize] = useState(false);
-  const shown = order.filter(
-    (card) => !hidden.includes(card) && !(onPhone() && DESK_CARDS.includes(card)),
-  );
+  const shown = (onPhone() ? phoneCards(order) : order).filter((card) => !hidden.includes(card));
   const openCustomize = () => {
     setCustomize(true);
   };

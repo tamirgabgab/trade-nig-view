@@ -101,6 +101,12 @@ export function shiftMonth(month: string, by: number): string {
 export const monthEnd = (month: string) =>
   iso(new Date(Date.parse(`${shiftMonth(month, 1)}-01`) - 86_400_000));
 
+/** The months around today's, which the phone's agendas show (PH4). */
+export const aroundToday = (today: string) => ({
+  start: `${shiftMonth(today.slice(0, 7), -1)}-01`,
+  end: monthEnd(shiftMonth(today.slice(0, 7), 1)),
+});
+
 /** The day `months` after `day` ('YYYY-MM-DD'): the 28th at most, so no month is short of it. */
 export function monthsAhead(day: string, months: number): string {
   return `${shiftMonth(day.slice(0, 7), months)}-${String(Math.min(Number(day.slice(8)), 28)).padStart(2, '0')}`;

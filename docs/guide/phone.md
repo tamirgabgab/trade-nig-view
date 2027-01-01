@@ -14,7 +14,8 @@ It is an app there, with an icon and a window of its own, and its pages are made
 - **A computer name that says nothing personal.** The phone needs HTTPS, and HTTPS writes the computer's name in a
   public list of certificates: the name, not the way in. Rename it in Tailscale's admin console (Machines) first if it
   holds your own name.
-- **The computer on and awake,** with ChartLab running.
+- **The computer on and awake,** with ChartLab running, when you want today's numbers. What you read before is there
+  [without it](#when-the-computer-is-off), for seven days.
 
 ## Set it up
 
@@ -49,7 +50,8 @@ ends the one on the screen.
 phone's next request is refused, and it asks for a code again. A phone is also forgotten after 90 days without a visit.
 
 **A lost phone:** Disconnect it here, and remove it from your network in Tailscale's admin console. The phone's own
-lock is the first lock: whoever holds it open sees what you see.
+lock is the first lock: whoever holds it open sees what you see. The phone hears of Disconnect when it reaches the
+computer again; until then it can still show what it read in the last seven days.
 
 ## Install the app
 
@@ -76,6 +78,11 @@ the computer. Holdings are two lines each, the largest first. **Last session** a
 second line says, and the phone remembers it. A tap on a holding opens the rest: its units, price, cost, gain and weight,
 and the way to its page. A table wider than the screen scrolls sideways by itself.
 
+Under the holdings are your **transactions**, the newest first and a year at a time. A tap opens the page of that day:
+what the portfolio made, what moved it and what you did.
+
+**Today** says what was first: the portfolio, what fired, the movers. What is coming up and the goals are under them.
+
 What adds, edits or deletes is not shown on the phone, and is refused if it is asked for.
 
 ## The chart
@@ -90,6 +97,7 @@ the last symbol, interval and indicators you had there.
 - **Indicators:** the button beside it. EMA 20, EMA 50, SMA 200 and Bollinger Bands over the price, and RSI or MACD
   under it, one at a time. They are [computed as on the computer](learn:guide-chart#indicators-and-market-structure).
 - **The ranges** (1D to All) scroll sideways. The interval is a list at the top.
+- **Go to a day of the past:** the small calendar beside the indicators.
 - **With your fingers:** one moves the chart, two zoom. **Press and hold** to read a bar: its open, high, low and close
   are at the top, and a tap ends it.
 - **Stretched by a finger on the prices?** Tap a range, and the prices fit the screen again.
@@ -101,10 +109,30 @@ the last symbol, interval and indicators you had there.
 
 - **Alerts** (in More): what rang, the newest first, then each alert and watcher with its state. A tap opens its chart.
   Alerts are made, paused and deleted on the computer; Telegram still sends them to you as they ring.
-- **Calendar** (in More): what is ahead from today, day by day. **Month** has the whole month, and **Filters** chooses
-  the kinds.
+- **Calendar** (in More): it opens on **Past**, the days of this month and the last, the newest first; a tap on a date
+  opens that day's page. **Ahead** has what is coming until the end of next month, **Month** any month, and **Filters**
+  chooses the kinds.
 - **Markets:** the indexes, the movers, then the sectors by what each did. A sector opens its stocks, the best first,
   and a stock opens its chart. The news, the breadth and the macro values follow.
+
+## When the computer is off
+
+![The holdings without the computer](img/phone-away.png)
+
+The app opens all the same, with what it read before. A line at the top says **No answer from the computer** and the
+time the numbers on the page are of: **no number is shown without its time**. When the computer answers again the line
+goes and the page fills in by itself.
+
+- **What is kept:** every page you opened, and also, without opening them, the portfolio's history in all its tabs, your
+  transactions, the calendar around today and the daily chart of each share you hold, with your drawings and your buys
+  and sells. The phone reads those ahead while the app is open and the computer is on, once an hour at most.
+- **What is not:** live prices, and a page or a symbol you never opened there. The line says so.
+- **Your amounts are kept too,** on the phone alone, and are hidden at each opening as always.
+- **For how long:** seven days. What is older is not shown, and is deleted the next time the app opens.
+- **The switch** is in **More: Keep what I read**. Turned off, what was kept is deleted at once. **Disconnect** on the
+  computer deletes it too, as soon as the phone reaches it.
+
+With the computer asleep the first page takes three or four seconds: the phone waits that long for an answer.
 
 ## What a phone may read
 
@@ -130,10 +158,10 @@ It ends the sharing and forgets every phone. Then close ChartLab and open it aga
 
 ## When it does not open
 
-- **The phone says that the site cannot be reached:** the computer is off or asleep, ChartLab does not run there, or
-  Tailscale is off on one of them.
-- **"The computer is off or asleep":** the app is open and the computer stopped answering. What is on the screen is from
-  before, with its time, and it fills in by itself when the computer is back.
+- **"No answer from the computer":** the computer is off or asleep, ChartLab does not run there, or Tailscale is off on
+  one of them. What is on the screen is [from before](#when-the-computer-is-off), with its time.
+- **Chrome says that the site cannot be reached:** the same, on a phone that has not yet kept the app: open it once with
+  the computer on and leave it open for a few seconds.
 - **There is no Install in Chrome's menu:** open the address that Settings › Phone shows, in Chrome and not inside another
   app, and pair the phone first.
 - **It asks for a code again:** the phone was disconnected, 90 days passed, or Chrome's data was cleared. Pair it

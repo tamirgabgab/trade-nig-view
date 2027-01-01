@@ -60,6 +60,10 @@ export async function request(path: string, init?: RequestInit): Promise<Respons
   } catch (e) {
     throw e instanceof TypeError ? new ServerDownError() : e; // an abort stays an abort
   }
+  // The phone's private network answers for a computer whose ChartLab is closed (PH4); ChartLab's own
+  // 502 says why, in JSON.
+  if (response.status === 502 && !response.headers.get('content-type')?.includes('json'))
+    throw new ServerDownError();
   // Only the phone's door answers 401 (PH1): it was disconnected, and its first page asks for a code.
   if (response.status === 401) window.location.reload();
   return response;

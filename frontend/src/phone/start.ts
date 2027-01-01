@@ -1,3 +1,5 @@
+import { onlineManager } from '@tanstack/react-query';
+
 import { useSettingsStore } from '../store/settingsStore.ts';
 import './phone.css';
 import { startPhoneChart } from './phoneIndicators.ts';
@@ -21,6 +23,9 @@ export function startPhone(): void {
   document.head.append(manifest);
   if (window.location.hash === '') window.history.replaceState(null, '', '/#/today');
   startPhoneChart();
+  onlineManager.setEventListener(() => undefined); // the computer's silence says it (kept.ts)
+  performance.setResourceTimingBufferSize(2000); // the files to keep are read from it (kept.ts)
+  if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/phone-sw.js');
   hideAmounts();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') hideAmounts();

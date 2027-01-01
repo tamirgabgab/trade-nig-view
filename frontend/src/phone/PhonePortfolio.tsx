@@ -21,6 +21,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { Choices } from './Choices.tsx';
 import styles from './Phone.module.css';
 import { PhoneHoldings } from './PhoneHoldings.tsx';
+import { PhoneTransactions } from './PhoneTransactions.tsx';
 
 type Tab = PageTab<'portfolio'>;
 /** The tabs made for a phone (the user's choice, 2027-01-01); the others open from a list. */
@@ -111,6 +112,7 @@ export function PhonePortfolio({ className }: { className: string | undefined })
                     accounts={list}
                     account={account}
                   />
+                  <PhoneTransactions account={chosen?.id ?? null} accounts={list} />
                   <Theses />
                 </>
               )}

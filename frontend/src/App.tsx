@@ -348,7 +348,7 @@ export function App() {
       <ChartWorkspace className={styles.chart} loaded={charted} />
       {charted && (
         <div className={styles.contents} inert={view !== 'chart'}>
-          <BacktestPanel className={styles.results} />
+          {!phone && <BacktestPanel className={styles.results} />}
           {equitySweep && <EquitySweepPanel className={styles.results} />}
           {phone ? (
             <Suspense fallback={null}>
@@ -401,7 +401,7 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
-      <ServerDown />
+      {!phone && <ServerDown />}
       <WindowTitle />
       <SymbolSearchDialog />
       <OnceOpened modals={['synthetic', 'syntheticDelete']}>
@@ -425,7 +425,7 @@ export function App() {
       <IndicatorsDialog />
       <IntervalDialog />
       <ShortcutsDialog />
-      <CommandPalette />
+      {!phone && <CommandPalette />}
       <OnceOpened modals={['settings']}>
         <SettingsDialog />
       </OnceOpened>

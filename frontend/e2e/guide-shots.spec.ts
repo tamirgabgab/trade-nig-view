@@ -1098,6 +1098,21 @@ test('the phone', async ({ page, baseURL }) => {
   await page.getByRole('list', { name: /^RSI.* pane$/ }).waitFor();
   await page.waitForLoadState('networkidle');
   await page.screenshot(shot('phone-chart'));
+  // Without the computer (PH4): what it read ahead, the history's tab never opened there.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('chartlab.phoneRead')), {
+      timeout: 60_000,
+    })
+    .not.toBeNull();
+  await page.context().setOffline(true);
+  const here = page.url().replace(/#.*$/, '');
+  await page.goto('about:blank');
+  await page.goto(`${here}#/portfolio/holdings`);
+  await page.getByText('No answer from the computer.').waitFor();
+  await page.getByRole('button', { name: 'Hide amounts' }).click();
+  await page.getByText('Average cost').first().waitFor({ state: 'attached' });
+  await page.screenshot(shot('phone-away'));
+  await page.context().setOffline(false);
   await clearLedger(page);
 });
 
