@@ -7,13 +7,14 @@ with each time in force, the break-even stop and the scale out."""
 from __future__ import annotations
 
 from dataclasses import asdict
+from typing import Any
 
 import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis.synthetic import Scenario, synthetic_bars
-from app.backtest.engine import AT_CLOSE, AT_OPEN, INSIDE, Entry, Fills, Market, Settings, run
+from app.backtest.engine import AT_CLOSE, AT_OPEN, INSIDE, Entry, Fills, Market, Run, Settings, run
 from app.backtest.market import cap_periods
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, Fill, Level, OrderKind, Sizing, SizingKind
@@ -146,11 +147,8 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
     }
 
 
-@settings(max_examples=400, deadline=None)
-@given(case=cases())
-def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
-    got = run(**case)  # type: ignore[arg-type]
-    want = golden_run(**case)  # type: ignore[arg-type]
+def assert_same_run(got: Run, want: dict[str, Any]) -> None:
+    """The engine's run is its golden model's: equity, trades, decisions, orders and fills."""
     np.testing.assert_allclose(got.equity, want["equity"], rtol=RTOL, atol=ATOL)
     assert got.in_market.tolist() == want["held"]
     assert got.open_at_end == want["open_at_end"]
@@ -198,3 +196,9 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
         )
         np.testing.assert_allclose(mine.units, theirs["units"], rtol=RTOL, atol=ATOL)
         np.testing.assert_allclose(mine.price, theirs["price"], rtol=RTOL, atol=ATOL)
+
+
+@settings(max_examples=400, deadline=None)
+@given(case=cases())
+def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
+    assert_same_run(run(**case), golden_run(**case))  # type: ignore[arg-type]

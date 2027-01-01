@@ -1,0 +1,196 @@
+"""The runs of ``/api/backtest`` whose numbers are pinned (ADR 0331).
+
+The golden test holds the engine to a second model, so a change made to both passes it. These
+numbers are recorded in ``fixtures/engine/<run>.json``: any change of them fails
+``tests/api/test_engine_snapshot.py``. A round that moves them on purpose (the user's decision, with
+an ADR) runs ``scripts/engine_snapshot.py``, which shows what moved before it writes.
+
+The bars are the e2e data's, and a week of a coin's 5m bars of their own
+(``fixtures/engine/bars``: a seeded random walk by ``generate.py``'s ``walk`` and ``ohlc``, eight
+whole UTC days from Friday 2026-11-13, a weekend among them).
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections.abc import Iterable
+from itertools import zip_longest
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from tests.conftest import IsolatedSettings
+from tests.snapshots import near
+
+FOLDER = Path(__file__).parent / "fixtures" / "engine"
+E2E_DATA = Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "data"
+#: What is pinned of a response: its numbers, so that a field a round adds moves nothing here.
+PINNED = ("trades", "equity", "decisions", "open_at_end", "strategy", "sides", "buy_and_hold",
+          "hindsight")  # fmt: skip
+
+
+def _atr(value: float) -> dict[str, Any]:
+    return {"kind": "atr", "value": value}
+
+
+def _cross(profile: str, fast: int, slow: int, **rest: Any) -> dict[str, Any]:
+    """Long when a fast EMA crosses above a slow one, short when it crosses below."""
+
+    def crosses(op: str) -> dict[str, Any]:
+        sides = ({"indicator": i, "output": "ma"} for i in (0, 1))
+        return {"entry": [[dict(zip(("left", "right"), sides, strict=True), op=op)]]}
+
+    averages = [{"id": "ema", "params": {"length": n}} for n in (fast, slow)]
+    sides = {"long": crosses("crosses_above"), "short": crosses("crosses_below")}
+    return {"kind": "rules", "profile": profile, "indicators": averages} | sides | rest
+
+
+RUNS: dict[str, dict[str, Any]] = {
+    # Day: flat at each session's close, nothing opened in its last 15 minutes.
+    "day": {"symbol": "AAPL", "interval": "5m", "strategy": _cross("day", 5, 13)},
+    # Every exit but the targets in parts, and every cost that is typed.
+    "day_exits": {
+        "symbol": "AAPL",
+        "interval": "5m",
+        "strategy": _cross(
+            "day",
+            3,
+            8,
+            exits={
+                "stop": _atr(1.5),
+                "target": _atr(3),
+                "trailing": _atr(2.5),
+                "break_even": _atr(1),
+                "time_stop_bars": 12,
+            },
+        ),
+        "settings": {
+            "per_unit": 0.005,
+            "per_fill": 1,
+            "slippage_bps": 2,
+            "slippage_range_pct": 5,
+            "borrow_pct": 8,
+        },
+    },
+    # A limit order that waits, and a position closed in two parts, sized by its risk (a small
+    # one: with a stop this near, more would buy with all the cash and the size would not be read).
+    "day_orders": {
+        "symbol": "AAPL",
+        "interval": "5m",
+        "strategy": _cross(
+            "day",
+            3,
+            8,
+            entry={"kind": "limit", "offset": _atr(0.5), "time_in_force": "bars", "bars": 3},
+            exits={
+                "stop": _atr(1.5),
+                "target": _atr(1),
+                "second_target": _atr(2.5),
+                "first_share": 40,
+            },
+            sizing={"kind": "risk", "value": 0.1},
+        ),
+    },
+    # A coin's Day: the session is the UTC day, weekends too, and its units are fractions.
+    "coin_day": {
+        "symbol": "BTC-USD",
+        "interval": "5m",
+        "strategy": _cross("day", 5, 13, exits={"stop": _atr(2), "target": _atr(4)}),
+    },
+    "coin_swing": {
+        "symbol": "BTC-USD",
+        "interval": "1h",
+        "strategy": _cross("swing", 3, 8, exits={"trailing": _atr(2)}),
+        "settings": {"borrow_pct": 8, "calc": {"risk_free_pct": 4, "cash_interest": True}},
+    },
+    # Daily bars from a date: a stop order, sized by the volatility forecast under a VaR cap.
+    "position_orders": {
+        "symbol": "AAPL",
+        "interval": "1D",
+        "start": "2024-01-02",
+        "strategy": _cross(
+            "position",
+            5,
+            20,
+            entry={"kind": "stop", "offset": _atr(0.25), "time_in_force": "day"},
+            exits={"stop": _atr(2), "target": _atr(3)},
+            sizing={"kind": "volatility", "value": 15, "var_cap": 2},
+        ),
+        "settings": {"borrow_pct": 3, "calc": {"risk_free_pct": 4, "cash_interest": True}},
+    },
+}
+
+
+def numbers(data: Path) -> dict[str, dict[str, Any]]:
+    """What each run gives now, from an app of its own in the empty folder ``data``: offline, no
+    ``.env``, never the user's data."""
+    bars = data / "bars"
+    shutil.copytree(E2E_DATA, bars)
+    shutil.copy(FOLDER / "bars" / "BTC-USD.csv", bars / "5m")
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=data / "app",
+        universe_file=bars / "universe.toml",
+        fixtures_dir=bars,
+        strategies_dir=data,
+    )
+    got: dict[str, dict[str, Any]] = {}
+    with TestClient(create_app(settings)) as client:
+        for name, body in RUNS.items():
+            response = client.post("/api/backtest", json=body)
+            assert response.status_code == 200, f"{name}: {response.text}"
+            got[name] = {key: response.json()[key] for key in PINNED}
+    return got
+
+
+def recorded(name: str) -> dict[str, Any]:
+    """The pinned numbers of ``name`` (empty: never recorded)."""
+    path = FOLDER / f"{name}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def record(now: dict[str, dict[str, Any]]) -> None:
+    for name, got in now.items():
+        text = json.dumps(got, sort_keys=True, indent=1) + "\n"
+        (FOLDER / f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
+
+
+def _first(got: Any, want: Any, at: str) -> str | None:
+    """Where ``got`` first differs from ``want`` by more than ``near`` allows; None: nowhere."""
+    parts: Iterable[tuple[str, Any, Any]]
+    if type(got) is type(want) is dict:
+        parts = ((f"{at}.{key}", got.get(key), want.get(key)) for key in got | want)
+    elif type(got) is type(want) is list:
+        pairs: Iterable[tuple[Any, Any]] = zip_longest(got, want)
+        parts = ((f"{at}[{i}]", *pair) for i, pair in enumerate(pairs))
+    else:
+        return None if got == near(want) else f"{at}: {want!s:.40} -> {got!s:.40}"
+    return next((found for name, g, w in parts if (found := _first(g, w, name))), None)
+
+
+def _summary(run: dict[str, Any]) -> tuple[str, str, str]:
+    if not run:
+        return "none", "none", "none"
+    net, last = run["strategy"]["net_profit"], run["equity"][-1]
+    return str(len(run["trades"])), f"{net:,.2f}", f"{last:,.2f}"
+
+
+def moved(now: dict[str, dict[str, Any]]) -> list[str]:
+    """The Markdown table of the runs whose numbers are not the recorded ones, before -> after
+    (empty: none moved)."""
+    rows: list[str] = []
+    for name, got in now.items():
+        before = recorded(name)
+        # In PINNED's order: the trades first, they say more than the metrics that follow from them.
+        where = (_first(got[key], before.get(key), key) for key in PINNED)
+        if first := next(filter(None, where), None):
+            cells = [f"{a} -> {b}" for a, b in zip(_summary(before), _summary(got), strict=True)]
+            rows.append(f"| {' | '.join([name, *cells, first])} |")
+    head = [
+        "| Run | Trades | Net profit | Last equity | First difference |",
+        "|---|---|---|---|---|",
+    ]
+    return head + rows if rows else []

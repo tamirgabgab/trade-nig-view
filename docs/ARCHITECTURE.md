@@ -741,7 +741,8 @@ A shared `check_no_lookahead(spec, bars, k)` helper (`tests/golden/harness.py`) 
 
 The backtest engine is verified the same way: a scalar golden model (`tests/golden/backtest_model.py`,
 `test_backtest_golden.py`) and property tests of the engine and the signals (`tests/property/test_backtest_properties.py`,
-`test_signals_properties.py`).
+`test_signals_properties.py`). Its numbers are also recorded (`tests/engine_runs.py`, `tests/api/test_engine_snapshot.py`,
+ADR 0331): a round moves them only on purpose, with `scripts/engine_snapshot.py`'s table of before and after.
 
 ## 8. Caching & rate-limit policy
 

@@ -71,9 +71,9 @@ test (section "Fixed"); design changes are written down for the user's decision 
 4. **Indicator versions are not in the hash.** An indicator whose numbers change (a new `IndicatorSpec.version`)
    re-decides frozen agents silently; it shows only as late and gone rows. Putting the versions in the frozen block
    refuses such an agent as changed (a new agent is needed), which is the pre-registration rule.
-5. **No snapshot pins the engine's numbers across rounds.** The golden test compares the engine with its model, so a
-   change to both passes. A committed snapshot of `/backtest` equity and trades on two or three fixture symbols
-   (rtol 1e-12) would catch it; it must be regenerated on purpose when a round is allowed to move numbers.
+5. **Done (2027-01-01, AG10, [ADR 0331](adr/0331-the-backtests-numbers-are-recorded.md)).** The golden test compares the
+   engine with its model, so a change to both passed. Six runs of `/backtest` are recorded (Day, a coin, every exit but
+   ruin, priced orders, sizes and typed costs); they move only on purpose, by a command that shows before and after.
 6. **`FillCheck.assumed` is the slippage only.** With the half-spread or range slippage on, the engine's price also
    carries them, so the measured-against-assumed line is not exact then (accounts leave both off, so it is exact
    for them).

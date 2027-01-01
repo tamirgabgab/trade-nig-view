@@ -734,6 +734,8 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
   review against its principles, its bugs fixed (`docs/PHASE5_REVIEW.md`) — done 2026-12-04 (ADR 0100)
 - [x] AG9 — an agent's bars start where its first run read them, not at the newest 250,000: a past decision no longer
   changes when the history grows or older bars arrive (the review's Open 3) — done 2027-01-01 (ADR 0330)
+- [x] AG10 — the backtest's numbers recorded for Day, a coin, every exit, priced orders and costs; a round moves them
+  only on purpose, with a table of before and after (the review's Open 5) — done 2027-01-01 (ADR 0331)
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every
