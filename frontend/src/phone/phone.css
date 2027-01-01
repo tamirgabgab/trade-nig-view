@@ -20,7 +20,7 @@
 }
 
 /* A target is 48px high; one inside a sentence is as high as its line. */
-:root[data-phone] :is(button, summary):not(:is(p, li > span, td > span, dt, dd, h1, h2, h3, h4) *) {
+:root[data-phone] :is(button, summary):not(p *) {
   min-height: 48px;
 }
 
@@ -28,9 +28,11 @@
   align-content: center;
 }
 
-/* A table wider than the screen scrolls by itself, its rows' names staying. */
-:root[data-phone] main table,
+/* A table wider than the screen scrolls by itself, its rows' names staying. Its header no longer
+   keeps clear of the page's own sticky row: it would cover the first line instead. */
 :root[data-phone] section table {
+  --table-head-top: 0;
+
   display: block;
   max-width: 100%;
   overflow-x: auto;
@@ -40,5 +42,5 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--color-bg);
+  background: var(--table-head-bg, var(--color-bg));
 }

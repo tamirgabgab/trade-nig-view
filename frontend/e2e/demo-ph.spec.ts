@@ -195,6 +195,13 @@ const misfits = (page: Page) =>
       const target = e.matches('button, select, summary, input:not([type="checkbox"])');
       if (target && box.height < 47.5 && e.closest('p') === null) found.push(`small: ${name(e)}`);
     }
+    // A cell that stays in place while its table scrolls is still beside its own row's numbers.
+    for (const cell of document.querySelectorAll('section :is(th, td)')) {
+      const row = cell.closest('tr');
+      if (row === null || !cell.checkVisibility({ visibilityProperty: true })) continue;
+      const off = cell.getBoundingClientRect().top - row.getBoundingClientRect().top;
+      if (Math.abs(off) > 1.5) found.push(`off its row: ${name(cell)}`);
+    }
     if (document.documentElement.scrollWidth > innerWidth) found.push('the page is wider');
     return [...new Set(found)];
   });
@@ -352,9 +359,11 @@ test('the phone’s app: Today and the portfolio for a finger (PH2)', async ({ p
         }
         await expectAccessible(page, `${at} on the phone`);
       }
-      // The others are PH3's for a finger; wider than the screen, one would shrink the whole app.
+      // The others are as on the computer, but one wider than the screen would shrink the whole app.
       await page.setViewportSize({ width: 360, height: 800 });
-      for (const at of ['chart', 'markets', 'calendar', 'status', 'symbol/AAPL', 'day']) {
+      const others = ['decisions', 'allocation', 'risk', 'stress', 'goals'];
+      const views = ['chart', 'markets', 'calendar', 'status', 'symbol/AAPL', 'day'];
+      for (const at of [...others.map((tab) => `portfolio/${tab}`), ...views]) {
         await visit(page, `${door}/#/${at}`);
         await page.waitForLoadState('networkidle');
         const wide = (await misfits(page)).filter((m) => !m.startsWith('small'));
