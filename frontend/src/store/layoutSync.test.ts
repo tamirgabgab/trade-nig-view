@@ -145,6 +145,20 @@ describe('layout sync', () => {
     expect(puts[0]?.body).toMatchObject({ revision: 3, charts: [{ compare: ['SPY'] }] });
   });
 
+  it('saves a change made before the answer that no layout is stored yet', async () => {
+    backend({});
+    const stop = startLayoutSync();
+    useChartStore.getState().setSymbol('TSLA');
+    await waitFor(
+      () => {
+        expect(puts).toHaveLength(1);
+      },
+      { timeout: 3000 },
+    );
+    stop();
+    expect(puts[0]?.body).toMatchObject({ revision: 0, charts: [{ symbol: 'TSLA' }] });
+  });
+
   it('saves nothing until the stored layout could be read, then retries the read', async () => {
     let up = false;
     puts = [];
