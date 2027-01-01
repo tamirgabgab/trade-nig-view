@@ -49,7 +49,7 @@ export const leftFact = (page: LedgerYearPage): Fact =>
   ]);
 
 export const betweenFact = (page: LedgerYearPage): Fact =>
-  less('Between the accounts', [
+  less('Only in a yearly return', [
     due(page),
     ...page.banks.map((b) =>
       part(`The tax in ${b.name} alone`, b.tax, { ask: bankOf(page, b.account_id) }),

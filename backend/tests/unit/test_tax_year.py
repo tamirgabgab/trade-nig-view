@@ -46,6 +46,22 @@ def test_a_bank_and_a_broker_abroad_by_hand() -> None:
     assert (alone.owed, alone.against_dividends, alone.left) == (0, 1000, 2000)
 
 
+@pytest.mark.parametrize("foreign_first", [False, True])
+def test_together_can_cost_more_by_hand(foreign_first: bool) -> None:
+    """The bank has a loss of 4,000 and 4,000 of dividends, whose 1,000 of tax it returns. The other
+    account has a gain of 6,000, and 5,000 came into the year: 250. Together the year's loss meets
+    the gain first (section 92(a)(1)), 2,000 of the 5,000 the rest of it, and no dividend is left
+    with a loss: 0, and not 250 less 1,000 (ADR 0312)."""
+    paid = Dividend(DAY, 4000.0, 0.0, 0.25, IL, 1, "TEVA.TA")
+    base = _base((-4_000, False), (6_000, False), dividends=(paid,), carried=5_000)
+    base = replace(base, rules=replace(base.rules, foreign_first=foreign_first))
+    y = base.year(YEAR)
+    got = split(base, [1, 2], {1: True, 2: False}, y)
+    assert (y.due, y.left) == (pytest.approx(0), pytest.approx(3_000))
+    assert got.banks == {1: pytest.approx(-1_000)}
+    assert (got.own, got.between) == (pytest.approx(250), pytest.approx(750))
+
+
 def test_the_gain_with_no_tax_is_not_the_unused_loss() -> None:
     """A loss of 1,000 took a dividend of 800 (200 of its tax back) and 200 of it are left, beside
     the 5,000 that came into the year. A gain of 200 is free; the next shekel takes the loss back
@@ -115,7 +131,7 @@ def paid_out(draw: st.DrawFn) -> Dividend:
 
 
 @given(SOLD, st.lists(paid_out(), max_size=4), st.integers(0, 9_000), RULES)
-def test_the_parts_are_the_year_and_together_never_cost_more_by_one_pocket(
+def test_the_parts_are_the_year(
     sold: list[tuple[float, bool, int]], dividends: list[Dividend], carried: int, rules: LossRules
 ) -> None:
     base = _base(*((v, a) for v, a, _ in sold), dividends=tuple(dividends), carried=carried)
@@ -127,8 +143,6 @@ def test_the_parts_are_the_year_and_together_never_cost_more_by_one_pocket(
     for a in (1, 2):  # a bank that is the only account has the whole year
         alone = only(base, accounts, YEAR, lambda b, a=a: b == a)
         assert got.banks[a] == pytest.approx(alone.year(YEAR).due)
-    if not rules.foreign_first:
-        assert got.between <= 1e-6
     # One account holds everything, and nothing came into the year: nothing is between.
     one = replace(base, carried=None, dividends=[replace(d, account_id=1) for d in dividends])
     whole = split(one, [1] * len(sold), {1: True}, one.year(YEAR))

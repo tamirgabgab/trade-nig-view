@@ -117,7 +117,7 @@ def test_a_larger_loss(rich_client: TestClient) -> None:
     assert (before.due - after.due, after.left) == (3_500, 6_000)
     check(line, before, after, 20_000)
     told("could use ₪14,000 of the ₪20,000. Selling today saves **₪3,500**, and **₪6,000** is left")
-    told("between -₪3,500 and ₪0, and the price is ₪335.00")
+    told("Waiting is worth -₪3,500, or ₪0 with later gains, and the price is ₪335.00")
 
 
 def test_a_loss_carried_in(rich_client: TestClient) -> None:

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerWait, LedgerWaitLine } from '../api/ledger.ts';
+import { setAmountsHidden } from '../components/formatNumber.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { NowOrWait } from './NowOrWait.tsx';
@@ -115,7 +116,7 @@ it('says what waiting is worth and how far the price may move', async () => {
   expect(cells(loss)).toEqual([
     'DOWN (Bank)',
     '01/01/2027, in 38 days: in 2027’s tax',
-    '−₪5,000.00 to ₪0.00',
+    '−₪5,000.00, or ₪0.00',
     '₪650.00 (+8.33%)',
     '—',
   ]);
@@ -129,6 +130,9 @@ it('says what waiting is worth and how far the price may move', async () => {
   expect(screen.queryByText(/said already/)).not.toBeInTheDocument();
   expect(screen.getByText(/new one/)).toBeInTheDocument();
   expect(screen.getByText(/at 3\.25% a year/)).toBeInTheDocument();
+  // The phone saves no settings, so it does not show them.
+  const field = screen.getByLabelText('Yearly inflation until a later sale');
+  expect(field.closest('[data-edits]')).not.toBeNull();
 });
 
 it('says an advance that is not the same on both sides, in the year and past it', async () => {
@@ -184,9 +188,32 @@ it('opens both sides of a holding, and asks for the units typed', async () => {
     expect(asked.at(-1)).toEqual({ holding: { account_id: 1, symbol: 'DOWN' }, units: 40 });
   });
   await user.type(units, '0');
-  expect(screen.getByText('Type units above 0, up to 100.')).toBeInTheDocument();
+  expect(screen.getByText('Type units above 0, up to all you hold.')).toBeInTheDocument();
   await user.click(button);
   expect(screen.queryByRole('table', { name: /Today, and later/ })).not.toBeInTheDocument();
+});
+
+it('gives the end with no later gain first, whatever is larger: the price is for it', async () => {
+  const [day] = LOSS.days;
+  if (day === undefined) throw new Error('no day');
+  waits = { ...WAITS, lines: [{ ...LOSS, days: [{ ...day, worth: 1859 }] }] };
+  renderWithQuery(<Page />);
+  expect(await screen.findByText('+₪1,859.00, or ₪0.00')).toBeInTheDocument();
+  const read = screen.getByText(/^What stays after the fee/);
+  expect(read).toHaveTextContent('The price is for the first.');
+  expect(read).toHaveTextContent('nor next year’s dividends');
+});
+
+it('hides the price that leaves the same with the amounts: the cost can be worked out of it', async () => {
+  setAmountsHidden(true);
+  try {
+    renderWithQuery(<Page />);
+    const table = await screen.findByRole('table', { name: 'Now, or wait' });
+    await within(table).findByText('DOWN (Bank)');
+    expect(table).not.toHaveTextContent(/650|8\.33|984|1\.60/);
+  } finally {
+    setAmountsHidden(false);
+  }
 });
 
 it('says what a refused loss leaves', async () => {
@@ -205,6 +232,7 @@ it('says what a refused loss leaves', async () => {
   const user = userEvent.setup();
   renderWithQuery(<Page />);
   expect(await screen.findByText(/its loss is no longer near a buy/)).toBeInTheDocument();
+  expect(screen.getByText(/against a sale today with that loss refused/)).toBeInTheDocument();
   expect(screen.getByText('None does')).toBeInTheDocument();
   expect(screen.getByText(/A sale of DOWN today may settle only in January/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /Both sides of DOWN/ }));

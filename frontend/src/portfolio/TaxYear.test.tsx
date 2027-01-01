@@ -123,7 +123,7 @@ test('who takes the year’s tax: the bank’s line to compare, yours to pay, an
   const takes = "Who takes the year's tax";
   expect(row(takes, /^Bank:/)).toHaveTextContent('₪1,500.00₪1,400.00—');
   expect(row(takes, /^Broker:/)).toHaveTextContent('₪300.00₪200.00₪100.00');
-  expect(row(takes, /^Between/)).toHaveTextContent('−₪1,175.00');
+  expect(row(takes, /^Only in a yearly return/)).toHaveTextContent('−₪1,175.00');
   expect(screen.getByText(/No bank does that/)).toHaveTextContent('not set in Fees & tax: Bank.');
 });
 
@@ -149,7 +149,7 @@ test('what could still lower it is the year-end list’s, between nothing and al
   const items = await screen.findAllByText(/2 holdings at a loss|Doing nothing|Of it,/);
   expect(items.map((x) => x.textContent)).toEqual([
     "2 holdings at a loss, sold today, would take ₪500.00 off this year's tax.",
-    expect.stringContaining('costs between ₪0.00 and ₪500.00'),
+    expect.stringContaining('costs at most ₪500.00'),
     expect.stringContaining('₪75.00 is tax of this year'),
   ]);
   await userEvent.click(screen.getByRole('button', { name: 'See the year-end list' }));
@@ -212,6 +212,17 @@ test('what 31 December ends, both ways; the gain with no tax and the room until 
     'A gain of up to ₪1,800.00 would add no tax, and one from abroad of up to ₪2,300.00.',
   );
   expect(screen.getByText(/left until the surtax/)).toHaveTextContent('₪117,560.00 of income left');
+});
+
+test('the surtax with no account of its own, and 2% more once the portfolio passes it alone', async () => {
+  const room = { threshold: 721_560, income: 0, capital: 800_000, left: -78_440 };
+  const own = { ...PAGE.own, accounts: [], tax: 3922, recorded: 0, advances: 0, left: 3922 };
+  pages = { '': { ...PAGE, own, surtax_room: room, of: { ...PAGE.of, surtax: 3922 } } };
+  renderWithQuery(<TaxYear />);
+  expect(await screen.findByText('The surtax, which no bank withholds')).toBeVisible();
+  expect(screen.getByText(/above the threshold of the surtax/)).toHaveTextContent(
+    'pass it alone, and pay 2% more of what is above it',
+  );
 });
 
 test('above the threshold, and a loss that only a gain’s first shekel takes back', async () => {
@@ -282,10 +293,11 @@ test('a year that is over is a summary; its late sales are named; a year that fa
   expect(screen.queryByText('What could still lower it')).toBeNull();
   expect(screen.queryByRole('table', { name: /last day/ })).toBeNull();
   expect(screen.getByText(/2025’s losses were not used/)).toHaveTextContent(
-    'If you filed a yearly return for 2025, they go on',
+    'With a yearly return filed for 2025, they go on',
   );
-  expect(screen.getByText(/^Sold in 2025 and settled in 2026/)).toHaveTextContent('ask your bank');
-  expect(screen.getByText(/^AAPL in Bank/)).toHaveTextContent('settled on 02/01/2026');
+  expect(screen.getByText(/without the surtax, which is counted/)).toBeVisible();
+  expect(screen.getByText(/^Sold in 2025, to settle in 2026/)).toHaveTextContent('ask your bank');
+  expect(screen.getByText(/^AAPL in Bank/)).toHaveTextContent('settlement on 02/01/2026');
   expect(screen.getByText(/^A mutual fund, or .* settles by its own terms/)).toBeVisible();
   expect(screen.getByText(/^5113022 in Bank/)).toHaveTextContent(/sold on 15\/12\/2025$/);
   delete pages['2025'];

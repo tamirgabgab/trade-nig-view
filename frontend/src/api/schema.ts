@@ -26552,7 +26552,7 @@ export interface components {
             worth: number;
             /**
              * Worth Used
-             * @description The same, with later gains to use every loss
+             * @description The same, with gains next year just enough to use every loss
              */
             worth_used: number;
             /**

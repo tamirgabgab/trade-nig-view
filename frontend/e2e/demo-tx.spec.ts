@@ -110,7 +110,7 @@ test('one tax year on a page, and the last day to sell in it (TX1, TX2)', async 
         const list = region.getByRole('region', { name: 'Year-end list' });
         const together = list.getByRole('status', { name: 'The checked ones together' });
         expect(shekels(await line.textContent())).toBe(shekels(await together.textContent()));
-        await expect(tax.getByText(/^Doing nothing costs between ₪0\.00 and ₪/)).toBeVisible();
+        await expect(tax.getByText(/^Doing nothing costs at most ₪/)).toBeVisible();
         await tax.getByRole('button', { name: 'See the year-end list' }).click();
         await expect(list.getByRole('heading')).toBeFocused();
       },
@@ -243,7 +243,7 @@ test('a sale now, or on the next day that changes its tax (TX3)', async ({ page 
       async () => {
         await expect(loss).toContainText(`in ${next}’s tax`);
         const cells = await loss.getByRole('cell').allInnerTexts();
-        expect(cells[1]).toMatch(/^−₪[\d,.]+ to ₪0\.00$/);
+        expect(cells[1]).toMatch(/^−₪[\d,.]+, or ₪0\.00$/);
         expect(cells[2]).toMatch(/^\$[\d,.]+ \(\+/);
         expect(cells[3]).toMatch(/^\d+\.\d\d% of [\d,]+ periods$/);
       },

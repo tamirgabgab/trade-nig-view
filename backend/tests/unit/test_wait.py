@@ -24,14 +24,13 @@ def _taxed(sold: list[tuple[date, float]], income: float | None = None) -> Taxed
 
 def _stays(
     base: Taxed, day: date, units: float, cost: float, fee: float = 0.0
-) -> Callable[..., float]:
-    """What stays of ``units`` that cost ``cost`` each, sold on ``day``, by the price; an unused
-    loss worth 0 or ``later``."""
+) -> Callable[[float], float]:
+    """What stays of ``units`` that cost ``cost`` each, sold on ``day``, by the price."""
 
-    def stays(price: float, later: float = 0.0) -> float:
+    def stays(price: float) -> float:
         gross = units * price
         got = base.added(day.year, [(day, gross * (1 - fee) - units * cost, True)])
-        return Side(gross, gross * fee, got.tax, got.left).stays(later)
+        return Side(gross, gross * fee, got.tax, got.left).stays
 
     return stays
 
@@ -47,13 +46,11 @@ def test_a_gain_that_waits_out_of_the_surtax() -> None:
 
 def test_a_loss_that_this_years_gains_would_use() -> None:
     """A loss of 20,000 takes 5,000 off this year and nothing off a year with no gains: the 100
-    units at 600 must rise by 50, a shekel a shekel, for the loss is taxed at nothing. With gains
-    enough in January it saves the same there, and waiting costs only the time."""
+    units at 600 must rise by 50, a shekel a shekel, for the loss is taxed at nothing."""
     base = _taxed([(date(2027, 5, 1), 30_000)])
     now, later = (_stays(base, d, 100, 800) for d in (NOW, LATER))
     assert (now(600), later(600)) == (pytest.approx(65_000), pytest.approx(60_000))
     assert even_price(later, now(600), 600) == pytest.approx(650)
-    assert later(600, 0.25) == pytest.approx(now(600, 0.25))
 
 
 @given(

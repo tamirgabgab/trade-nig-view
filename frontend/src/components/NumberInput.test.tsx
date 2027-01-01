@@ -203,6 +203,7 @@ describe('rangeProblem (UX2)', () => {
     [11, { min: 0, max: 10 }, 'Enter a number from 0 to 10.'],
     [-1, { min: 0, max: 1e15 }, 'Enter a number of 0 or more.'],
     [2e15, { min: 0, max: 1e15 }, 'Enter a number from 0 to 1,000,000,000,000,000.'],
+    [-21, { min: -20, max: 1000 }, 'Enter a number from −20 to 1,000.'],
     [Number.NaN, { min: -1e12, max: 1e12 }, 'Enter a number.'],
     [Number.NaN, { above: 1, max: 1e12 }, 'Enter a number above 1.'],
   ] as const)('%s in %o -> %s', (value, bounds, problem) => {

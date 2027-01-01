@@ -5,15 +5,18 @@ alone, and a gain's tax is what it adds.
 **Who takes it.** With :math:`Y` the year's tax (``TaxYear.due``), :math:`B_a` the tax of account
 :math:`a` closed by itself, as a bank that withholds does it (no other account, no loss of an
 earlier year, no surtax), and :math:`O` the tax of the accounts with none withheld taken together,
-with the loss carried into the year and the whole portfolio's surtax,
+with the loss carried into the year and the whole portfolio's surtax (which is all of it where there
+is no such account),
 
 .. math::
     Y = \sum_a B_a + O + D
 
-:math:`D` is what closing the accounts together changes: one account's loss against another's gains
-and dividends. No bank does that by itself, only the yearly return. It is mostly below 0; above 0
-when a loss from abroad is spent first on another account's dividends from abroad, where it returns
-less (``LossRules.foreign_first``).
+:math:`D` is what closing the accounts together changes: one account's loss, or an earlier year's,
+against the gains and dividends of another. No bank does that by itself, only the yearly return. It
+is mostly below 0. It is above 0 when a loss that took dividends in its own account meets another's
+gain instead, for the year's losses meet its gains first (section 92(a)(1)), and the carried loss
+that would have taken that gain is left unused; or when a loss from abroad is spent first on another
+account's dividends from abroad, where it returns less (``LossRules.foreign_first``).
 
 **The gain with no tax** is the largest :math:`g` whose sale adds nothing to the year's tax, for a
 gain in Israel and for one from abroad: the two meet the year's losses in another order. It is not

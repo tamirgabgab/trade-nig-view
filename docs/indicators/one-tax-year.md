@@ -23,8 +23,8 @@ $$
 |---|---|---|
 | $Y$ | the year's tax: on its gains, less the dividend tax its losses return, and the surtax when it is counted | ₪ |
 | $B_a$ | the tax of an account whose bank withholds it, closed alone | ₪ |
-| $O$ | the tax of the accounts with none withheld, together, with the loss carried into the year | ₪ |
-| $D$ | **Between the accounts**: one account's loss against another's gains. No bank does that, only a yearly return | ₪, mostly below 0 |
+| $O$ | the tax of the accounts with none withheld, together, with the loss carried into the year and the surtax | ₪ |
+| $D$ | **Only in a yearly return**: one account's loss against another's gains and dividends, and an earlier year's loss against gains. No bank does that | ₪, mostly below 0 |
 
 How a loss is set against gains and dividends is in [Tax by year](learn:tax-years).
 
@@ -41,16 +41,17 @@ $$
 | $N$ | what stays | ₪ |
 | $W$ | **Waiting is worth**: both sales at today's price | ₪; 0 when nothing changes |
 
-A loss that its year does not use is given two ends: worth nothing, and worth the gains' rate once a later gain uses it,
+A loss that its year does not use is given twice: worth nothing, and worth $S$, what gains of next year just enough to use it would have paid,
 
 $$
-W_1 = W + \tau\,(L_{\text{later}} - L_{\text{now}})
+W_1 = W + S(L_{\text{later}} - L_{\text{now}}), \qquad S(L) = \tau\,L + \text{the surtax on } L
 $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
 | $L$ | the loss that the sale's year does not use | ₪ |
 | $\tau$ | the gains' tax rate | 25 % |
+| $S$ | the tax a later gain of $L$ would pay. The surtax is in it only when you typed a yearly income: 3 % of what passes the threshold, and 2 % more where gains alone do | ₪ |
 
 ### The price that leaves the same
 
@@ -121,7 +122,7 @@ Together **₪2,500**. The year ends at $1{,}500 - 2{,}500 =$ −₪1,000, and �
 Check it: 100 units bring ₪32,500.
 
 **5. A larger loss.** Had the units cost ₪50,000, the year could use ₪14,000 of the ₪20,000. Selling today saves **₪3,500**, and **₪6,000** is
-left for later gains. Waiting is worth between −₪3,500 and ₪0, and the price is ₪335.00.
+left for later gains. Waiting is worth −₪3,500, or ₪0 with later gains, and the price is ₪335.00.
 
 **6. A loss already carried in.** Say ₪5,000 came from earlier years. It is set against gains alone, so the year owes $25\,\% \times 1{,}000 =$
 ₪250 before the sale. The ₪10,000 then takes all of the gain and ₪4,000 of the dividends, and the old ₪5,000 waits again: the sale saves
@@ -130,7 +131,8 @@ dividends.
 
 ## How to read it
 
-- **Two amounts mean that nobody knows.** The truth depends on your gains in later years. The closer you expect them, the nearer to ₪0.
+- **Two amounts mean that nobody knows.** The truth depends on your gains in later years. They are two cases, and not the least and the most: see the
+  limits.
 - **Dividends are what is lost for good.** Only a loss of their own year returns their tax. A loss carried on is set against gains alone.
 - **A holding with a gain is mostly not in the table.** Its tax is the same in both years, unless a loss waits to take it or the
   surtax starts.
@@ -142,6 +144,8 @@ dividends.
 ## Limits
 
 - **What the money earns meanwhile** is not counted, nor the spread of the market or of the dollar.
+- **Next year's dividends are not counted.** A loss sold in January is set against them too, and one carried on is not. Where this year has nothing left to
+  set the loss against and you expect dividends next year, waiting can be worth more than both amounts.
 - **The later sale is at today's dollar and index,** unless you type an inflation.
 - **One holding at a time.** Two losses share the same gains, so their savings do not add up: see
   [the year-end list](learn:guide-portfolio#the-year-end-list).
@@ -157,4 +161,4 @@ dividends.
 - **The advance:** section 91(d), and the Tax Authority's instruction 5/2025 on its set-off.
 - **Why there is one such price.** One more shekel of proceeds pays less than a shekel of fee and tax, so what stays rises with the price.
 - **Which day counts, the trade or the settlement:** no official text was found, so the app asks you.
-- The code is `app/ledger/tax_year.py` and `app/ledger/wait.py`; the decisions are ADR 0310 and ADR 0311.
+- The code is `app/ledger/tax_year.py` and `app/ledger/wait.py`; the decisions are ADR 0310, 0311 and 0312.
