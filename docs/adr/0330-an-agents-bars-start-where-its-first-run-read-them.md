@@ -26,8 +26,8 @@ What a moved first bar does, measured:
 - **The first run reads what it read before:** the newest 250,000. So an agent's first run still equals its backtest.
 - **Not in the hash.** An agent started before this round has no `firsts`; its next run records them, and its hash stays as it was. A finished replay's next run is
   one to the same moment. A look at an account never writes them, and a run at an earlier cursor neither.
-- **Never later than a bar in the journal.** If the bars an agent from before finds no longer reach what it traded (its cache was cleared), nothing is recorded until
-  they do.
+- **An agent from before gets the first bar of each series that reaches its start day.** One that does not (its cache was cleared, or the symbol is younger) is read by
+  count until it does, each series by itself.
 - **A look back is the agent as it ran,** from its first bar to an earlier day. A replay longer than 250,000 bars trades from its first run's first bar, not from its start date,
   and a look at a day before that bar now says so (`too_few_bars`). It used to compute another run there, by count back from that day, with trades the journal does not have.
 - **By count as before:** `/backtest`, signals, Ideas, the leaderboard, the recommendations board, the calibration. They have no journal to keep.

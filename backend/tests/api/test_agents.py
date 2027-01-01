@@ -299,10 +299,10 @@ def test_a_look_back_is_the_agent_as_it_ran_from_its_first_bar(
 def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """AG9: a replay that ended runs to the same moment again. Bars that no longer reach its
-    journal's (a cleared cache) are not saved as its first; once they are back, they are."""
+    """AG9: a replay that ended runs to the same moment again. A series that does not reach its
+    start (a cleared cache; SPY's bars here, from 2021) is not saved; once it does, it is."""
     _save(api, "cross", SMA_CROSS)
-    agent = _agent(api, _single(["aapl"]))
+    agent = _agent(api, _single(["aapl", "SPY"]))
     agents = _state(api).agents
     whole = _run(api, agent)
 
@@ -310,6 +310,7 @@ def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
         return agents.get(agent)[1]["frozen"].get("firsts", {})
 
     kept = saved()
+    assert sorted(kept) == ["AAPL 1D", "SPY 1D"]  # a first run: each, wherever it starts
     revision, document, *_ = agents.get(agent)
     block = {k: v for k, v in document["frozen"].items() if k != "firsts"}
     agents.put(agent, revision, document | {"frozen": block})
@@ -320,7 +321,7 @@ def test_a_finished_agent_from_before_gets_its_first_bars_when_run_again(
     _run(api, agent, "2020-06-30")  # a look back writes nothing
     assert saved() == {}
     assert _run(api, agent)["equity"] == whole["equity"]
-    assert saved() == kept
+    assert saved() == {"AAPL 1D": kept["AAPL 1D"]}
 
 
 def test_every_series_an_agent_reads_keeps_its_own_first_bar(api: TestClient) -> None:

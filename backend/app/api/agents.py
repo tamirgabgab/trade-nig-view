@@ -629,13 +629,13 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     else:  # a look back writes nothing
         appended = []
     # Frozen at the first run, its first bars with it. An agent from before AG9 gets them at its
-    # next one, a look back excepted, and never later than a bar in its journal (a cleared cache).
-    lost = any(
-        r.bar_time is not None and r.bar_time < ran.firsts.get(f"{r.symbol} {r.interval}", 0)
-        for r in rows
-    )
-    if started is None or (ran.firsts != firsts and cursor >= (last or 0) and not lost):
-        block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=ran.firsts)
+    # next one, a look back excepted: of each series that reaches its start (not a cleared cache's).
+    opened = date_to_ts(definition.start)
+    kept = ran.firsts
+    if last is not None:
+        kept = firsts | {k: t for k, t in kept.items() if cursor >= last and t <= opened}
+    if started is None or kept != firsts:
+        block = Started(hash=hashed, strategies=frozen, spreads=spreads, firsts=kept)
         desk.store.put(agent_id, revision, document | {"frozen": block.model_dump(mode="json")})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         start: dict[str, object] = {"hash": hashed}
