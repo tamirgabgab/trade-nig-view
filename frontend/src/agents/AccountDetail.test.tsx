@@ -147,6 +147,36 @@ describe('AccountDetail', () => {
     }
   });
 
+  it('says what it is computed with that changed, and goes on (AG11)', async () => {
+    const wall = '2026-11-10T21:16:00+00:00';
+    const sma = { name: 'Simple Moving Average', before: 1, after: 2 };
+    const engine = { name: 'The backtest engine', before: 1, after: 2 };
+    const changes = [
+      { wall, moved: [sma, engine], gone: 3, added: 1200 },
+      { wall: null, moved: [{ ...sma, before: 2, after: 3 }], gone: 0, added: 0 },
+    ];
+    const row = { seq: 2, wall, kind: 'version' as const, known_at: 1762808400 };
+    const detail = { id: 'sma', from: 1, to: 2 };
+    const journal = [{ ...row, provisional: false, detail }];
+    stubApi({ '/api/accounts/acc1': { body: { ...VIEW, changes, journal } } });
+    renderWithQuery(<AccountDetail account={{ ...ACCOUNT, changes }} onRetired={vi.fn()} />);
+    expect(screen.getByText('Formula changed')).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    const [taken, waiting] = screen.getAllByRole('note').map((n) => n.textContent);
+    expect(taken).toMatch(
+      /^Simple Moving Average \(version 1 → 2\), The backtest engine \(version 1 → 2\) changed on 10\/11\/2026\. The account goes on:/,
+    );
+    expect(taken).toMatch(
+      /does not decide 3, and it decides 1,200 that the journal did not have\.$/,
+    );
+    expect(waiting).toMatch(
+      /^Simple Moving Average \(version 2 → 3\) changed since its last run\./,
+    );
+    expect(waiting).toMatch(/keeps what was decided before\.$/);
+    await userEvent.click(screen.getByRole('tab', { name: 'Journal' }));
+    expect(await screen.findByRole('cell', { name: 'sma 1 → 2' })).toBeInTheDocument();
+  });
+
   it('retires only with a reason (BT4)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

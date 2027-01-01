@@ -33,12 +33,21 @@ import { useRowFocus } from '../components/useRowFocus.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
+import { FormulaBadge, FormulaChanges } from './FormulaChanges.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { StopRuleLine } from './StopRuleLine.tsx';
 import { TrendAssets } from './TrendAssets.tsx';
 import { AccountFactors } from '../components/AccountFactors.tsx';
-import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsNumber } from './ticketText.ts';
+import {
+  barDay,
+  ORDER_KINDS,
+  price,
+  rowAction,
+  shekels,
+  signedPercent,
+  unitsNumber,
+} from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 import { Kpi } from '../components/Kpi.tsx';
@@ -157,6 +166,7 @@ export function AccountDetail({
           {account.name}
         </h2>
         <Badge>{STATUS[account.status]}</Badge>
+        <FormulaBadge account={account} />
         <span className={styles.muted}>
           {account.models.join(' + ')}
           {account.portfolio && trend === null && ` (${WEIGHTS[account.weighting]})`} · from{' '}
@@ -239,6 +249,7 @@ export function AccountDetail({
           that close still fills at the next open; since then it only sells. Resume it or retire it.
         </p>
       )}
+      <FormulaChanges account={account} />
       {account.retired_why !== null && (
         <p className={research.note}>Retired: {account.retired_why}</p>
       )}
@@ -521,7 +532,7 @@ export function AccountDetail({
                   </td>
                   <td>{row.symbol ? symbolName(row.symbol) : ''}</td>
                   <td>{row.strategy ? <Badge>{row.strategy}</Badge> : ''}</td>
-                  <td>{row.action ?? ''}</td>
+                  <td>{rowAction(row)}</td>
                   <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                   <td>{row.price != null ? price(row.price) : ''}</td>
                   <td>{row.wall ? formatBarTime(Date.parse(row.wall) / 1000, zone) : ''}</td>

@@ -15,6 +15,7 @@ import { Sparkline } from '../components/Sparkline.tsx';
 import research from '../research/Research.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
+import { FormulaBadge } from './FormulaChanges.tsx';
 import { openBot } from './openBot.ts';
 import { FailureLog, Stages } from './Stages.tsx';
 import { ordersText, shekels, signedPercent } from './ticketText.ts';
@@ -80,7 +81,8 @@ function AccountRow({
         </button>{' '}
         {a.status !== 'live' && (
           <Badge tone="warning">{a.status === 'paused' ? 'Paused' : 'Stopped'}</Badge>
-        )}
+        )}{' '}
+        <FormulaBadge account={a} />
       </th>
       <td className={styles.count}>{shekels(a.equity ?? a.capital)}</td>
       <td className={styles.count}>

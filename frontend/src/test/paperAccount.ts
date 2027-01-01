@@ -1,5 +1,13 @@
 import type { Account, AccountView } from '../api/accounts.ts';
 
+/** What changed in an account's computation (ADR 0332). */
+export const CHANGE: Account['changes'][number] = {
+  wall: null,
+  moved: [{ name: 'Simple Moving Average', before: 1, after: 2 }],
+  gone: 0,
+  added: 0,
+};
+
 /** A paper account just started, and its view with no session yet. */
 export const ACCOUNT: Account = {
   id: 'acc1',
@@ -31,6 +39,7 @@ export const ACCOUNT: Account = {
   stop_rule: { since: '2026-10-30T21:00:00Z', added: false, sessions: 0, need: 60 },
   paused_by_rule: false,
   retired_why: null,
+  changes: [],
 };
 
 export const VIEW: AccountView = {

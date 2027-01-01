@@ -13,6 +13,7 @@ import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AccountDetail } from './AccountDetail.tsx';
 import styles from './Agents.module.css';
+import { FormulaBadge } from './FormulaChanges.tsx';
 import { shekels, signedPercent } from './ticketText.ts';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
 import { StartPortfolioPanel } from './StartPortfolioPanel.tsx';
@@ -317,7 +318,8 @@ function Card({ account }: { account: Account }) {
         ) : (
           'Flat until its first session'
         )}
-      </span>
+      </span>{' '}
+      <FormulaBadge account={account} />
     </>
   );
 }

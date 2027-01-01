@@ -1,5 +1,5 @@
 import type { AccountView } from '../api/accounts.ts';
-import type { Ticket } from '../api/agents.ts';
+import type { JournalRow, Ticket } from '../api/agents.ts';
 import { format } from '../components/formatNumber.ts';
 import { symbolName } from '../components/symbolName.ts';
 
@@ -18,6 +18,12 @@ const ACTIONS: Record<Action, string> = {
   close: 'Close',
   hold: 'Hold',
 };
+
+/** A journal row's Action cell; a version row's (ADR 0332) is what changed, before → after. */
+export const rowAction = ({ kind, action, detail }: JournalRow) =>
+  kind === 'version'
+    ? `${String(detail?.['id'])} ${String(detail?.['from'])} → ${String(detail?.['to'])}`
+    : (action ?? '');
 
 export const ORDER_KINDS: Record<Order['kind'], string> = {
   market: 'market',

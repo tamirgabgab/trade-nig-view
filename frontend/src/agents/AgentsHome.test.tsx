@@ -6,7 +6,7 @@ import type { Account, AccountView, Bot, Fall, Lifecycle } from '../api/accounts
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
-import { ACCOUNT, VIEW } from '../test/paperAccount.ts';
+import { ACCOUNT, CHANGE, VIEW } from '../test/paperAccount.ts';
 import { AgentsHome } from './AgentsHome.tsx';
 
 const bot = (over: Partial<Bot>): Bot => ({
@@ -239,7 +239,7 @@ describe("Agents' Home (BT5)", () => {
       accounts: [
         account('new'),
         account('old', { equity: 110_000, profit: 10_000 }),
-        account('off', { status: 'stopped' }),
+        account('off', { status: 'stopped', changes: [CHANGE] }),
         account('gone', { status: 'retired' }),
       ],
       bots: [paper('new', { left: 60 }), paper('old', { left: 0 }), paper('off')],
@@ -261,7 +261,9 @@ describe("Agents' Home (BT5)", () => {
         name: 'Account new ₪100,000.00 No session yet — Not judged yet 60',
       }),
     ).toBeInTheDocument();
-    expect(table.getByRole('row', { name: /^Account off Stopped .* — — —$/ })).toBeInTheDocument();
+    expect(
+      table.getByRole('row', { name: /^Account off Stopped Formula changed .* — — —$/ }),
+    ).toBeInTheDocument();
     expect(table.getAllByRole('row')).toHaveLength(4); // the head and three: not the retired one
     expect(evaluated).toHaveBeenCalledOnce();
     expect(await screen.findByText('Nothing waits for you.')).toBeInTheDocument();

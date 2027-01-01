@@ -1,8 +1,10 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { Account } from '../api/accounts.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { ACCOUNT, CHANGE } from '../test/paperAccount.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AgentsPage } from './AgentsPage.tsx';
 
@@ -15,7 +17,7 @@ const saved = (name: string, profile: string, model: boolean, updated_at: string
   model,
 });
 
-function stub() {
+function stub(accounts: Account[] = []) {
   stubApi({
     '/api/strategies': () =>
       jsonResponse({
@@ -27,7 +29,7 @@ function stub() {
         examples: [],
         python: [],
       }),
-    '/api/accounts': () => jsonResponse([]),
+    '/api/accounts': () => jsonResponse(accounts),
     '/api/accounts/models/long_term': () =>
       jsonResponse([{ name: 'Long-term — v2 · long only', edge: true, side: 'long' }]),
   });
@@ -58,6 +60,16 @@ describe('AgentsPage (UX6)', () => {
     await screen.findByRole('tab', { name: 'Recommendations' });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(useProfileStore.getState().profile).toBe('swing');
+  });
+
+  it("marks a profile's card whose account is computed with a new formula (AG11)", async () => {
+    stub([{ ...ACCOUNT, changes: [CHANGE] }]);
+    useUiStore.setState({ pageTabs: { agents: 'accounts' } });
+    renderWithQuery(<AgentsPage className={undefined} />);
+    const cards = within(await screen.findByRole('list', { name: 'Profiles' }));
+    const card = await cards.findByRole('button', { name: /Formula changed$/ });
+    expect(card).toHaveTextContent('₪100,000.00');
+    expect(cards.getAllByText('No account')).toHaveLength(3);
   });
 
   it("goes to Accounts with the start panel on a saved model's", async () => {
