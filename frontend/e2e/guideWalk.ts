@@ -814,6 +814,11 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(String(taxYear() - 1));
     await papers.getByRole('button', { name: 'Unmark as reported' }).waitFor();
     await papers.getByRole('button', { name: 'Mark as reported', exact: true }).waitFor();
+    // TX2: a closed year, with the sales of the account abroad.
+    await region
+      .getByRole('combobox', { name: 'Year', exact: true })
+      .selectOption(String(taxYear() - 1));
+    await region.getByRole('button', { name: 'See the tax papers' }).waitFor();
     await collect('Portfolio: tax papers');
     await region.getByRole('tab', { name: 'Net worth' }).click();
     // DH4: an asset, a loan (typed before the walk) and the bank's balance of the mortgage.

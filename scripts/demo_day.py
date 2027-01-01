@@ -1223,6 +1223,31 @@ def _year_end(api: Api) -> str:
     )
 
 
+def _tax_year(api: Api) -> str:
+    """The tax page (TX2): each year is the income page's, its parts make its tax, and this year's
+    last days are in it."""
+    page = private(api, "/ledger/tax-year", "The tax year")
+    rows = {y["year"]: y for y in private(api, "/ledger/income", "Income & tax")["years"]}
+    for year in page["years"]:
+        one = private(api, f"/ledger/tax-year?year={year}", "The tax year")
+        need(year not in rows or one["of"] == rows[year], f"{year} is not Tax by year's")
+        parts = sum(b["tax"] for b in one["banks"]) + one["own"]["tax"] + one["between"]
+        need(math.isclose(parts, one["due"], abs_tol=AGORA), f"{year}'s parts are not its tax")
+        fact = private(api, f"/ledger/explain?number=year_tax&year={year}", "Its explanation")
+        need(math.isclose(fact["value"], one["due"], abs_tol=AGORA), f"{year}: not as explained")
+    days = [v["days"] for v in page["venues"] if v["days"] is not None]
+    last = f"{page['year']}-12-31"
+    need(
+        all(max(d["safe"], d["safe_settles"], d["trade"]) <= last for d in days),
+        "a last day to sell is not in the year",
+    )
+    bank = "not known: ask it, then Settings > Tax" if page["bank_year"] == "unknown" else "set"
+    return (
+        f"{len(page['years'])} tax years, each as in Tax by year, its parts making its tax; "
+        f"{len(days)} last days to sell; the bank's answer: {bank}"
+    )
+
+
 def _tax_papers(api: Api) -> str:
     """Form 1325's columns agree with each other in every row, and each half-year with its rows."""
     status, view = api.answer("GET", "/ledger/tax-papers")
@@ -2907,6 +2932,7 @@ CHECKS: list[Check] = [
     Check("2387 [MG2]", "a mortgage repaid early, or its money invested", _mortgage),
     Check("2399 [MG3]", "a mortgage repaid early, from every start in history", _mortgage_history),
     Check("2409 [MG4]", "a mortgage refinanced, today and in every month since 2013", _refinance),
+    Check("2457 [TX2]", "The tax year: who takes its tax, and the last days to sell", _tax_year),
 ]
 
 

@@ -826,7 +826,11 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     const list = region.getByRole('region', { name: 'Year-end list' });
     await list.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
+    const taxYearPage = region.getByRole('region', { name: 'The tax year', exact: true });
+    await taxYearPage.getByText(/at a loss, sold today/).waitFor();
+    await page.setViewportSize({ width: 1280, height: 1100 }); // the whole section in one picture
     await page.mouse.move(0, 0);
+    await taxYearPage.screenshot(shot('portfolio-tax-year'));
     await list.screenshot(shot('portfolio-year-end'));
     // RM3: the sales of an account abroad, last year.
     await clearLedger(page);
@@ -837,7 +841,6 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(String(taxYear() - 1));
     await papers.getByRole('table', { name: /^Form 1325: July–December/ }).waitFor();
     await page.mouse.move(0, 0);
-    await page.setViewportSize({ width: 1280, height: 1100 }); // the whole section in one picture
     await papers.screenshot(shot('portfolio-tax-papers'));
     // RM7: the same money elsewhere, on a portfolio of three years.
     await clearLedger(page);

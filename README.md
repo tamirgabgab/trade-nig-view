@@ -437,6 +437,11 @@ user's machine.
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,
   counted and marked **Loss at risk**, or not counted (Settings › Tax). Today says it in one line in December. A list,
   never "sell".
+- **The tax year** (TX1, TX2, ADR 0310): at the top of Income & tax, one year on a page: what was realized, what each bank
+  should have withheld and what is left for the user, what could still lower the tax, and what 31 December ends: the losses
+  not used (they go on only if a yearly return is filed), a gain that would add no tax and the room until the surtax. The last
+  day to sell is given for New York, Tel Aviv, London and crypto by their own holidays; whether the bank counts the trade or
+  the settlement is set in Settings › Tax, and moves dates, never an amount.
 - **Papers for the tax return** (RM3, ADR 0225): for an account whose broker withholds no Israeli tax, each half-year's
   report with its estimated advance and the losses it counts (by the guidance, lenient or strict, Settings › Tax), and
   every lot sold by Form 1325's columns, and the year's income from abroad by Form 1324's lines (dividends, interest on

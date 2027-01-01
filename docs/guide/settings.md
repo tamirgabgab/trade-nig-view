@@ -695,6 +695,10 @@ next run. Everything here is an estimate, not tax advice.
   the assessing officer looks at why the sale was made (section 86), so the days are your own caution, and a purchase
   after them does not make a loss safe. Only the real portfolio has it, for every year: with **Not counted** an
   earlier year's tax may rise.
+- **A sale of the year’s last days:** **Your bank counts a sale by** is **Not known** at first. Ask your bank whether it reports a
+  sale on 31 December by **The day of the trade** or by **The day it settles**. The answer changes only the last day shown and its
+  warnings ([the tax year](learn:guide-portfolio#the-tax-year), the year-end list, Simulate sale), and never an amount: ChartLab
+  counts a sale in the year of its trade.
 - **Year-end list:** **Smallest saving listed** (₪100 at first): the
   [year-end list](learn:guide-portfolio#the-year-end-list) shows a holding that saves at least this and more than its
   fee.

@@ -2350,7 +2350,13 @@
     "Settings › Tax › A study fund above its ceiling › Tax a study fund’s nominal gain above its ceiling, not the real one": "guide-settings#tax",
     "Settings › Tax › A loss bought back › A loss whose symbol was bought again near the sale": "guide-settings#tax",
     "Settings › Tax › A loss bought back › Near: days before or after the sale": "guide-settings#tax",
+    "Settings › Tax › A sale of the year’s last days › Your bank counts a sale by": "guide-settings#tax",
     "Settings › Tax › Year-end list › Smallest saving listed": "guide-settings#tax",
+    "Portfolio › Income & tax › The tax year › Year": "guide-portfolio#the-tax-year",
+    "Portfolio › Income & tax › The tax year › See every step by year": "guide-portfolio#the-tax-year",
+    "Portfolio › Income & tax › The tax year › See the tax papers": "guide-portfolio#the-tax-year",
+    "Portfolio › Income & tax › The tax year › See the year-end list": "guide-portfolio#the-tax-year",
+    "Portfolio › Income & tax › The tax year › Set your bank’s answer": "guide-portfolio#the-tax-year",
     "Settings › Tax › Half-year report › Losses the half-year advance counts": "guide-settings#tax",
     "Settings › Tax › Half-year report › Remind in Today: days before the report": "guide-settings#tax",
     "Portfolio › Income & tax › Tax papers › Tax year": "guide-portfolio#papers-for-the-tax-return",
@@ -2985,6 +2991,7 @@
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The fee Simulate sale shows is the fee the bank shows before a sale (send no order)": "guide-portfolio#the-year-end-list",
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The tax it shows is the tax the bank shows it would take": "guide-portfolio#the-year-end-list",
     "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › The bank said by which day it reports a sale on 31 December: the trade or the settlement": "guide-portfolio#the-year-end-list",
+    "Portfolio › Income & tax › Year-end list › Check with your bank before this year's last sales › Set its answer": "guide-portfolio#the-year-end-list",
     "Planner › Hindsight › Every 12 months": "guide-planner#my-money-over-time"
   }
 }

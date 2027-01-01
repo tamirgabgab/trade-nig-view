@@ -725,6 +725,7 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 
 ![The Income & tax tab](img/portfolio-income.png)
 
+- **The tax year**: this year on one page, [below](#the-tax-year).
 - **Income over time**: a chart of what came in, [below](#income-over-time).
 - **Dividends received**: gross, the tax withheld and the net, in shekels at each day's rate, by year (and **By
   month**). Interest on cash, when the ledger has any, is in a column of its own (**Interest, net**), and the tax
@@ -771,9 +772,45 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
 
+### The tax year
+
+At the top of the tab: one tax year together, this one at first. **Year** opens an earlier one. It is an estimate to read: it
+recommends no sale and writes nothing.
+
+![The tax year](img/portfolio-tax-year.png)
+
+- **What was realized:** the year's gains, losses, dividends and interest, the loss carried into it, and its tax, with the
+  dividends' part that is still owed or comes back, and the surtax when it is counted. Every amount opens [where it comes
+  from](#where-a-number-comes-from). **See every step by year** goes to the table of all the years.
+- **Who takes it:**
+  - An account with tax withheld: about what its bank should have withheld, as if it closes its own year alone. Hold it
+    against the bank's own figure. **In your ledger** is the tax rows you typed.
+  - The accounts with no tax withheld, together: their tax, with the loss carried into the year and the surtax. **Left for
+    you** is that less the tax rows and the advances you marked as paid. **See the tax papers** goes to their reports.
+  - **Between the accounts:** one account's losses against another's gains and dividends. No bank does that, only a yearly
+    return. It is mostly below 0; it can be above it, when a loss from abroad is spent first on another account's dividends from
+    abroad.
+- **What could still lower it:** what the holdings of [the year-end list](#the-year-end-list) would take off together if they were
+  sold today. Doing nothing costs between ₪0 and all of it: a loss not sold stays yours, and a later year with gains can use it. The
+  part that is tax of this year's dividends only this year can return. **See the year-end list** goes to it.
+- **Until 31 December:**
+  - **The losses not used.** They go on to later gains if you file a yearly return for the year, and end on 31 December if you
+    do not (section 92(b) of the Ordinance). The amount is the same: ChartLab counts them as carried on, by your rules.
+  - **A gain that would add no tax,** while a loss waits. It can be less than the losses not used: a gain first takes back a
+    loss that returned tax on dividends. One from abroad can have more room than one in Israel.
+  - **How much income is left until the surtax,** once a yearly income is typed in [Settings › Tax](learn:guide-settings#tax).
+- **The last day to sell:** for New York, Tel Aviv, London and crypto, by each exchange's own holidays, with the day such a sale
+  settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, ask your bank. At first
+  it is the last day whose sale also settles inside the year, beside the last day of trading. **Set your bank’s answer** opens
+  Settings › Tax, and then one day is shown.
+- **Sold in one year and settled in the next:** such sales are listed by name, unless your bank counts by the trade. ChartLab
+  counts them in the year of the trade whatever the answer is.
+
+An earlier year is a summary: nothing can lower it, and it has no last day.
+
 ### Income over time
 
-The chart at the top of the tab has a bar for each **Month** or **Year**: what you received from dividends and from interest on
+The chart of the tab has a bar for each **Month** or **Year**: what you received from dividends and from interest on
 cash together, and on top of it the tax that was withheld. A month with nothing has no bar.
 
 ![Income over time](img/portfolio-income-months.png)
@@ -836,11 +873,13 @@ sells and saves nothing.
 - **Which units are sold:** the oldest first (regulation 5 of 2002). When only the newer units hold a loss, a note says
   what they alone would save, and that you would have to prove to the assessing officer that they are the ones sold. The
   note says too how much of their loss was bought again: the units you keep may be the ones that replace them.
-- **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January. It
-  is a day earlier for what trades in Europe (`CSPX.L`), whose sales take two business days to settle until October 2027. No official
-  text was found on which of the two days decides, so ask your bank which year it reports.
+- **The last days:** ChartLab counts a sale in the year of its trade. A sale after the date shown may settle only in January. The
+  date is New York's, by its holidays; a symbol with an earlier one is named with it, such as `CSPX.L`, whose sales take two
+  business days to settle until October 2027. No official text was found on which of the two days decides, so ask your bank and set
+  its answer in [Settings › Tax](learn:guide-settings#tax): the date and its warning follow it. [The tax year](#the-tax-year) has
+  every exchange's day.
 - **Check with your bank before this year's last sales** (in December only): the fee, the tax and the day the bank
-  reports a sale on 31 December, which only its own screen or its answer settles. A tick is kept for the year and
+  reports a sale on 31 December (**Set its answer** opens Settings › Tax), which only its own screen or its answer settles. A tick is kept for the year and
   changes no number; the line on **Today** says how many are left.
 
 ## Papers for the tax return

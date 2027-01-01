@@ -177,6 +177,27 @@ def _explanations() -> dict[str, tuple[int, Any]]:
     } | {f"{base}value{of[i]}": summed(value) for i, value in part.items()}
 
 
+def _tax_year() -> dict[str, tuple[int, Any]]:
+    """The tax page of one year (TX2), whose row is the income page's."""
+    days = {"safe": "2026-12-30", "safe_settles": "2026-12-31", "trade": "2026-12-31"}
+    page: dict[str, Any] = {
+        "year": 2026,
+        "years": [2026],
+        "of": {"year": 2026},
+        "due": 0.5 * SECRET_AMOUNT,
+        "banks": [{"name": SECRET_NAME, "tax": 0.7 * SECRET_AMOUNT}],
+        "own": {"tax": 0.0},
+        "between": -0.2 * SECRET_AMOUNT,
+        "bank_year": "unknown",
+        "venues": [{"days": days, "symbols": [SECRET_SYMBOL]}, {"days": None, "symbols": []}],
+    }
+    return {
+        "/ledger/tax-year": (200, page),
+        "/ledger/tax-year?year=2026": (200, page),
+        "/ledger/explain?number=year_tax&year=2026": (200, {"value": 0.5 * SECRET_AMOUNT}),
+    }
+
+
 def _goal_odds(reached: float, deposit: float) -> dict[str, Any]:
     """A goal's odds, with the deposit it needs."""
     ends = {"low": 0.8 * SECRET_AMOUNT, "median": SECRET_AMOUNT, "high": 2 * SECRET_AMOUNT}
@@ -973,6 +994,7 @@ def _good() -> dict[str, Any]:
             },
         ),
         **_explanations(),
+        **_tax_year(),
         "/ledger/sale": (200, {"now": {"tax": 500.0}}),
         "/ledger/year-end": (
             200,
@@ -2197,6 +2219,39 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1773 [RM2]", _set("/ledger/year-end", "lines", to=[]), "SKIP", "below its cost"),
     ("1773 [RM2]", _set("/ledger/year-end", "together", "left", to=1.0), "FAIL", "loss left"),
     ("1773 [RM2]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's"),
+    (
+        "2457 [TX2]",
+        _set("/ledger/tax-year", to=(422, {"detail": "No Bank of Israel dollar rate"})),
+        "SKIP",
+        "dollar rate",
+    ),
+    (
+        "2457 [TX2]",
+        _set("/ledger/tax-year?year=2026", "between", to=0.0),
+        "FAIL",
+        "parts are not its tax",
+    ),
+    (
+        "2457 [TX2]",
+        _set("/ledger/tax-year?year=2026", "due", to=1.0),
+        "FAIL",
+        "parts are not its tax",
+    ),
+    (
+        "2457 [TX2]",
+        _set("/ledger/explain?number=year_tax&year=2026", "value", to=1.0),
+        "FAIL",
+        "not as explained",
+    ),
+    ("2457 [TX2]", _set("/ledger/income", "years", 0, to={"year": 2026}), "PASS", "1 tax years"),
+    ("2457 [TX2]", _set("/ledger/income", "years", 0, "year", to=2026), "FAIL", "Tax by year's"),
+    (
+        "2457 [TX2]",
+        _set("/ledger/tax-year", "venues", 0, "days", "safe", to="2027-01-04"),
+        "FAIL",
+        "not in the year",
+    ),
+    ("2457 [TX2]", _set("/ledger/tax-year", "bank_year", to="trade"), "PASS", "answer: set"),
     ("1789 [RM3]", _set("/ledger/tax-papers", to=(422, {})), "SKIP", "dollar rate"),
     ("1789 [RM3]", _set("/ledger/tax-papers", "tables", to=[]), "SKIP", "no Israeli tax withheld"),
     ("1789 [RM3]", _set(*PAPER_ROW, "adjusted", to=1.0), "FAIL", "A times B"),
