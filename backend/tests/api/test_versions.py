@@ -106,6 +106,26 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
     assert _state(api).agents.get(account)[1]["frozen"]["hash"] == hashed  # no version in it
 
 
+def test_a_kill_switch_a_new_version_finds_in_the_past_is_said_as_past(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It stops the account, so it makes a note; its exits, of that day too, make none."""
+    limits = {"kill_drawdown_pct": 1}
+    body = {"profile": "position", "model": live.MODEL, "limits": limits}
+    assert api.post("/api/accounts", json=body).status_code == 200
+    service = _service(api, clock)
+    for k in range(5):
+        clock.now = _at(CLOSES[k] + acc.FINAL_S)
+        service.step()
+    seq = api.get("/api/accounts/notes").json()["seq"]
+    _raise_sma(monkeypatch, moves=True)
+    clock.now = _at(CLOSES[5] + acc.FINAL_S)
+    service.step()
+    [note] = api.get("/api/accounts/notes", params={"since": seq}).json()["log"]
+    assert note["title"] == "Position account: kill switch"
+    assert "at an earlier close: it sold everything at the open after it" in note["body"]
+
+
 def test_a_change_of_the_engine_is_the_accounts_too(
     api: TestClient, account: str, step: Step, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -707,9 +707,8 @@ def test_the_kill_switch_stops_an_account_for_good(
     assert bot["needs"] == ["Stopped by its kill switch: retire it, or reset it"]
     assert (bot["waiting"], bot["left"]) == (True, None)
     notes = api.get("/api/accounts/notes").json()["log"]
-    assert [n["title"] for n in notes if "kill switch" in n["title"]] == [
-        "Position account: kill switch"
-    ]
+    (note,) = [n for n in notes if n["title"] == "Position account: kill switch"]
+    assert "it sells everything at the next open" in note["body"]
     # A reset: retire it, then a new account of the profile.
     assert api.post(f"/api/accounts/{account}/retire", json=WHY).json()["status"] == "retired"
     assert _open(api)["status"] == "live"

@@ -307,7 +307,7 @@ class AgentService:
             if fresh:
                 notes.append(_account_note(agent_id, name, definition.profile, fresh))
             notes += [
-                _stop_note(agent_id, name, definition.profile, r)
+                _stop_note(agent_id, name, definition.profile, r, now)
                 for r in appended
                 if r.kind == "kill" or r.action == "stop"
             ]
@@ -674,15 +674,17 @@ def _ended_note(
     return [_note("account", f"{name}: an asset stopped trading", body, profile, agent_id)]
 
 
-def _stop_note(agent_id: str, name: str, profile: ProfileId, row: JournalRow) -> Note:
+def _stop_note(
+    agent_id: str, name: str, profile: ProfileId, row: JournalRow, now: datetime
+) -> Note:
     """The kill switch, or a daily loss stop (AG4)."""
     detail = row.detail or {}
     if row.kind == "kill":
         down = float(cast(float, detail.get("drawdown_pct", 0.0)))
-        body = (
-            f"Down {fmt(-down, 'percent')} from its peak: it sells everything at the next open and "
-            "stops for good. Reset starts a new account."
-        )
+        does = ": it sells everything at the next open and stops for good."
+        if late(row, now):  # the app was closed, or a new formula found it in the past (ADR 0332)
+            does = " at an earlier close: it sold everything at the open after it and is stopped."
+        body = f"Down {fmt(-down, 'percent')} from its peak{does} Reset starts a new account."
         return _note("account", f"{name}: kill switch", body, profile, agent_id)
     change = float(cast(float, detail.get("change_pct", 0.0)))
     body = (
