@@ -116,6 +116,7 @@ class LedgerYearEnd(BaseModel):
     )
     late: bool = Field(description="It is past: a sale today may be in the next year's report")
     slow: LedgerYearEndSlow | None = Field(description="Those with an earlier `safe_day`")
+    late_symbols: list[str] = Field(description="Of `lines`, those whose own last day is past")
     min_saving: float = Field(description="A smaller saving is not a line (Settings > Tax)")
     carries: bool = Field(description="A loss nothing used goes on to later years")
     bought_back: bb.Rule
@@ -285,6 +286,7 @@ def year_end(
         )
         if slow
         else None,
+        late_symbols=sorted({x.symbol for x in lines if ends[x.symbol] < desk.day}),
         min_saving=least,
         carries=desk.base.rules.carry,
         bought_back=desk.ground.backs.rule,

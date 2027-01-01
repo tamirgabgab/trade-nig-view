@@ -69,8 +69,7 @@ const LIST = {
   nothing: [],
   min_saving: 100,
   warnings: [],
-  slow: null,
-  late: false,
+  late_symbols: [],
   together: { count: 2, saving: 500, saving_without: 500, dividends: 75 },
 } as unknown as LedgerYearEnd;
 
@@ -140,25 +139,23 @@ test('what the sums leave out or may lose is said beside them, as in the lists u
   pages = { '': { ...PAGE, of, warnings: ['An old price'] } };
   list = {
     ...LIST,
-    late: true,
+    late_symbols: ['CSPX.L', 'SPY'],
     warnings: ['An old price', 'No price, not in the list: PRIV'],
     together: { ...LIST.together, saving_without: 120 },
   };
   const { unmount } = renderWithQuery(<TaxYear />);
   expect(await screen.findByText(/^2 sales with no shekel cost/)).toHaveTextContent('not whole');
-  expect(screen.getByText(/more tax if the loss at risk/)).toHaveTextContent('₪225.00 more tax');
+  expect(screen.getByText(/more tax if the losses at risk/)).toHaveTextContent('₪225.00 more tax');
   expect(await screen.findByText(/2 holdings at a loss/)).toHaveTextContent(
     '₪120.00 if the loss at risk is refused.',
   );
-  expect(screen.getByText(/^A sale today/)).toHaveTextContent('may settle only in January');
+  expect(screen.getByText(/^A sale of CSPX\.L, SPY today/)).toHaveTextContent(
+    'may settle only in January',
+  );
   expect(screen.getByText('No price, not in the list: PRIV')).toBeVisible();
   expect(screen.getAllByText('An old price')).toHaveLength(1);
   unmount();
-  // Only Europe's day is past; and with nothing to sell the list is still a click away.
-  list = { ...LIST, slow: { symbols: ['CSPX.L'], safe_day: '2026-12-29', late: true } };
-  const again = renderWithQuery(<TaxYear />);
-  expect(await screen.findByText(/^A sale of CSPX\.L today/)).toBeVisible();
-  again.unmount();
+  // With nothing to sell the list is still a click away.
   list = { ...LIST, together: { ...LIST.together, count: 0 } };
   renderWithQuery(<TaxYear />);
   expect(await screen.findByRole('button', { name: 'See the year-end list' })).toBeVisible();
@@ -260,7 +257,7 @@ test('a year that is over is a summary; its late sales are named; a year that fa
   );
   expect(screen.getByText(/^Sold in 2025 and settled in 2026/)).toHaveTextContent('ask your bank');
   expect(screen.getByText(/^AAPL in Bank/)).toHaveTextContent('settled on 02/01/2026');
-  expect(screen.getByText(/^A mutual fund settles by its own terms/)).toBeVisible();
+  expect(screen.getByText(/^A mutual fund, or .* settles by its own terms/)).toBeVisible();
   expect(screen.getByText(/^5113022 in Bank/)).toHaveTextContent(/sold on 15\/12\/2025$/);
   delete pages['2025'];
   delete pages[''];

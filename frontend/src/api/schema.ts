@@ -26165,7 +26165,7 @@ export interface components {
             day: string;
             /**
              * Settles
-             * @description null: a mutual fund's, by its own terms
+             * @description null: a `fund`'s, by its own terms
              */
             settles: string | null;
         };
@@ -26502,6 +26502,11 @@ export interface components {
             late: boolean;
             /** @description Those with an earlier `safe_day` */
             slow: components["schemas"]["LedgerYearEndSlow"] | null;
+            /**
+             * Late Symbols
+             * @description Of `lines`, those whose own last day is past
+             */
+            late_symbols: string[];
             /**
              * Min Saving
              * @description A smaller saving is not a line (Settings > Tax)

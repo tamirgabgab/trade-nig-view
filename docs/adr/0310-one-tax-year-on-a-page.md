@@ -15,8 +15,9 @@ for one page of it, at any moment of the year, with the last day to sell by the 
   from 7 June 1995 and five before: the SEC's dates), Tel Aviv one, London and the rest of Europe two until 11 October 2027 and one from that day
   (three before 6 October 2014, though Germany had two already), crypto the same day.
 - The sessions of New York, Tel Aviv and London come from the calendars the app has. The rest of Europe stays by weekdays alone, and
-  the page says so. A security in shekels known by its number, with no exchange the app knows, is **ask your bank**: a mutual
-  fund has its own hour and day. A ticker of no known exchange is New York's, in shekels too (the ledger's closed-day warning has the same rule).
+  the page says so. A security in shekels with no exchange the app knows is **ask your bank**: it may be a mutual fund,
+  which has its own hour and day, typed by its number or by a name. An American ticker outside the app's universe that is kept in shekels is
+  there too: no day is better than one that may be wrong.
 - **Not verified at its source:** that a Tel Aviv sale of Thursday settles on Friday, with the trading week of Monday to Friday. Only a
   search summary of Clearstream's notice said so; its page could not be opened from here.
 - **Measured against the rule before it** (weekdays alone, one day in New York in every year): from 2024 to 2033 no last day moved in the

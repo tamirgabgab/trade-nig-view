@@ -77,16 +77,16 @@ def _info(**known: Any) -> SymbolInfo:
         ("AAPL", _info(exchange="NASDAQ"), "USD", "new_york"),
         ("AAPL", _info(exchange="NASDAQ"), "ILS", "new_york"),  # kept in shekels at the bank
         ("SCHD", _info(), "USD", "new_york"),  # not of the universe
-        ("SCHD", _info(), "ILS", "new_york"),  # nor of it, at an Israeli bank
+        ("SCHD", _info(), "ILS", "fund"),  # nor of it, in shekels: it may be a fund's name
         ("BRK.B", _info(), "USD", "new_york"),  # a class of shares, not an exchange
         ("TEVA.TA", _info(exchange="TASE"), "ILS", "tel_aviv"),
         ("CSPX.L", _info(), "USD", "london"),
         ("cspx.l", None, "USD", "london"),
         ("VWCE.DE", _info(), "USD", "europe"),
         ("BTC-USD", _info(type="crypto", exchange="CCC"), "USD", "crypto"),
+        ("DOGE-USD", _info(), "ILS", "crypto"),  # a coin that is not of the universe
         ("5113022", _info(), "ILS", "fund"),  # an Israeli mutual fund's number
         ("5113022", None, "ILS", "fund"),
-        ("My fund", None, "ILS", "fund"),  # no ticker at all
     ],
 )
 def test_where_a_holding_is_sold(

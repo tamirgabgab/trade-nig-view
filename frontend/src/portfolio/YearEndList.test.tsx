@@ -26,6 +26,7 @@ const LIST: LedgerYearEnd = {
   safe_day: '2026-12-30',
   late: false,
   slow: null,
+  late_symbols: [],
   min_saving: 100,
   carries: true,
   bought_back: 'mark',

@@ -42,7 +42,7 @@ const VENUES: Record<LedgerYearPage['venues'][number]['venue'], string> = {
   london: 'London',
   europe: 'Elsewhere in Europe',
   crypto: 'Crypto',
-  fund: 'An Israeli mutual fund',
+  fund: 'An Israeli mutual fund, or no known exchange',
 };
 
 /** Goes to a section of this tab. */
@@ -185,8 +185,8 @@ function Made({ page }: { page: LedgerYearPage }) {
       )}
       {some(of.more_without) && (
         <p className={styles.warning}>
-          {ils(of.more_without)} more tax if the loss at risk is refused: {ils(of.at_risk)}, bought
-          again near its sale.
+          {ils(of.more_without)} more tax if the losses at risk, bought again near their sale, are
+          refused.
         </p>
       )}
     </div>
@@ -285,7 +285,6 @@ function Lowers({ page }: { page: LedgerYearPage }) {
   const data = query.data;
   const all = data?.together;
   const bank = useSettingsStore((s) => s.portfolio.bank_year);
-  const slow = data?.slow?.late === true ? ` of ${data.slow.symbols.join(', ')}` : '';
   return (
     <div>
       <h3 className={styles.heading}>What could still lower it</h3>
@@ -308,9 +307,9 @@ function Lowers({ page }: { page: LedgerYearPage }) {
             {some(all.saving - all.saving_without) &&
               ` ${ils(all.saving_without)} if the loss at risk is refused.`}
           </li>
-          {(data.late || slow !== '') && (
+          {data.late_symbols.length > 0 && (
             <li className={styles.warning}>
-              A sale{data.late ? '' : slow} today {LATE[bank]}.
+              A sale of {data.late_symbols.join(', ')} today {LATE[bank]}.
             </li>
           )}
           <li>
@@ -513,8 +512,8 @@ function Turned({ page }: { page: LedgerYearPage }) {
           : 'ask your bank which year it reports these in. ChartLab counts them here.'}
       </Sales>
       <Sales of={turned.filter((t) => t.settles === null)}>
-        A mutual fund settles by its own terms: ask your bank which year it reports these sales of
-        December {year} in. ChartLab counts them here.
+        A mutual fund, or a security whose exchange is not known, settles by its own terms: ask your
+        bank which year it reports these sales of December {year} in. ChartLab counts them here.
       </Sales>
     </>
   );

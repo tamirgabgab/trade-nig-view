@@ -60466,7 +60466,7 @@
               }
             ],
             "title": "Settles",
-            "description": "null: a mutual fund's, by its own terms"
+            "description": "null: a `fund`'s, by its own terms"
           }
         },
         "type": "object",
@@ -61113,6 +61113,14 @@
             ],
             "description": "Those with an earlier `safe_day`"
           },
+          "late_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Late Symbols",
+            "description": "Of `lines`, those whose own last day is past"
+          },
           "min_saving": {
             "type": "number",
             "title": "Min Saving",
@@ -61177,6 +61185,7 @@
           "safe_day",
           "late",
           "slow",
+          "late_symbols",
           "min_saving",
           "carries",
           "bought_back",

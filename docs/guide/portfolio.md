@@ -802,9 +802,9 @@ recommends no sale and writes nothing.
     loss that returned tax on dividends. One from abroad can have more room than one in Israel.
   - **How much income is left until the surtax,** once a yearly income is typed in [Settings › Tax](learn:guide-settings#tax).
 - **The last day to sell:** for New York, Tel Aviv, London and crypto, by each exchange's own holidays, with the day such a sale
-  settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, typed by its number, ask your bank. At first
-  it is the last day whose sale also settles inside the year, beside the last day of trading. **Set your bank’s answer** opens
-  Settings › Tax, and then one day is shown.
+  settles and what you hold there. Elsewhere in Europe it goes by weekdays alone. For an Israeli mutual fund, or a security in
+  shekels whose exchange ChartLab does not know, ask your bank. At first it is the last day whose sale also settles inside the
+  year, beside the last day of trading. **Set your bank’s answer** opens Settings › Tax, and then one day is shown.
 - **Sold in one year and settled in the next:** such sales are listed by name, unless your bank counts by the trade. A mutual
   fund's sales of December are listed too, with no day: it settles by its own terms. ChartLab counts them all in the year of the
   trade whatever the answer is.

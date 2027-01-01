@@ -98,14 +98,13 @@ def test_every_year_is_the_income_pages(rich_client: TestClient) -> None:
 
 
 def test_where_each_holding_is_sold_and_until_when(rich_client: TestClient) -> None:
-    ids = write_ledger(rich_client)
-    add(rich_client, ids["Bank"], "2026-02-02", "buy", symbol="5113022", units=10, amount=100)
+    write_ledger(rich_client)
     got = {v["venue"]: v for v in ok(rich_client, "tax-year")["venues"]}
     assert list(got) == ["new_york", "tel_aviv", "london", "crypto", "fund"]
     # The study fund pays no tax, so its TA35.TA has no last day; the Model's MSFT is not real.
     assert got["tel_aviv"]["symbols"] == ["TEVA.TA"]
-    assert got["new_york"]["symbols"] == ["AAPL", "JPM", "LOST", "NVDA", "PRIV", "XLF"]
-    assert got["fund"] == {"venue": "fund", "symbols": ["5113022"], "days": None}
+    assert got["new_york"]["symbols"] == ["AAPL", "JPM", "NVDA", "XLF"]
+    assert got["fund"] == {"venue": "fund", "symbols": ["LOST", "PRIV"], "days": None}
     assert got["london"] == {
         "venue": "london",
         "symbols": [],

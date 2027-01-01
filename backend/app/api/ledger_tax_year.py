@@ -88,7 +88,7 @@ class LedgerTurnedSale(BaseModel):
     account: str
     symbol: str
     day: date
-    settles: date | None = Field(description="null: a mutual fund's, by its own terms")
+    settles: date | None = Field(description="null: a `fund`'s, by its own terms")
 
 
 class LedgerYearPage(BaseModel):
@@ -151,8 +151,8 @@ def _venues(desk: Desk) -> list[LedgerVenue]:
 
 
 def _turned(desk: Desk, year: int) -> list[LedgerTurnedSale]:
-    """The sales that settled only in the next year, and every mutual fund's of December: the days
-    it takes are its own."""
+    """The sales that settled only in the next year, and every ``fund``'s of December: the days it
+    takes are its own."""
     pieces = [row.piece for row in desk.ground.recorded.of if row.piece.day.year == year]
     sales = {(p.day, p.symbol, p.account_id): p for p in pieces}  # one of a sale's lots
     return [

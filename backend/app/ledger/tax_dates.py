@@ -12,10 +12,9 @@ there are two last days, and the bank's answer (Settings > Tax) picks one:
 :func:`app.data.trading_calendar.year_end_sessions`). For the rest of Europe they are the weekdays:
 its holidays are not checked. Tel Aviv's clearing house is said to work on Sundays too; counting its
 sessions alone never gives a later day than that. A coin trades every day and its sale is done at
-once. An Israeli mutual fund, a security in shekels that is known by its number and not by a ticker,
-is redeemed by its own terms: the bank is to be asked, and where one day is needed Tel Aviv's is
-taken. A ticker of no known exchange is New York's, in shekels too, as the ledger's closed-day
-warning has it.
+once. An Israeli mutual fund is redeemed by its own terms. It is typed by its number or by a name of
+the user's, so any security in shekels whose exchange is not known is taken for one: the bank is to
+be asked, and where one day is needed Tel Aviv's is taken.
 
 **The days it takes.** New York: five before 1995-06-07, three before 2017-09-05, two before
 2024-05-28, one since (the SEC's releases on each). London, the EU and Switzerland: three before
@@ -69,16 +68,15 @@ def venue_of(symbol: str, info: SymbolInfo | None, currency: Currency) -> Venue:
     it (``symbol_info``)."""
     suffix = symbol.upper().rpartition(".")[2] if "." in symbol else ""
     exchange = "" if info is None else info.exchange
-    if info is not None and info.type == "crypto":
-        return "crypto"
+    if (info is not None and info.type == "crypto") or symbol.upper().endswith("-USD"):
+        return "crypto"  # the second: Yahoo's coins outside the universe
     if suffix == "TA" or exchange == "TASE":
         return "tel_aviv"
     if suffix == "L":
         return "london"
     if suffix in _EUROPE:
         return "europe"
-    numbered = info is None or symbol.isdigit()
-    return "fund" if currency == "ILS" and not exchange and numbered else "new_york"
+    return "fund" if currency == "ILS" and not exchange else "new_york"
 
 
 def settle_days(venue: Venue, day: date) -> int:
