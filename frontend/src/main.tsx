@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ServerDownError } from './api/client.ts';
+import { ApiError, ServerDownError } from './api/client.ts';
 import { DOWN_POLL_MS } from './api/health.ts';
 import { keepMessage } from './api/inbox.ts';
 import { App } from './App.tsx';
@@ -47,9 +47,12 @@ const queryClient = new QueryClient({
       staleTime: 60_000,
       refetchOnWindowFocus: false,
       // A server that does not answer is waited for (QW2): what is on the screen stays, and what
-      // is missing fills in when it is back. Any other failure is tried three times more. A read
+      // is missing fills in when it is back. Any other failure is tried three times more, but for
+      // what a phone may not read (PH1). A read
       // someone waits for (`client.query`) sets `retry: false`, a mutation uses `settled`.
-      retry: (times, e) => e instanceof ServerDownError || times < 3,
+      retry: (times, e) =>
+        e instanceof ServerDownError ||
+        (times < 3 && !(e instanceof ApiError && e.code === 'not_on_the_phone')),
       retryDelay: (times, e) =>
         e instanceof ServerDownError ? DOWN_POLL_MS : Math.min(1000 * 2 ** times, 30_000),
     },

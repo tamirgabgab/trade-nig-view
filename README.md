@@ -386,6 +386,9 @@ user's machine.
   symbols of your choice with the day's change (SPX, BTC and USDILS at first); a click charts one. On the chart a comma
   opens a field for the interval: `15`, `4h`, `D`, then Enter. The card's opening by the mouse and the strip can be turned
   off in Settings › General.
+- **On the phone** (PH1, ADR 0320): a phone you pair once, with a code from Settings › Phone, opens ChartLab from anywhere over a private network of your
+  own devices (Tailscale), to look and not to change: a port of its own, a closed list of what may be read, Disconnect at once. Off until
+  `.\scripts\phone-setup.ps1` runs. The pages are today's; an app with an icon is the next round's.
 - **What works in the background** (DH8, ADR 0298): a Status page with each service's state, when it last worked and what to do when it does not; the dot in the top bar opens it and
   counts the faults.
 - **A month of the portfolio on paper** (DH8): its value, what made it, the holdings and the transactions, the net worth and the goals, printed or saved as a PDF on up to three pages.

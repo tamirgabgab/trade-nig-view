@@ -2872,6 +2872,20 @@ def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
 
+def _phone(api: Api) -> str:
+    """The phone's way in (PH1): open when it was set up, and every phone within its 90 days."""
+    state = private(api, "/phone", "the phone's way in")
+    if state["address"] is None:
+        raise Skip("not set up: run scripts/phone-setup, then run this")
+    need(state["open"], "set up but shut: close ChartLab and open it again")
+    idle = time.time() - 90 * DAY_S
+    need(
+        all(p["paired"] <= p["seen"] and p["seen"] > idle for p in state["phones"]),
+        "a phone past its 90 days",
+    )
+    return f"open; {fmt(len(state['phones']), 'count')} paired"
+
+
 CHECKS: list[Check] = [
     Check("2 [M0]", "the backups of app.db and bars.db", _backups),
     Check("65 [AG4]", "a running account's Risk card", _risk_card),
@@ -2972,6 +2986,7 @@ CHECKS: list[Check] = [
     Check("2409 [MG4]", "a mortgage refinanced, today and in every month since 2013", _refinance),
     Check("2457 [TX2]", "The tax year: who takes its tax, and the last days to sell", _tax_year),
     Check("2466 [TX3]", "Now, or wait: both sides of a sale, and the simulator", _now_or_wait),
+    Check("2506 [PH1]", "The phone's way in", _phone),
 ]
 
 

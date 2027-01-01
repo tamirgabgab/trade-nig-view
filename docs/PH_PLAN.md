@@ -1,6 +1,6 @@
 # Phase PH — ChartLab on the phone (plan)
 
-- Status: **planned** (2027-01-01). No code yet. Four rounds, PH1 to PH4, one at a time; the questions of each are asked before it.
+- Status: **PH1 built** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md)); PH2 to PH4 are planned, one at a time; the questions of each are asked before it.
 - Asked for by the user on 2027-01-01: an app to open on the phone, comfortable to look at things with.
 - **The user's answers so far (2027-01-01):** an Android phone; from outside the home too; the computer is on only sometimes when they want to look.
 - **What it is:** the same ChartLab, running on the user's computer, opened by the phone as an installed app: an icon, a window of its own, no address bar. No app store, no server in a cloud, no copy of `app.db`
@@ -112,6 +112,7 @@ PH1 comes first because nothing else is worth having without it, and because it 
 |---|---|---|
 | PH1 | A private network through Tailscale, with an account of your own? | Yes |
 | PH1 | How long does a pairing last? | Until Disconnect, or 90 days without use |
+| PH1 | **Answered 2027-01-01** | Yes to both; the pages of the table above and no more; the setup script offers the hidden backend; a pairing and a dead code are said in the notification centre alone; the address as a QR code |
 | PH2 | Does the app open with the amounts hidden? | Yes, a tap shows them |
 | PH2 | Which five are in the bottom bar? | Today, Portfolio, Chart, Alerts, More |
 | PH3 | A chart by the computer's layout, or one of its own? | Its own: the computer's indicators do not fit a narrow screen |

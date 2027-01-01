@@ -90,6 +90,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.removeItem('chartlab.phone');
 });
 
 const LAST_YEAR = { start: '2025-01-01', end: '2025-12-31', over: '2026-01-01' };
@@ -223,6 +224,21 @@ describe('layout sync', () => {
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 2 });
     expect(useLayoutStore.getState().pending[0]?.stretches).toEqual({ 'ema-7': 0.5 });
     expect(useHistoryStore.getState().past).toEqual([]);
+  });
+
+  it('on the phone shows the computer’s layout and never saves one (PH1)', async () => {
+    localStorage.setItem('chartlab.phone', '1');
+    backend({ Unnamed: 3 });
+    const stop = startLayoutSync();
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('NVDA');
+    });
+    useChartStore.getState().setSymbol('MSFT');
+    await saveNow();
+    saveLayoutNow();
+    expect(useUiStore.getState().toast?.message).toBe('Layouts are saved on the computer');
+    expect(puts).toEqual([]);
+    stop();
   });
 
   it('saves under a new name, and refuses a taken one', async () => {

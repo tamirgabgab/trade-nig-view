@@ -29,6 +29,7 @@ import {
   type ToolsDoc,
 } from './toolsSettings.ts';
 import { takeOldMarks } from './newsStore.ts';
+import { onPhone } from './onPhone.ts';
 import { sanitizePrivacy } from './privacySettings.ts';
 import { NOTIFICATION_DEFAULTS, sanitizeNotifications } from './notificationSettings.ts';
 import { sanitizePortfolio } from './portfolioSettings.ts';
@@ -384,6 +385,7 @@ function adopt(doc: StoredSettings): void {
 
 /** Drop the mark once app.db holds the switch as this page does (an old document has no section). */
 function hideKnown(): void {
+  if (onPhone()) return; // the mark is all a phone has: app.db is never told (PH1)
   const { hide_amounts } = sanitizePrivacy(synced?.privacy);
   if (hide_amounts === useSettingsStore.getState().privacy.hide_amounts)
     localStorage.removeItem(HIDE_UNSAVED);
@@ -405,6 +407,7 @@ const REFUSABLE = ['my_defaults.indicators', 'my_defaults.drawings', 'tools.'];
 async function save(keepalive = false): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (revision === null || synced === null) return; // not loaded (offline): the local copy
+    if (onPhone()) return; // what is changed there stays there (PH1)
     const local = currentDocument();
     const paths = changedPaths(synced, local);
     if (paths.length === 0) {

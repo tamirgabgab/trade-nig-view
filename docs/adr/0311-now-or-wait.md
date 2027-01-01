@@ -51,6 +51,7 @@ the table. None of them is read by another page.
 ### 6. No Claude tool reads it, and it recommends nothing
 `POST /ledger/wait` writes nothing and is not in the tool catalogue, with the switch of Settings › Keys & privacy on either
 (`test_broker_safety.py`). The page says what each side leaves, and not which to choose.
+It is the fifth `POST` of the phone's closed list (ADR 0320, `app/phone/door.py`): it computes from its body and keeps nothing, and the phone's Income & tax shows the table.
 
 ## What it does not count
 What the money would earn meanwhile; a fund's own selling terms; a change of the law or of the rates; and the spread of the dollar. Exempt accounts are not in it: no

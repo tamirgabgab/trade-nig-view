@@ -18848,6 +18848,91 @@
         }
       }
     },
+    "/api/phone": {
+      "get": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Phone State",
+        "operationId": "phone_state_api_phone_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phone/code": {
+      "post": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "New Code",
+        "description": "A code for five minutes; the one before it is dead.",
+        "operationId": "new_code_api_phone_code_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/phone/paired/{phone_id}": {
+      "delete": {
+        "tags": [
+          "phone"
+        ],
+        "summary": "Disconnect",
+        "operationId": "disconnect_api_phone_paired__phone_id__delete",
+        "parameters": [
+          {
+            "name": "phone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Phone Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/expressions/check": {
       "post": {
         "tags": [
@@ -71844,6 +71929,36 @@
         ],
         "title": "PairSeries"
       },
+      "PairedPhone": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "paired": {
+            "type": "number",
+            "title": "Paired",
+            "description": "UTC epoch seconds"
+          },
+          "seen": {
+            "type": "number",
+            "title": "Seen",
+            "description": "UTC epoch seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "paired",
+          "seen"
+        ],
+        "title": "PairedPhone"
+      },
       "PaperAccountIn": {
         "properties": {
           "profile": {
@@ -73631,6 +73746,72 @@
           "separate"
         ],
         "title": "PeriodsResponse"
+      },
+      "PhoneCode": {
+        "properties": {
+          "digits": {
+            "type": "string",
+            "title": "Digits"
+          },
+          "expires": {
+            "type": "number",
+            "title": "Expires",
+            "description": "UTC epoch seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "digits",
+          "expires"
+        ],
+        "title": "PhoneCode"
+      },
+      "PhoneState": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "The computer's name on the private network; null: not set up yet"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "description": "This process answers the phone"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhoneCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The code a phone may type now"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/PairedPhone"
+            },
+            "type": "array",
+            "title": "Phones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "open",
+          "code",
+          "phones"
+        ],
+        "title": "PhoneState"
       },
       "PickListOut": {
         "properties": {

@@ -54,11 +54,15 @@ export class ServerDownError extends Error {
 
 /** `fetch` of `/api${path}`; the browser's "Failed to fetch" becomes a `ServerDownError`. */
 export async function request(path: string, init?: RequestInit): Promise<Response> {
+  let response: Response;
   try {
-    return await fetch(`/api${path}`, init);
+    response = await fetch(`/api${path}`, init);
   } catch (e) {
     throw e instanceof TypeError ? new ServerDownError() : e; // an abort stays an abort
   }
+  // Only the phone's door answers 401 (PH1): it was disconnected, and its first page asks for a code.
+  if (response.status === 401) window.location.reload();
+  return response;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

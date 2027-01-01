@@ -6,6 +6,7 @@ import importlib.util
 import itertools
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
 from pathlib import Path
@@ -72,6 +73,7 @@ OLD_RESEARCH = f"/research/{q(OLD_NAME)}"
 RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
 #: A tracked plan's name is yours: never printed.
 YAHOO_DOLLAR = "/settings/status?fx_source=yahoo"
+PHONE = {"id": "a1", "name": "Android", "paired": time.time() - 86_400, "seen": time.time()}
 WALL = f"/wall?symbols={q('AAPL,MSFT,NEW')}&range=1Y&points=false"
 TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
@@ -839,6 +841,7 @@ def _good() -> dict[str, Any]:
             t=1.0,
         ),
         "/health": (200, {"offline": False, "attention": 0}),
+        "/phone": (200, {"address": SECRET_NAME, "open": True, "code": None, "phones": [PHONE]}),
         "/status": (
             200,
             {
@@ -2488,6 +2491,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "only up to",
     ),
     ("2344 [DH3]", _set(LUMI_BARS, to=(404, {})), "SKIP", "no daily bars of LUMI.TA"),
+    ("2506 [PH1]", _set("/phone", "address", to=None), "SKIP", "run scripts/phone-setup"),
+    ("2506 [PH1]", _set("/phone", "open", to=False), "FAIL", "open it again"),
+    ("2506 [PH1]", _set("/phone", "phones", 0, "seen", to=0.0), "FAIL", "past its 90 days"),
+    ("2506 [PH1]", _set("/phone", "phones", to=[]), "PASS", "open; 0 paired"),
     ("2372 [DH8]", _set("/status", "services", 0, "state", to="late"), "FAIL", "News: not working"),
     ("2372 [DH8]", _set("/health", "attention", to=1), "FAIL", "dot does not agree"),
     ("2373 [DH8]", _set(GROWN, "days", to=[]), "SKIP", "no transactions"),
