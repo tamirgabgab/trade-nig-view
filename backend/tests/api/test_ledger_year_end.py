@@ -183,7 +183,7 @@ def test_the_banks_answer_moves_the_dates_and_no_amount(
     _add(client, a, OLD, kind="buy", symbol="DONE", units=100, amount=10_000)
     _add(client, a, "2026-12-31", kind="sell", symbol="DONE", units=100, amount=30_000)
     _hold(client, a, "CSPX.L", 20_000, 80)
-    _hold(client, a, "BTC-USD", 20_000, 80)  # a coin: sold and done on the year's last day too
+    _hold(client, a, "LOSSA", 20_000, 80)
     dates = ("safe_day", "slow", "late", "late_symbols")
     before = {k: v for k, v in _list(client).items() if k not in dates}, _years(client)
     _settings(client, bank_year=bank)
@@ -191,9 +191,11 @@ def test_the_banks_answer_moves_the_dates_and_no_amount(
     assert (got["safe_day"], got["late"]) == (f"2026-12-{safe}", late)
     assert (got["slow"] and got["slow"]["safe_day"]) == (slow and f"2026-12-{slow}")
     assert _sale(client, a, "CSPX.L")["late"] is late
-    assert [x["symbol"] for x in got["lines"]] == ["BTC-USD", "CSPX.L"]
-    assert got["late_symbols"] == (["CSPX.L"] if late else [])
+    assert {x["symbol"] for x in got["lines"]} == {"CSPX.L", "LOSSA"}
+    assert got["late_symbols"] == (["CSPX.L", "LOSSA"] if late else [])
     assert ({k: v for k, v in got.items() if k not in dates}, _years(client)) == before
+    last_days_of_2026(30)  # only the one whose own day is past
+    assert _list(client)["late_symbols"] == (["CSPX.L"] if late else [])
 
 
 def test_the_joint_saving_is_the_ledgers_own_once_all_are_written(

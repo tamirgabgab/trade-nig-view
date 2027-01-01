@@ -84,7 +84,7 @@ def _info(**known: Any) -> SymbolInfo:
         ("cspx.l", None, "USD", "london"),
         ("VWCE.DE", _info(), "USD", "europe"),
         ("BTC-USD", _info(type="crypto", exchange="CCC"), "USD", "crypto"),
-        ("DOGE-USD", _info(), "ILS", "crypto"),  # a coin that is not of the universe
+        ("KSM-USD", _info(), "ILS", "fund"),  # a name of the user's, and no coin
         ("5113022", _info(), "ILS", "fund"),  # an Israeli mutual fund's number
         ("5113022", None, "ILS", "fund"),
     ],

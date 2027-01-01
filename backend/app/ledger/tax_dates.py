@@ -11,10 +11,11 @@ there are two last days, and the bank's answer (Settings > Tax) picks one:
 **Business days** are the exchange's own sessions, holidays out (New York, Tel Aviv, London, by
 :func:`app.data.trading_calendar.year_end_sessions`). For the rest of Europe they are the weekdays:
 its holidays are not checked. Tel Aviv's clearing house is said to work on Sundays too; counting its
-sessions alone never gives a later day than that. A coin (of the universe, or Yahoo's ``-USD``)
-trades every day and its sale is done at once. An Israeli mutual fund is redeemed by its own terms. It is typed by its number or by a name of
-the user's, so any security in shekels whose exchange is not known is taken for one: the bank is to
-be asked, and where one day is needed Tel Aviv's is taken.
+sessions alone never gives a later day than that. A coin of the universe trades every day and its
+sale is done at once; any other is taken for a security, whose day is never later. An Israeli mutual
+fund is redeemed by its own terms. It is typed by its number or by a name of the user's, so any
+security in shekels whose exchange is not known is taken for one: the bank is to be asked, and where
+one day is needed Tel Aviv's is taken.
 
 **The days it takes.** New York: three before 2017-09-05, two before 2024-05-28, one since (the
 SEC's releases on each). London, the EU and Switzerland: two before 2027-10-11, one since (the
@@ -69,8 +70,8 @@ def venue_of(symbol: str, info: SymbolInfo | None, currency: Currency) -> Venue:
     it (``symbol_info``)."""
     suffix = symbol.upper().rpartition(".")[2] if "." in symbol else ""
     exchange = "" if info is None else info.exchange
-    if (info is not None and info.type == "crypto") or symbol.upper().endswith("-USD"):
-        return "crypto"  # the second: Yahoo's coins outside the universe
+    if info is not None and info.type == "crypto":
+        return "crypto"
     if suffix == "TA" or exchange == "TASE":
         return "tel_aviv"
     if suffix == "L":

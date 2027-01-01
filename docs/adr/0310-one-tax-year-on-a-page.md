@@ -13,7 +13,7 @@ for one page of it, at any moment of the year, with the last day to sell by the 
 ### 1. The last day is by each exchange's own holidays (TX1)
 - `app/ledger/tax_dates.py` has the settlement of each place: New York one business day since 28 May 2024 (two from 5 September 2017, and
   three before: the SEC's dates), Tel Aviv one, London and the rest of Europe two until 11 October 2027 and one from that day, crypto the same day
-  (a coin of the universe, or a symbol that ends with `-USD`). Older years have New York's five until 7 June 1995, and London's and Europe's three
+  (a coin of the app's universe; any other is taken for a security, whose day is never later). Older years have New York's five until 7 June 1995, and London's and Europe's three
   until 6 October 2014.
 - The sessions of New York, Tel Aviv and London come from the calendars the app has. The rest of Europe stays by weekdays alone, and
   the page says so. A security in shekels with no exchange the app knows is **ask your bank**: it may be a mutual fund,
