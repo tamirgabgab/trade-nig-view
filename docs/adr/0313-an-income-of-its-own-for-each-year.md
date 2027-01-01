@@ -20,6 +20,9 @@ for it. The review of Phase TX said so and left it to the user ([TX_REVIEW.md](.
 5. **What was typed before** becomes 2026's, and holds for 2027 until another is typed. A "next year" typed before is 2028's: the field was added on
    2027-01-01. A 0 in the yearly field becomes no row. A settings file exported before is read the same way.
 6. **The tax year** says under **What was realized** which year's income counts, and beside a year with none of its own there is a button to type it.
+   A year before 2022 has no button: no income can be typed for it, and the sentence says so.
+7. **A year taken off is taken off `app.db` too.** A save of the settings keeps the fields only the server has, so the incomes are saved by the year,
+   as the Logic analyzer's lanes are by the rule: a year missing here was taken off, and a year another window typed stays.
 
 ## What moved
 A gain of ₪200,000 in 2026, 2026's income typed, seen on 1 January 2027. 2026's tax on **The tax year**, **Tax by year** (its Surtax and Left to pay
@@ -42,4 +45,5 @@ too), **Costs** and **Decisions** (after the tax, every year's):
 - `test_a_year_that_is_over_keeps_its_surtax`: the third row above on the four pages, on 31 December's side and on 1 January's, and with 2027's typed.
 - `test_the_surtax_and_next_years_income`: next year's row moves no amount of five other pages.
 - `test_the_one_yearly_income_becomes_2026s_once`, and the same for an imported file in `settingsSync.test.ts`.
+- `settingsSync.test.ts`: an income taken off is off in `app.db`, and another window's year stays.
 - The old tests moved to the new field with no expected amount changed.

@@ -815,7 +815,8 @@ recommends no sale and writes nothing. A year worked out by hand is in [One tax 
 
 An earlier year is a summary: nothing can lower it, and it has no last day. Under **What was realized** the page says which year's income
 its surtax is counted with. A year with none of its own takes the last one typed before it, and **Type your income of** that year opens
-Settings › Tax. With no income typed up to it, its tax is without the surtax, and the page says so.
+Settings › Tax. With no income typed up to it, its tax is without the surtax, and the page says so. A year before 2022 has no surtax:
+its income cannot be typed.
 
 ### Now, or wait
 
