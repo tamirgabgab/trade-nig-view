@@ -22,8 +22,8 @@ own for now.
 ### 2. What is kept: the answers the app holds
 - React Query already holds each answer with the time it came. On the phone each is also put in the browser's IndexedDB, as it is, with that time. So
   the pages need no second way to read, a computed `POST` is kept as a `GET` is, and only what the door gives can be there.
-- **They are put back only when the computer does not answer,** where nothing newer is. With the computer on, an old number is never shown while the new
-  one is on its way.
+- **They are put back only when the computer does not answer,** where nothing newer is. An app that is opened with the computer on never shows a kept number
+  while the new one is on its way.
 - **The line with the time.** In place of the computer's card: *No answer from the computer. As of 01/01/2027 15:42.* The time is the **oldest** of the
   answers on the screen, so nothing there is older than it says. What was not kept is said too, by one sentence and not a page that reads for ever.
 - **Read ahead.** With the app open and the computer on, the portfolio's tabs are drawn once outside the page, one after the other, then the daily chart
@@ -37,7 +37,8 @@ own for now.
 - Off is not one thing. A phone with no network fails at once; **a computer that sleeps is silent**, so the page waits three seconds, and the app then does not
   wait for the same silence again; a computer that is on with ChartLab closed is answered for by the private network, with a 502 of its own. ChartLab's own 502s
   say why in JSON, and stay errors.
-- An app left in the background and come back to asks again for what it shows (PH2 left the numbers as they were).
+- An app left in the background and come back to asks again for what it shows (PH2 left the numbers as they were). Until the answer, or the line, it shows what it
+  had: four seconds at most.
 
 ### 4. Deleted
 - What is older than seven days: not put back, and deleted at each opening. An app left open that long without the computer empties too.
