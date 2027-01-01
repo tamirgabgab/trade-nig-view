@@ -1,6 +1,6 @@
 # Phase PH — ChartLab on the phone (plan)
 
-- Status: **built, PH1 to PH4** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md), [ADR 0321](adr/0321-the-phones-app.md), [ADR 0322](adr/0322-the-phones-chart-and-markets.md), [ADR 0323](adr/0323-the-phones-last-look.md)); its security review is [PH_REVIEW.md](PH_REVIEW.md), and its demo on the real phone waits for the user.
+- Status: **done, PH1 to PH4, and approved by the user** (2027-01-01, [ADR 0320](adr/0320-a-door-for-the-phone.md), [ADR 0321](adr/0321-the-phones-app.md), [ADR 0322](adr/0322-the-phones-chart-and-markets.md), [ADR 0323](adr/0323-the-phones-last-look.md)); its security review is [PH_REVIEW.md](PH_REVIEW.md), and its steps on a real phone stay open in `HANDOFF.md`, for when the user chooses.
 - Asked for by the user on 2027-01-01: an app to open on the phone, comfortable to look at things with.
 - **The user's answers so far (2027-01-01):** an Android phone; from outside the home too; the computer is on only sometimes when they want to look.
 - **What it is:** the same ChartLab, running on the user's computer, opened by the phone as an installed app: an icon, a window of its own, no address bar. No app store, no server in a cloud, no copy of `app.db`
