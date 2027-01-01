@@ -48575,7 +48575,8 @@
               "retire",
               "block",
               "kill",
-              "rule"
+              "rule",
+              "version"
             ],
             "title": "Kind"
           },
@@ -48749,7 +48750,7 @@
               }
             ],
             "title": "Detail",
-            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`"
+            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq), and, where they are not those of the run before it, the `versions` it was computed with; a version: its `id`, `from` and `to`; a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`"
           }
         },
         "type": "object",
@@ -67928,6 +67929,30 @@
         ],
         "title": "MoveRule"
       },
+      "Moved": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "after": {
+            "type": "integer",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "after"
+        ],
+        "title": "Moved",
+        "description": "An indicator, or the backtest engine, and its version before and after."
+      },
       "Mover": {
         "properties": {
           "symbol": {
@@ -72269,6 +72294,14 @@
             ],
             "title": "Retired Why",
             "description": "The user's words (BT4); null: none were asked"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/VersionChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "What it is computed with that changed while it ran (ADR 0332), oldest first"
           }
         },
         "type": "object",
@@ -72301,7 +72334,8 @@
           "trend",
           "stop_rule",
           "paused_by_rule",
-          "retired_why"
+          "retired_why",
+          "changes"
         ],
         "title": "PaperAccountOut"
       },
@@ -72552,6 +72586,14 @@
             "title": "Retired Why",
             "description": "The user's words (BT4); null: none were asked"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/VersionChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "What it is computed with that changed while it ran (ADR 0332), oldest first"
+          },
           "time": {
             "items": {
               "type": "integer"
@@ -72695,6 +72737,7 @@
           "stop_rule",
           "paused_by_rule",
           "retired_why",
+          "changes",
           "time",
           "curve",
           "held",
@@ -100576,6 +100619,48 @@
           "correlated"
         ],
         "title": "VerdictOut"
+      },
+      "VersionChange": {
+        "properties": {
+          "wall": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wall",
+            "description": "When its journal took it (UTC, ISO 8601); null: since its last run"
+          },
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/Moved"
+            },
+            "type": "array",
+            "title": "Moved"
+          },
+          "gone": {
+            "type": "integer",
+            "title": "Gone",
+            "description": "Its journal's rows that the run no longer gives"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "description": "The rows before the run that it gives and its journal had not"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wall",
+          "moved",
+          "gone",
+          "added"
+        ],
+        "title": "VersionChange",
+        "description": "What an account is computed with that changed between two of its runs."
       },
       "VisibleRange": {
         "properties": {

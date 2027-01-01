@@ -102,7 +102,6 @@ from app.analysis.watch import (
     WatchState,
     WatchTrigger,
     bars_short,
-    computed,
     describe,
     holding,
     rule_inputs,
@@ -134,6 +133,7 @@ from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_d
 from app.display import fmt, plural
 from app.errors import ChartLabError, PairNotPositiveError
 from app.indicators.catalog import get_spec
+from app.indicators.expr import computed
 from app.indicators.registry import (
     InvalidParamsError,
     check_higher,

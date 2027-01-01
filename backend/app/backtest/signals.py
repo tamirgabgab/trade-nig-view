@@ -31,6 +31,7 @@ import numpy as np
 from app.analysis.conditions import BoolArray, Condition, Operand, evaluate, operand_series
 from app.data.resample import period_keys
 from app.indicators.catalog import get_spec
+from app.indicators.expr import computed
 from app.indicators.registry import IndicatorSpec, Params, bind_symbol, load_peers, resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
@@ -139,6 +140,9 @@ class IndicatorSource:
         self._peer_bars: dict[tuple[str, Interval], BarFrame] = {}
         #: An indicator here read other symbols' bars (whether or not they were given).
         self.read_peers = False
+        #: The indicators read here, those inside an expression too (shared by prefixes): what an
+        #: account's run was computed with (ADR 0332).
+        self.used: set[str] = set()
         self._allowed = tuple(allowed)
         # Context bars and their outputs do not depend on the decision bars: shared by prefixes.
         self._bars: dict[Interval, BarFrame] = {}
@@ -158,6 +162,7 @@ class IndicatorSource:
     ) -> Outputs:
         spec = get_spec(indicator_id)
         params = bind_symbol(spec, resolve_params(spec, params), self.info)
+        self.used.update((indicator_id, *computed(indicator_id, params)))
         key = (indicator_id, repr(sorted(params.items())))
         if interval is None or interval is self.interval:
             if key not in self._decision:

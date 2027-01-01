@@ -62,7 +62,7 @@ from app.analysis.covariance import last_per
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.strategies import signals_of, source_of
 from app.backtest.cash import since
-from app.backtest.engine import AT_CLOSE, AT_OPEN, BoolArray, Run, Settings
+from app.backtest.engine import AT_CLOSE, AT_OPEN, ENGINE_VERSION, BoolArray, Run, Settings
 from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import (
@@ -84,11 +84,12 @@ from app.backtest.sizing import har_volatility
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.data.trading_calendar import calendar_for, nyse_hours
+from app.indicators.catalog import get_spec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .definition import AgentDefinition, AgentStrategy, Frozen, Spreads
-from .journal import JournalRow
+from .journal import ENGINE, JournalRow
 from .trend import TrendState, run_trend, session_of
 
 AT = {AT_OPEN: "open", AT_CLOSE: "close"}  # else inside
@@ -166,6 +167,7 @@ class AgentRun:
     killed: int | None  # the kill switch's close (AG4)
     data_until: date  # the latest of its strategies': in-sample to it (``Frozen``)
     firsts: dict[str, int]  # each series' first bar, by "SYMBOL interval"
+    versions: dict[str, int]  # of what computed it: the engine, and each indicator it read
     trend: TrendState | None = None  # a trend portfolio's (BT4): it has no sleeves
 
 
@@ -318,6 +320,7 @@ def run_agent(
             None,
             definition.trend.until,
             {},
+            {ENGINE: ENGINE_VERSION},
             ran.state,
         )
     deps = (service, files, profiles)
@@ -390,7 +393,15 @@ def run_agent(
         killed,
         until,
         read,
+        _versions(sleeves),
     )
+
+
+def _versions(sleeves: list[SleeveRun]) -> dict[str, int]:
+    used = {i for r in sleeves for i in r.indicators.used}
+    if any(r.frozen.strategy.reads_atr() for r in sleeves):  # the engine's own read
+        used.add("atr")
+    return {ENGINE: ENGINE_VERSION} | {i: get_spec(i).version for i in sorted(used)}
 
 
 def _measured(

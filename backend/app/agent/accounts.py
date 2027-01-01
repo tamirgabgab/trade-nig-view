@@ -8,6 +8,10 @@ r"""A live paper account in shekels (AG2, ADR 0090): when it decides, its pauses
   lets them in again, ``retire`` ends the account for good (its last run is to that moment); a
   ``kill`` row (AG4, the kill switch) stops it: flat, it enters nothing again (Reset only). The
   stop rule's ``pause`` row (BT4, ``app.agent.service``) has the reason ``BELOW_BAND``.
+* **Its versions** (ADR 0332): a run writes the versions it was computed with, the engine's and each
+  indicator's it read, where they are not the last run's, and a ``version`` row for each that
+  changed. The account goes on, its curve and trades computed with the new one from its start; its
+  journal keeps what it decided then.
 * **A decision is late** when it is written after the open it was meant for (with ``GRACE_S``):
   the app was closed when its bar closed.
 * **The shekels** (a dollar sleeve translated): the capital :math:`C` in shekels is converted once,
@@ -24,20 +28,23 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import numpy as np
+from pydantic import BaseModel, Field
 
+from app.backtest.engine import ENGINE_VERSION
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError
+from app.indicators.catalog import CATALOG
 from app.macro.series import MacroSeries
 from app.models.agents import LIMITS
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 
 from .definition import AgentDefinition
-from .journal import JournalRow
+from .journal import ENGINE, JournalRow
 from .runner import Span
 
 #: Position and Long-term wait this long after a close for the final bar (SIP is 15 min behind).
@@ -133,6 +140,56 @@ def retired_why(rows: Sequence[JournalRow]) -> str | None:
     """The user's words when it was retired (BT4; None: retired before they were asked)."""
     row = next((r for r in rows if r.kind == "retire"), None)
     return None if row is None else cast("str | None", (row.detail or {}).get("reason"))
+
+
+def computed_with(rows: Iterable[JournalRow]) -> dict[str, int]:
+    """The versions its last run was computed with (empty: no run since ADR 0332)."""
+    found: dict[str, int] = {}
+    for r in rows:
+        if r.kind == "run":
+            found = cast("dict[str, int]", (r.detail or {}).get("versions", found))
+    return found
+
+
+class Moved(BaseModel):
+    """An indicator, or the backtest engine, and its version before and after."""
+
+    name: str
+    before: int
+    after: int
+
+
+class VersionChange(BaseModel):
+    """What an account is computed with that changed between two of its runs."""
+
+    wall: str | None = Field(
+        description="When its journal took it (UTC, ISO 8601); null: since its last run"
+    )
+    moved: list[Moved]
+    gone: int = Field(description="Its journal's rows that the run no longer gives")
+    added: int = Field(description="The rows before the run that it gives and its journal had not")
+
+
+def version_changes(rows: Sequence[JournalRow]) -> list[VersionChange]:
+    """Each change the journal holds, then that since its last run, which its next one writes (a
+    retired account has none, and its curve is computed with it all the same)."""
+    names = {k: spec.name for k, spec in CATALOG.items()} | {ENGINE: "The backtest engine"}
+    now = {k: spec.version for k, spec in CATALOG.items()} | {ENGINE: ENGINE_VERSION}
+    out: list[VersionChange] = []
+    moved: list[Moved] = []
+    for r in rows:
+        detail = cast("dict[str, Any]", r.detail or {})
+        if r.kind == "version":
+            name = str(names.get(detail["id"], detail["id"]))
+            moved.append(Moved(name=name, before=detail["from"], after=detail["to"]))
+        elif r.kind == "run" and moved:  # written with them
+            gone, added = len(detail["gone"]), detail["late"]
+            out.append(VersionChange(wall=r.wall, moved=moved, gone=gone, added=added))
+            moved = []
+    for k, v in computed_with(rows).items():
+        if now.get(k, v) != v:
+            moved.append(Moved(name=names[k], before=v, after=now[k]))
+    return [*out, VersionChange(wall=None, moved=moved, gone=0, added=0)] if moved else out
 
 
 def next_open(moment: int) -> int:

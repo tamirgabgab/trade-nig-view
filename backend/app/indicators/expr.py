@@ -51,6 +51,12 @@ def compiled(text: str) -> Compiled:
     return _eval().compile_expression(text, Interval.MIN1)
 
 
+def computed(spec_id: str, params: Mapping[str, ParamValue]) -> tuple[str, ...]:
+    """The indicators that one computes: itself, or those of the Expression indicator's formula."""
+    text = params.get("expression")
+    return (spec_id,) if text is None else compiled(str(text)).indicators
+
+
 def _bound(params: Params) -> dict[str, ParamValue]:
     """What the inner indicators take from the symbol: this one's calendar and zone."""
     return {k: params[k] for k in ("calendar", "zone") if params[k] != "auto"}

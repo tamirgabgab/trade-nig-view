@@ -29,7 +29,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from app.agent.accounts import FINAL_S, cursor_now, killed_at, pauses, status_of
+from app.agent.accounts import FINAL_S, computed_with, cursor_now, killed_at, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, FrozenSpread, digest
 from app.agent.journal import Journal, JournalRow, SeenBar
 from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
@@ -619,6 +619,14 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
             "late": late,
             "gone": gone,
         }
+        before = computed_with(rows)
+        appended += [
+            JournalRow(kind="version", known_at=cursor, detail={"id": k, "from": v, "to": after})
+            for k, v in before.items()
+            if (after := ran.versions.get(k, v)) != v
+        ]
+        if (versions := before | ran.versions) != before:
+            detail["versions"] = versions
         if live:  # the bars it read not final yet (AG3)
             previous = next((r for r in reversed(rows) if r.kind == "run"), None)
             seen, detail["seen"] = bars_read(

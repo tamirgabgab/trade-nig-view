@@ -357,7 +357,8 @@ TOOLS: dict[str, Tool] = {
             "equity and the profit split into the trading and the dollar's move, in shekels.",
             NoParams,
             "GET /accounts",
-            drop=("answer.*.trend.holdout",),  # Claude sees no holdout (ADR 0043)
+            # Claude sees no holdout (ADR 0043); the versions' changes are the screen's (ADR 0332).
+            drop=("answer.*.trend.holdout", "answer.*.changes"),
             numbers={  # as the account's screen: the capital at the start, the profit signed
                 "capital": Num("money", currency="₪"),
                 "equity": SHEKELS,

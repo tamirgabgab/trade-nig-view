@@ -223,6 +223,13 @@ class RealizedForecast(Protocol):
     def note(self, info: SymbolInfo) -> str | None: ...
 
 
+#: What an account's decisions are computed with beside its indicators (ADR 0332): this engine, its
+#: costs and sizing, the account's weights and limits, and the trend portfolio. Raised by a round
+#: that moves their numbers on purpose, which a running paper account then writes in its journal;
+#: ``tests/engine_runs.py`` records the numbers with it.
+ENGINE_VERSION = 1
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     capital: float = CAPITAL

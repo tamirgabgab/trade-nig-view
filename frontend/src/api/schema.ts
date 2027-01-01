@@ -20644,7 +20644,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire" | "block" | "kill" | "rule";
+            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire" | "block" | "kill" | "rule" | "version";
             /**
              * Known At
              * @description When its bar closed (UTC epoch s); a run's: its cursor
@@ -20709,7 +20709,7 @@ export interface components {
             at?: string | null;
             /**
              * Detail
-             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`
+             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq), and, where they are not those of the run before it, the `versions` it was computed with; a version: its `id`, `from` and `to`; a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`
              */
             detail?: {
                 [key: string]: unknown;
@@ -29633,6 +29633,18 @@ export interface components {
              */
             direction: "up" | "down" | "either";
         };
+        /**
+         * Moved
+         * @description An indicator, or the backtest engine, and its version before and after.
+         */
+        Moved: {
+            /** Name */
+            name: string;
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+        };
         /** Mover */
         Mover: {
             /** Symbol */
@@ -31587,6 +31599,11 @@ export interface components {
              * @description The user's words (BT4); null: none were asked
              */
             retired_why: string | null;
+            /**
+             * Changes
+             * @description What it is computed with that changed while it ran (ADR 0332), oldest first
+             */
+            changes: components["schemas"]["VersionChange"][];
         };
         /** PaperAccountView */
         PaperAccountView: {
@@ -31712,6 +31729,11 @@ export interface components {
              * @description The user's words (BT4); null: none were asked
              */
             retired_why: string | null;
+            /**
+             * Changes
+             * @description What it is computed with that changed while it ran (ADR 0332), oldest first
+             */
+            changes: components["schemas"]["VersionChange"][];
             /**
              * Time
              * @description When each point of the curve closed (UTC epoch s)
@@ -44479,6 +44501,29 @@ export interface components {
              * @description Its loss and what correlated entries add
              */
             correlated: number;
+        };
+        /**
+         * VersionChange
+         * @description What an account is computed with that changed between two of its runs.
+         */
+        VersionChange: {
+            /**
+             * Wall
+             * @description When its journal took it (UTC, ISO 8601); null: since its last run
+             */
+            wall: string | null;
+            /** Moved */
+            moved: components["schemas"]["Moved"][];
+            /**
+             * Gone
+             * @description Its journal's rows that the run no longer gives
+             */
+            gone: number;
+            /**
+             * Added
+             * @description The rows before the run that it gives and its journal had not
+             */
+            added: number;
         };
         /**
          * VisibleRange

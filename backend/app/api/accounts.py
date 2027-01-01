@@ -44,6 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import (
     Status,
+    VersionChange,
     cursor_now,
     first_session,
     killed_at,
@@ -61,6 +62,7 @@ from app.agent.accounts import (
     sessions_since,
     status_of,
     strictest,
+    version_changes,
     wait_of,
 )
 from app.agent.definition import (
@@ -273,6 +275,9 @@ class PaperAccountOut(BaseModel):
     stop_rule: StopRule | None = Field(description="null: it has none (BT4)")
     paused_by_rule: bool = Field(description="Paused now, by its stop rule")
     retired_why: str | None = Field(description="The user's words (BT4); null: none were asked")
+    changes: list[VersionChange] = Field(
+        description="What it is computed with that changed while it ran (ADR 0332), oldest first"
+    )
 
 
 class LivePosition(PositionOut):
@@ -371,6 +376,7 @@ def _summary(
         stop_rule=_stop_rule(definition, rows, runs[-1].known_at if runs else None),
         paused_by_rule=status == "paused" and paused_by_rule(rows),
         retired_why=retired_why(rows),
+        changes=version_changes(rows),
     )
 
 

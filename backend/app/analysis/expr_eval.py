@@ -675,6 +675,7 @@ class _Compiler:
         if n in TIMES:
             if n in INTRADAY_TIMES and not self.interval.is_intraday:
                 raise _fail(node, f"{n} has no value on {self.interval} bars (intraday bars only)")
+            self.indicators.append("calendar")
             return Part("number", 1, 0, False, lambda c: c.ind("calendar", {})[n])
         if n.startswith("@"):
             if n[1:] not in self.remembered:

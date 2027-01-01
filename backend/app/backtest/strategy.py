@@ -231,6 +231,13 @@ class StrategyBase(BaseModel):
             )
         return self
 
+    def reads_atr(self) -> bool:
+        """Whether an exit's or its entry order's distance is a multiple of the ATR."""
+        e = self.exits
+        levels = (e.stop, e.target, e.trailing, e.break_even, e.second_target,
+                  self.entry.offset, self.entry.limit)  # fmt: skip
+        return any(level is not None and level.kind == "atr" for level in levels)
+
 
 class RulesStrategy(StrategyBase):
     kind: Literal["rules"] = "rules"

@@ -6,9 +6,10 @@ fill: its units in the account and its price) and ``run`` (the cursor a run reac
 live account's (AG2) ``pause``, ``resume`` and ``retire``, at the cursor they took effect
 (``known_at``); an account with limits' (AG4, ADR 0094) ``block`` (an entry a limit cut:
 ``blocked`` or ``trimmed``, or a daily loss ``stop``) and ``kill`` (the kill switch); ``rule``, the
-stop rule added to a running account (BT4). Each row has the wall-clock time it was written, the
-bar it is about and when that bar closed (``known_at``), where the bars came from and whether the
-bar is in the strategy's sample.
+stop rule added to a running account (BT4); ``version``, an indicator or the engine that this run
+computed with another version than the run before it (ADR 0332). Each row has the wall-clock time it
+was written, the bar it is about and when that bar closed (``known_at``), where the bars came from
+and whether the bar is in the strategy's sample.
 
 SQLite enforces the rest: a row is never updated, and none is deleted while its agent exists;
 deleting the agent (its document in ``agents``) deletes its rows in the same statement. A run
@@ -38,8 +39,10 @@ from app.errors import ChartLabError
 from app.storage.documents import connect
 
 Kind = Literal[
-    "start", "order", "fill", "run", "pause", "resume", "retire", "block", "kill", "rule"
+    "start", "order", "fill", "run", "pause", "resume", "retire", "block", "kill", "rule", "version"
 ]
+#: The backtest engine's name among the versions a run was computed with (the others: indicators').
+ENGINE = "engine"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_journal (
@@ -175,7 +178,9 @@ class JournalRow(BaseModel):
     detail: dict[str, object] | None = Field(
         default=None,
         description="start: the hash; run: the equity, whether it diverged, the rows of the "
-        "journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and "
+        "journal it no longer computes (`gone`, by seq), and, where they are not those of the run "
+        "before it, the `versions` it was computed with; a version: its `id`, `from` and `to`; a "
+        "priced order: its kind (`order`) and "
         "a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's "
         "`change_pct`); a kill: its `drawdown_pct`; a trend portfolio's order or fill: the "
         "asset's share of the account, `from_pct` and `to_pct`; a retire: the user's `reason`",

@@ -90,4 +90,7 @@ def test_a_paper_account_reads_as_before(
     for new in ("trend", "stop_rule", "retired_why", "now"):  # BT4's: none here
         assert got.pop(new) is None
     assert got.pop("paused_by_rule") is False
+    assert got.pop("changes") == []  # AG11's, and the versions its first run was computed with
+    first = next(row for row in got["journal"] if row["kind"] == "run")
+    assert first["detail"].pop("versions").keys() == {"engine", "sma"}
     assert got == near(_before("account", got))
