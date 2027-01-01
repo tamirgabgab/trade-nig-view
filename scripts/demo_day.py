@@ -2947,7 +2947,7 @@ CHECKS: list[Check] = [
     Check("2399 [MG3]", "a mortgage repaid early, from every start in history", _mortgage_history),
     Check("2409 [MG4]", "a mortgage refinanced, today and in every month since 2013", _refinance),
     Check("2457 [TX2]", "The tax year: who takes its tax, and the last days to sell", _tax_year),
-    Check("2507 [PH1]", "The phone's way in", _phone),
+    Check("2506 [PH1]", "The phone's way in", _phone),
 ]
 
 
