@@ -65,7 +65,7 @@ EXPRESSIONS = (
     "lowest_since(cross_above(close, mean(close, 9)), low)",
     "count_since(close > open, cross_above(close, mean(close, 9)))",
     "rose(close > open) or fell(close > mean(close, 9))",
-    "rsi(length=14) + ema(length=9)",
+    "rsi(14) + ema(9)",  # by position: a parameter's new name is no change of an expression
 )
 
 Values = dict[str, dict[str, list[list[float]]]]  # of a variant, each output's blocks

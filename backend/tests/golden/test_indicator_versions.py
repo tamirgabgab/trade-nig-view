@@ -93,9 +93,7 @@ def test_an_expression_does_not_move_with_what_it_reads(monkeypatch: pytest.Monk
 
 
 def test_what_is_no_longer_accepted_is_a_move(monkeypatch: pytest.MonkeyPatch) -> None:
-    rsi = CATALOG["rsi"]
-    params = tuple(replace(p, name="period") if p.name == "length" else p for p in rsi.params)
-    monkeypatch.setitem(CATALOG, "rsi", replace(rsi, params=params))
+    monkeypatch.setitem(CATALOG, "rsi", replace(CATALOG["rsi"], params=()))
     compiled.cache_clear()
     assert str(moved(CATALOG["expr"])).endswith("no longer accepted")
     compiled.cache_clear()
