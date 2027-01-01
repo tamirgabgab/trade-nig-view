@@ -16,7 +16,16 @@ export const CARD_TITLES: Record<TodayCard, string> = {
 };
 
 /** The cards that open what a phone may not read (PH2): left out of Today there. */
-export const DESK_CARDS: readonly TodayCard[] = ['accounts', 'journal', 'proposals', 'problems'];
+const DESK_CARDS: readonly TodayCard[] = ['accounts', 'journal', 'proposals', 'problems'];
+
+/** What is ahead: on the phone under what was (the user's choice, PH4). */
+const AHEAD: readonly TodayCard[] = ['upcoming', 'goals', 'calendar'];
+
+/** The phone's cards, in its own order: what was, then what is ahead. */
+export const phoneCards = (order: readonly TodayCard[]): TodayCard[] =>
+  order
+    .filter((card) => !DESK_CARDS.includes(card))
+    .sort((a, b) => Number(AHEAD.includes(a)) - Number(AHEAD.includes(b)));
 
 /** Today's layout, and what changes it (kept in the settings, so in every window). */
 export function useTodayLayout() {

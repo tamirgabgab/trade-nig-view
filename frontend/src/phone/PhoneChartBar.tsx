@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { TRADINGVIEW_URL } from '../components/attribution.ts';
+import { GoToDate } from '../components/GoToDate.tsx';
 import { IconButton } from '../components/IconButton.tsx';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { useChartStore } from '../store/chartStore.ts';
@@ -49,6 +50,7 @@ export function PhoneChartBar({ className }: { className: string | undefined }) 
             setChoosing(true);
           }}
         />
+        <GoToDate />
         <div role="group" aria-label="Visible range" className={styles.ranges}>
           {RANGES.map((id) => (
             <button
