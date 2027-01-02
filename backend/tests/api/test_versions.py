@@ -59,7 +59,7 @@ def _changes(api: TestClient, account: str) -> list[dict[str, Any]]:
     return out["changes"]
 
 
-def _raise_sma(monkeypatch: pytest.MonkeyPatch, moves: bool) -> None:
+def raise_sma(monkeypatch: pytest.MonkeyPatch, moves: bool) -> None:
     """The next version of the SMA; ``moves``: its numbers are others (5% above)."""
     old = CATALOG["sma"]
 
@@ -83,7 +83,7 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
     assert _changes(api, account) == []
     hashed = _state(api).agents.get(account)[1]["frozen"]["hash"]
 
-    _raise_sma(monkeypatch, moves)
+    raise_sma(monkeypatch, moves)
     sma = {"name": "Simple Moving Average", "before": 1, "after": 2}
     waiting = {"wall": None, "moved": [sma], "gone": 0, "added": 0}
     assert _changes(api, account) == [waiting]  # its curve is the new one's already
@@ -119,7 +119,7 @@ def test_a_kill_switch_a_new_version_finds_in_the_past_is_said_with_its_day(
         clock.now = _at(CLOSES[k] + acc.FINAL_S)
         service.step()
     seq = api.get("/api/accounts/notes").json()["seq"]
-    _raise_sma(monkeypatch, moves=True)
+    raise_sma(monkeypatch, moves=True)
     clock.now = _at(CLOSES[5] + acc.FINAL_S)
     service.step()
     [note] = api.get("/api/accounts/notes", params={"since": seq}).json()["log"]
@@ -133,7 +133,7 @@ def test_a_change_of_the_engine_is_the_accounts_too(
     step(0)
     for module in (runner, acc):
         monkeypatch.setattr(module, "ENGINE_VERSION", ENGINE_VERSION + 1)
-    _raise_sma(monkeypatch, moves=False)
+    raise_sma(monkeypatch, moves=False)
     step(1)
     [change] = _changes(api, account)  # both in one run: one change
     assert {m["name"]: (m["before"], m["after"]) for m in change["moved"]} == {
@@ -156,7 +156,7 @@ def test_an_account_from_before_takes_its_versions_from_its_next_run(
     with monkeypatch.context() as before:
         before.setattr(Journal, "append", without)
         step(0)
-    _raise_sma(monkeypatch, moves=True)
+    raise_sma(monkeypatch, moves=True)
     assert _changes(api, account) == []
     step(1)
     rows = _journal(api, account)
@@ -170,7 +170,7 @@ def test_a_retired_accounts_curve_is_marked_when_its_computation_changes(
 ) -> None:
     step(0)
     assert api.post(f"/api/accounts/{account}/retire", json=WHY).status_code == 200
-    _raise_sma(monkeypatch, moves=True)
+    raise_sma(monkeypatch, moves=True)
     assert [c["wall"] for c in _changes(api, account)] == [None]
 
 
@@ -178,7 +178,7 @@ def test_no_claude_tool_reads_the_changes(
     api: TestClient, account: str, step: Step, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     step(0)
-    _raise_sma(monkeypatch, moves=False)
+    raise_sma(monkeypatch, moves=False)
 
     def send(method: str, url: str, body: Any) -> tuple[int, Any]:
         r = api.request(method, f"/api{url}", json=body)

@@ -664,7 +664,8 @@ and cannot be done about it.
   **Missing bar**, a **Provisional bar revised** (a bar read before it was final changed), a **Late decision**. A
   difference with no evidence of its own that comes after one in its symbol (or, when only its units or price
   moved, in the account) **follows** it and takes its reason ("follows #1"). Any other is **Unexplained**: never
-  guessed.
+  guessed. The **Evidence** column says when it was decided before an update changed the engine or an indicator of
+  the account ("Decided before a formula changed: engine 1 → 2"), which may be why.
 - **Fill realism:** each fill of the final run against the SIP quote that would have filled it (the ask for a buy,
   the bid for a sale) one second after the bar's open, one second before its close, or the second the tape reached
   a stop or a limit; the **Shortfall** in bps (positive when the market was worse than the engine), and at a

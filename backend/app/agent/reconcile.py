@@ -30,7 +30,9 @@ read it had a bar the final data lacks, or lacked one the final data has); **rev
 provisional bar the deciding run read differs from the final one); **late** (an identical
 decision, written late); else none. A difference with no evidence of its own **follows** the
 nearest one before it in its sleeve, else, when only its units or price moved, in the account
-(the size reads the account's equity), and takes its reason; with none, it is **unexplained**.
+(the size reads the account's equity), and takes its reason; with none, it is **unexplained**,
+beside what the deciding run was computed with that has another version in the final run, today's
+code (ADR 0332): a fact that may explain it, not a reason.
 The deciding run of a journal row is the run that wrote it; of a decision the journal lacks, the
 first run that reached its bar.
 
@@ -383,6 +385,7 @@ class _Run:
     seq: int
     cursor: int
     spans: dict[str, list[int]] | None  # none: written before AG3
+    versions: dict[str, int]  # of what computed it (empty: written before ADR 0332)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -392,6 +395,7 @@ class Evidence:
     sleeves: dict[tuple[str, str, str], SleeveRun]  # by strategy, symbol, interval
     read: dict[tuple[str, str], _Read]  # by symbol, interval
     runs: list[_Run]
+    versions: dict[str, int]  # of what computed the final run
 
     @classmethod
     def of(
@@ -403,8 +407,13 @@ class Evidence:
         """``read``: the bars recorded of a symbol at an interval."""
         sleeves = {(r.frozen.name, r.info.symbol, r.interval.value): r for r in ran.sleeves}
         bars = {(s, iv): _Read.of(read(s, iv)) for _, s, iv in sleeves}
-        runs = [_Run(r.seq, r.known_at or 0, spans_of(r)) for r in rows if r.kind == "run"]
-        return cls(sleeves, bars, runs)
+        runs: list[_Run] = []
+        versions: dict[str, int] = {}
+        for r in rows:
+            if r.kind == "run":
+                versions = cast("dict[str, int]", (r.detail or {}).get("versions", versions))
+                runs.append(_Run(r.seq, r.known_at or 0, spans_of(r), versions))
+        return cls(sleeves, bars, runs, ran.versions)
 
     def deciding(self, j: JournalRow | None, f: JournalRow | None) -> _Run | None:
         """The run that wrote ``j``; for ``f`` alone, the first that reached its bar."""
@@ -412,6 +421,15 @@ class Evidence:
             return next((r for r in self.runs if r.seq > j.seq), None)
         known = (f.known_at or 0) if f is not None else 0
         return next((r for r in self.runs if r.cursor >= known), None)
+
+    def older(self, j: JournalRow | None, f: JournalRow | None) -> str:
+        """What the deciding run was computed with that has another version now."""
+        run = self.deciding(j, f)
+        then = {} if run is None else run.versions
+        moved = [
+            f"{k} {v} → {now}" for k, v in then.items() if (now := self.versions.get(k, v)) != v
+        ]
+        return f"Decided before a formula changed: {', '.join(moved)}" if moved else ""
 
 
 def spans_of(row: JournalRow | None) -> dict[str, list[int]] | None:
@@ -579,6 +597,8 @@ def classify(
             if cause is not None:
                 root = cause.follows or cause.n
                 d = d.model_copy(update={"reason": cause.reason, "follows": root})
+            if d.reason == "unexplained":
+                d = d.model_copy(update={"evidence": ev.older(j, f)})
         else:
             reason, bar, text = found
             d = Difference(

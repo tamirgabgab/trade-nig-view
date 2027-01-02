@@ -31,6 +31,10 @@ before differed from the golden model in 188 (205 under another kernel of the ma
 - **The diagonal is set to 0.** The formula, the tie of $10^{-12}$ and the golden model stay as they are.
 - **`ENGINE_VERSION` is 2.** An account that ran since ADR 0332 goes on, and its next run writes `engine 1 → 2`; its past is decided again with the new order where its weights tie.
 
+- **Reconciliation says when a decision is from before a version changed**, found missing by the round's review: its final run is today's code, so a decision of an older version that differs is
+  "Unexplained" with nothing beside it. The evidence column now says "Decided before a formula changed: engine 1 → 2" (an indicator's version as well). It stays unexplained and counted. A reason of its own, "Formula
+  changed", was written and dropped: which model read what, what followed what and what had differed before the change would each have been a guess, and a wrong one hides a real fault.
+
 ## What moves
 - A paper account weighted by HRP, on four symbols or more, at an entry whose covariance was shrunk the whole way. Of the recorded runs, whose symbols are not correlated, that one alone:
 
@@ -43,10 +47,10 @@ before differed from the golden model in 188 (205 under another kernel of the ma
 
 ## Limits
 - **The mark is every account's.** The engine has one version, so an account of another weighting that ran since ADR 0332 is marked **Formula changed** too, with no row of its journal moved.
-  One that did not run since then takes version 2 with no mark (ADR 0332's limit), an HRP account included.
+  One that did not run since then takes version 2 with no mark (ADR 0332's limit), an HRP account included, and Reconciliation has no version to name for its decisions.
 - Where all the correlations are equal there is no cluster to find, and an order by name is a convention, not a better one. It is the same one on every computer and in every order of the symbols.
 - Two symbols that move exactly alike ($\rho = 1$) still have a distance that is the root of a rounding.
 
 ## Tests
-`test_hrp_of_one_correlation_matches_the_loops` (golden; it fails on the code before under two kernels). The HRP account is recorded on its four symbols again, where ADR 0332 had to leave it on two, and the
+`test_a_decision_from_before_a_new_formula_says_so_and_stays_unexplained` (after a run took the version, and before one did). `test_hrp_of_one_correlation_matches_the_loops` (golden; it fails on the code before under two kernels). The HRP account is recorded on its four symbols again, where ADR 0332 had to leave it on two, and the
 recordings read the same under four kernels (Prescott, Nehalem, Haswell, SkylakeX: the largest difference 1e-13).

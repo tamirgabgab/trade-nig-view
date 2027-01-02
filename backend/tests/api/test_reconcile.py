@@ -31,6 +31,7 @@ from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 from tests.api import test_accounts as live  # the AG2 harness: a fake clock, bars served by it
 from tests.api.test_accounts import Clock
+from tests.api.test_versions import raise_sma
 
 _at = live._at  # pyright: ignore[reportPrivateUsage]
 _closes = live._closes  # pyright: ignore[reportPrivateUsage]
@@ -257,8 +258,29 @@ def test_a_final_bar_changed_after_the_run_read_it_final_is_unexplained(
     report = _reconcile(api, clock, account)
     assert report.differences
     first = report.differences[0]
-    assert (first.reason, first.follows) == ("unexplained", None)
+    assert (first.reason, first.follows, first.evidence) == ("unexplained", None, "")
     assert report.unexplained >= 1
+
+
+@pytest.mark.parametrize("taken", [True, False], ids=["a run took it", "no run yet"])
+def test_a_decision_from_before_a_new_formula_says_so_and_stays_unexplained(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch, taken: bool
+) -> None:
+    account = _open(api)["id"]
+    service = AgentService(_desk(api), _state(api).agent_notes, _state(api).agent_boards,
+                           clock=clock, thread=False)  # fmt: skip
+    closes = _closes(FIRST, LAST)
+    for k, close in enumerate(closes):
+        if taken and k == len(closes) - 2:
+            raise_sma(monkeypatch, moves=True)
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    if not taken:
+        raise_sma(monkeypatch, moves=True)
+    report = _reconcile(api, clock, account)
+    assert report.unexplained == len(report.differences) > 0  # said, not guessed
+    evidence = {d.evidence for d in report.differences}
+    assert evidence == {"Decided before a formula changed: sma 1 → 2"}
 
 
 def test_a_halt_on_the_fill_bar_is_a_halt(

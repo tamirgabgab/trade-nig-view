@@ -185,8 +185,10 @@ is not known. The tape check then reads the SIP trades that set the price, over 
   one before it in its sleeve (strategy, symbol, interval); when only its units or price moved, of the nearest in the
   account, because every sleeve is sized on the account's equity. A late decision is never a cause: an identical
   decision moves nothing.
-- **Unexplained is information.** The final run uses the same definition and the same code. If a difference has no
-  trace in the bars, the engine's determinism is in question, and that is exactly what the tab should show.
+- **Unexplained is information.** The final run uses the same definition and today's code. If a difference has no
+  trace in the bars, the engine's determinism is in question, and that is exactly what the tab should show. Unless an
+  update of ChartLab changed a formula since: the evidence column then says "Decided before a formula changed", with
+  the versions. It stays unexplained, because that is a fact and not a proof.
 - **The journal is the record, the final run is the reference.** The journal is append-only and keeps prices as known
   then. The final run is recomputed each time. They are meant to differ, in the ways above.
 - **Same does not mean good.** It means the account would have done the same on the final data.
