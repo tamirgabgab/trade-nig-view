@@ -425,7 +425,11 @@ class Evidence:
     def older(self, j: JournalRow | None, f: JournalRow | None) -> str:
         """What the deciding run was computed with that has another version now."""
         run = self.deciding(j, f)
-        then = {} if run is None else run.versions
+        if run is None:
+            return ""
+        if not run.versions:
+            return "Decided before the versions of the formulas were recorded"
+        then = run.versions
         moved = [
             f"{k} {v} → {now}" for k, v in then.items() if (now := self.versions.get(k, v)) != v
         ]

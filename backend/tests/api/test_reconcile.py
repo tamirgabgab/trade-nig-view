@@ -283,6 +283,18 @@ def test_a_decision_from_before_a_new_formula_says_so_and_stays_unexplained(
     assert evidence == {"Decided before a formula changed: sma 1 → 2"}
 
 
+def test_a_decision_from_before_versions_were_recorded_says_so() -> None:
+    run = rec._Run  # pyright: ignore[reportPrivateUsage]
+    runs = [run(2, 1, None, {}), run(4, 2, None, {"engine": 1}), run(6, 3, None, {"engine": 2})]
+    ev = rec.Evidence({}, {}, runs, {"engine": 2})
+    row = _row("AAPL", 1, 10)
+    assert [ev.older(row.model_copy(update={"seq": k}), None) for k in (1, 3, 5)] == [
+        "Decided before the versions of the formulas were recorded",
+        "Decided before a formula changed: engine 1 → 2",
+        "",
+    ]
+
+
 def test_a_halt_on_the_fill_bar_is_a_halt(
     api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
