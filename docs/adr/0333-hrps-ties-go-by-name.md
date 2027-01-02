@@ -30,6 +30,8 @@ before differed from the golden model in 188 (205 under another kernel of the ma
 ## Decision (the user's, 2027-01-02)
 - **The diagonal is set to 0.** The formula, the tie of $10^{-12}$ and the golden model stay as they are.
 - **`ENGINE_VERSION` is 2.** An account that ran since ADR 0332 goes on, and its next run writes `engine 1 → 2`; its past is decided again with the new order where its weights tie.
+
+## Added by the round's review
 - **Reconciliation says when a decision is from before a version changed**, found missing by the round's review: its final run is today's code, so a decision of an older version that differs is
   "Unexplained" with nothing beside it. The evidence column now says "Decided before a formula changed: engine 1 → 2" (an indicator's version as well). It stays unexplained and counted. A reason of its own, "Formula
   changed", was written and dropped: which model read what, what followed what and what had differed before the change would each have been a guess, and a wrong one hides a real fault.
@@ -41,6 +43,7 @@ before differed from the golden model in 188 (205 under another kernel of the ma
 |---|---|---|---|---|
 | account_hrp | 215 -> 215 | 11,600.88 -> 11,601.68 | 111,600.88 -> 111,601.68 | events[16].units: 404.1877612192191 -> 404.14506527417774 |
 
+  The numbers before are one processor's: the same code gave a profit of 11,598.16 under another kernel (Prescott). The numbers after are the same under four.
 - The HRP row of Research › Portfolio (`app/analysis/optimal.py`), and its record out of sample, under the same condition. It is computed when asked and nothing of it is stored.
 - Nothing else: no other weighting, no backtest, no leaderboard, no trend portfolio.
 
@@ -48,6 +51,7 @@ before differed from the golden model in 188 (205 under another kernel of the ma
 - **The mark is every account's.** The engine has one version, so an account of another weighting that ran since ADR 0332 is marked **Formula changed** too, with no row of its journal moved.
   One that did not run since then takes version 2 with no mark (ADR 0332's limit), an HRP account included. Reconciliation has no version to name for
   a decision from before ADR 0332, and says that: "Decided before the versions of the formulas were recorded".
+- The past orders and fills of such an HRP account, decided again with no `version` row beside them, can make one "While ChartLab was closed" note: ADR 0332 keeps a note back only beside that row.
 - Where all the correlations are equal there is no cluster to find, and an order by name is a convention, not a better one. It is the same one on every computer and in every order of the symbols.
 - Two symbols that move exactly alike ($\rho = 1$) still have a distance that is the root of a rounding.
 
