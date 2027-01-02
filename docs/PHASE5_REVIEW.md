@@ -89,12 +89,9 @@ test (section "Fixed"); design changes are written down for the user's decision 
 10. **A symbol with no spread table at an agent's first run** reads the rolling table on each run (the old
     behaviour, for that symbol only), so its past fills can still be re-priced once its table fills. Freezing it
     when its table first appears would need the hash to accept a later addition.
-11. **HRP's order of symbols with no correlation follows the processor** (found in AG11). The diagonal of its
-    first distances should be 0 and comes out as about 1e-8 (the square root of a rounding), so distances that
-    should tie differ by about 1e-8, far above the 1e-12 of a tie (`TIE` in `app/backtest/portfolio.py`), and the
-    names do not decide. On the E2E data, whose symbols are not correlated, two kernels of the matrix library gave
-    three symbols a different order and weights up to 0.3% apart. Setting the diagonal to 0 would fix it; it can move an HRP
-    account's numbers, so it waits for the user's decision (a new `ENGINE_VERSION`).
+11. **Done (2027-01-02, AG12, [ADR 0333](adr/0333-hrps-ties-go-by-name.md)).** HRP's order of symbols whose
+    correlations are all equal followed the processor's rounding and not their names (found in AG11): the diagonal of
+    its distances came out as about 1e-8 instead of 0.
 
 ## The code review of AG8 (high)
 

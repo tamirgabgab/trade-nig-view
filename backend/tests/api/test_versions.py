@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.agent import accounts as acc
 from app.agent import runner
 from app.agent.journal import Journal, JournalRow
+from app.backtest.engine import ENGINE_VERSION
 from app.backtest.signals import IndicatorSource
 from app.backtest.strategy import RulesStrategy
 from app.indicators.catalog import CATALOG
@@ -77,7 +78,7 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
         step(k)
     before = _journal(api, account)
     runs = [r["detail"] for r in before if r["kind"] == "run"]
-    assert runs[0]["versions"] == {"engine": 1, "sma": 1}
+    assert runs[0]["versions"] == {"engine": ENGINE_VERSION, "sma": 1}
     assert not any("versions" in d for d in runs[1:])  # written where they change only
     assert _changes(api, account) == []
     hashed = _state(api).agents.get(account)[1]["frozen"]["hash"]
@@ -94,7 +95,7 @@ def test_an_account_goes_on_with_a_new_version_and_its_journal_says_so_once(
     versions = [r for r in rows if r["kind"] == "version"]
     assert [r["detail"] for r in versions] == [{"id": "sma", "from": 1, "to": 2}]
     first, second = (r["detail"] for r in rows if r["kind"] == "run")
-    assert first["versions"] == {"engine": 1, "sma": 2}
+    assert first["versions"] == {"engine": ENGINE_VERSION, "sma": 2}
     assert "versions" not in second
     assert bool(first["gone"] or first["late"]) == moves
     assert _changes(api, account) == [
@@ -131,12 +132,12 @@ def test_a_change_of_the_engine_is_the_accounts_too(
 ) -> None:
     step(0)
     for module in (runner, acc):
-        monkeypatch.setattr(module, "ENGINE_VERSION", 2)
+        monkeypatch.setattr(module, "ENGINE_VERSION", ENGINE_VERSION + 1)
     _raise_sma(monkeypatch, moves=False)
     step(1)
     [change] = _changes(api, account)  # both in one run: one change
     assert {m["name"]: (m["before"], m["after"]) for m in change["moved"]} == {
-        "The backtest engine": (1, 2),
+        "The backtest engine": (ENGINE_VERSION, ENGINE_VERSION + 1),
         "Simple Moving Average": (1, 2),
     }
 
@@ -159,7 +160,7 @@ def test_an_account_from_before_takes_its_versions_from_its_next_run(
     assert _changes(api, account) == []
     step(1)
     rows = _journal(api, account)
-    assert rows[-1]["detail"]["versions"] == {"engine": 1, "sma": 2}
+    assert rows[-1]["detail"]["versions"] == {"engine": ENGINE_VERSION, "sma": 2}
     assert _changes(api, account) == []
     assert all(r["kind"] != "version" for r in rows)
 

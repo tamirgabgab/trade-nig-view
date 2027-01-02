@@ -739,6 +739,8 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
 - [x] AG11 — an account says when an indicator it reads, or the engine, was changed under it: a journal row with the
   version before and after and a mark on its card, while it goes on; every indicator's numbers recorded with its
   version, so none moves without one (the review's Open 4) — done 2027-01-01 (ADR 0332)
+- [x] AG12 — HRP's weights are the same on every computer: where all the correlations are equal the names decide the
+  order, as documented, and not the processor's rounding (the review's Open 11) — done 2027-01-02 (ADR 0333)
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every

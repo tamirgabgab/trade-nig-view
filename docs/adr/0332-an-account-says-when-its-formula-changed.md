@@ -43,8 +43,7 @@ block). The expression language is held by expressions that use each of its func
 - Not held: one bar that moves by less than some millionths of itself, a combination of choices that no recording has, another benchmark symbol, and a strategy's own Python code (its file is in the
   hash). The other limits are ADR 0331's.
 - A recorded expression that an indicator no longer accepts (a parameter removed, which the rules forbid) asks for a version of `expr` too.
-- HRP's account is on two symbols. No two symbols of the test data are correlated, and the order of three in such a tie follows the processor's rounding: a diagonal that
-  should be 0 is about 1e-8, far above the 1e-12 of a tie. That is how the app computes it today, found here and not changed (PHASE5_REVIEW, Open 11).
+- HRP's account was recorded on two symbols: the order of more, in a tie, followed the processor's rounding. Corrected by [ADR 0333](0333-hrps-ties-go-by-name.md), on four symbols again.
 - `version` is raised by hand. CI says when; what moved is for the round's ADR.
 
 ## Tests

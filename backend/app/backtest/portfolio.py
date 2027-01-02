@@ -561,6 +561,7 @@ def hrp_weights(cov: FloatArray, names: Sequence[str]) -> FloatArray:
     """Hierarchical risk parity (module docstring): weights summing to 1, by ``names``' order."""
     sd = np.sqrt(np.diag(cov))
     d = np.sqrt(np.clip((1 - cov / np.outer(sd, sd)) / 2, 0, None))
+    np.fill_diagonal(d, 0.0)  # the root of a rounding, 1e-8, would break ties (ADR 0333)
     gap = d[:, :, None] - d[:, None, :]
     order = _single_linkage(np.sqrt(np.einsum("kij,kij->ij", gap, gap)), names)
     w = np.ones(len(cov))

@@ -144,9 +144,7 @@ WEIGHTINGS: tuple[str, ...] = get_args(Weighting)
 
 def _accounts() -> dict[str, dict[str, Any]]:
     """Two strategies, both on AAPL, in every weighting, and a trend portfolio (which has no
-    weights or limits): each one's definition. HRP's is on two symbols: no two of this data are
-    correlated, and the order of three in a tie is the processor's rounding (PHASE5_REVIEW, Open
-    11); the golden test holds its order."""
+    weights or limits): each one's definition."""
     limits = {"max_exposure_pct": 45, "max_symbol_pct": 22, "max_positions": 3,
               "daily_loss_pct": 0.3, "kill_drawdown_pct": 4}  # fmt: skip
     base = {
@@ -154,11 +152,9 @@ def _accounts() -> dict[str, dict[str, Any]]:
         "settings": {"cost_pct": 0.05, "calc": {"risk_free_pct": 4, "cash_interest": True}},
         "start": "2026-03-02",
     }
+    traded = [("fast", ["AAPL", "SPY", "MSFT"], 60), ("slow", ["AAPL", "JPM"], 40)]
     out: dict[str, dict[str, Any]] = {}
     for w in WEIGHTINGS:
-        traded = [("fast", ["AAPL", "SPY", "MSFT"], 60), ("slow", ["AAPL", "JPM"], 40)]
-        if w == "hrp":
-            traded = [("fast", ["AAPL", "SPY"], 60), ("slow", ["AAPL"], 40)]
         strategies = [
             {"strategy": s, "symbols": x, "weight": share if w == "fixed" else None}
             for s, x, share in traded

@@ -60,6 +60,19 @@ def test_erc_and_hrp_match_the_loops(seed: int, t: int, n: int) -> None:
     close(hrp_weights(sample, names), g.hrp(sample.tolist(), names))
 
 
+@pytest.mark.parametrize("n", [4, 5, 8])
+@pytest.mark.parametrize("rho", [0.3, 0.8])
+def test_hrp_of_one_correlation_matches_the_loops(n: int, rho: float) -> None:
+    """All the correlations equal (Ledoit-Wolf shrunk the whole way): every distance is a tie, and
+    the names decide (ADR 0333)."""
+    names = [f"S{i:02d}" for i in range(n)]
+    for seed in range(20):
+        var = np.random.default_rng(seed).uniform(2e-5, 1e-3, n)  # no square of a float
+        cov = rho * np.sqrt(np.outer(var, var))
+        np.fill_diagonal(cov, var)
+        close(hrp_weights(cov, names), g.hrp(cov.tolist(), names))
+
+
 @pytest.mark.parametrize(("seed", "t", "n"), CASES)
 @pytest.mark.parametrize("level", [0.9, 0.95, 0.99])
 def test_the_tails_match_the_loops(seed: int, t: int, n: int, level: float) -> None:
