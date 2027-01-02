@@ -52,8 +52,8 @@ function Save-Installed([string]$Dir, [string]$Into, [string[]]$Files) {
 
 # The background backend of the live accounts (AG2, agents-background.ps1) and the app's own
 # (dev.ps1): each writes its PID in data\, so the app can stop the background one and the
-# background one never starts while the app runs. A restore or a rollback of app.db writes its own
-# too (Invoke-Restore): neither backend starts until it ends.
+# background one never starts while the app runs. A restore or a rollback of app.db holds the
+# app's too, and its own (Invoke-Restore): neither backend starts until it ends.
 $script:DataDir = Join-Path $RepoRoot 'data'
 $script:BackgroundPid = Join-Path $DataDir 'backend-background.pid'
 $script:ForegroundPid = Join-Path $DataDir 'backend-foreground.pid'
@@ -134,18 +134,17 @@ function Invoke-Restore([string[]]$BackupArgs) {
         Write-Host 'A backup is being put back in another window: finish it there first.' -ForegroundColor Yellow
         exit 1
     }
+    if (Get-PidFile $ForegroundPid) {
+        Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
+        exit 1
+    }
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
-    # Written before the checks: a backend starting now sees it, or is seen here.
-    Write-PidFile $RestorePid (Get-Process -Id $PID)
-    # The accounts' task, when it runs: its loop can be from before an update, and know no lock.
-    $task = Get-ScheduledTask -TaskName 'ChartLab agents' -ErrorAction SilentlyContinue | Where-Object State -EQ 'Running'
     Push-Location $BackendDir
     try {
-        if (Get-PidFile $ForegroundPid) {
-            Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
-            exit 1
-        }
-        if ($task) { Stop-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue }
+        # It holds the open app's PID file too: the accounts' task starts nothing beside that one,
+        # also a task that has run since before an update brought this lock. Its own tells the icon.
+        Write-PidFile $RestorePid (Get-Process -Id $PID)
+        Write-PidFile $ForegroundPid (Get-Process -Id $PID)
         Stop-BackgroundBackend
         if (Test-Url 'http://127.0.0.1:8000/api/health') {
             Write-Host 'A backend still answers on port 8000: stop it (Ctrl+C in its window), then run this again.' -ForegroundColor Yellow
@@ -155,7 +154,6 @@ function Invoke-Restore([string[]]$BackupArgs) {
         exit $LASTEXITCODE
     } finally {
         Pop-Location
-        Remove-Item $RestorePid -ErrorAction SilentlyContinue
-        if ($task) { Start-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue }
+        Remove-Item $RestorePid, $ForegroundPid -ErrorAction SilentlyContinue
     }
 }

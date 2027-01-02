@@ -42,16 +42,15 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 while ((Get-Date) -lt $stop) {
     $open = Get-PidFile $ForegroundPid
-    $restoring = Get-PidFile $RestorePid
-    if (-not $open -and -not $restoring -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
+    if (-not $open -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
         # 'python -m', not an .exe: Smart App Control blocks uv's launchers.
         $serveArgs = @('run', 'python', '-m', 'app.serve')
         $backend = Start-Process -FilePath 'uv' -ArgumentList $serveArgs -PassThru `
             -WorkingDirectory $BackendDir -WindowStyle Hidden `
             -RedirectStandardOutput $log -RedirectStandardError "$log.err"
         Write-PidFile $BackgroundPid $backend
-        # A restore that began meanwhile looked for this PID too early.
-        if (Get-PidFile $RestorePid) { Stop-BackgroundBackend }
+        # A ChartLab opened or a restore begun meanwhile looked for this PID too early.
+        if (Get-PidFile $ForegroundPid) { Stop-BackgroundBackend }
     }
     Start-Sleep -Seconds 60
 }
