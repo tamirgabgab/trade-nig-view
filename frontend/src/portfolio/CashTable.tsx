@@ -1,6 +1,8 @@
 import type { LedgerHoldings } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import planner from '../planner/Planner.module.css';
+import { ExportButtons } from './ExportButtons.tsx';
+import { cashTable } from './ledgerTables.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
@@ -16,7 +18,18 @@ export function CashTable({
 }) {
   return (
     <section className={styles.section} aria-label="Cash and balances">
-      <h2 className={styles.heading}>Cash and balances</h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>Cash and balances</h2>
+        <div className={styles.headingTools}>
+          {cash.length + balances.length > 0 && (
+            <ExportButtons
+              name="Cash and balances"
+              file={['cash-and-balances']}
+              table={() => cashTable(cash, balances, accountOf)}
+            />
+          )}
+        </div>
+      </div>
       <table className={planner.table} aria-label="Cash and balances">
         <thead>
           <tr>

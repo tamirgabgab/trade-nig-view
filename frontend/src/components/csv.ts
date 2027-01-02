@@ -10,6 +10,11 @@ export interface CsvTable {
   rows: readonly (readonly CsvCell[])[];
 }
 
+/** The named fields of each row, the names being the headers. */
+export function fields<T>(rows: readonly T[], keys: readonly (keyof T & string)[]): CsvTable {
+  return { headers: keys, rows: rows.map((row) => keys.map((key) => row[key] as CsvCell)) };
+}
+
 /** The byte-order mark: with it Excel reads the file as UTF-8. */
 const BOM = String.fromCharCode(0xfeff);
 
@@ -36,6 +41,14 @@ function cell(value: CsvCell): string {
 export function toCsv(headers: readonly string[], rows: readonly (readonly CsvCell[])[]): string {
   const line = (cells: readonly CsvCell[]) => cells.map(cell).join(',');
   return `${BOM}${[headers, ...rows].map((row) => `${line(row)}\r\n`).join('')}`;
+}
+
+/** Rows as the clipboard's text that a spreadsheet pastes into its cells (DP1): a tab between two,
+ *  the same numbers and the same care of a formula as a file's; a line break in a text is a space. */
+export function toTsv({ headers, rows }: CsvTable): string {
+  const line = (cells: readonly CsvCell[]) =>
+    cells.map((c) => cell(typeof c === 'string' ? c.replace(/[\t\r\n]+/g, ' ') : c)).join('\t');
+  return [headers, ...rows].map(line).join('\r\n');
 }
 
 /** A bar's or an event's time for a file: a day ('YYYY-MM-DD') as it is, UTC epoch seconds in

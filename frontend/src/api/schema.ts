@@ -23772,6 +23772,11 @@ export interface components {
              * @description Held with no price or no shekel cost: not in `gain`
              */
             no_gain: string[];
+            /**
+             * Warnings
+             * @description What these numbers stand on: a price carried, a holding at its cost (DP1)
+             */
+            warnings: string[];
         };
         /** LedgerHealth */
         LedgerHealth: {

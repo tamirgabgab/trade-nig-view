@@ -1,5 +1,5 @@
 import { useUiStore } from '../store/uiStore.ts';
-import { csvFileName, csvTime, downloadCsv, toCsv } from './csv.ts';
+import { csvFileName, csvTime, downloadCsv, toCsv, toTsv } from './csv.ts';
 import { setAmountsHidden } from './formatNumber.ts';
 
 const blobs = vi.hoisted(() => [] as Blob[]);
@@ -69,6 +69,18 @@ describe('toCsv for the exports (LP10)', () => {
 
   it('writes a yes or no as true or false', () => {
     expect(toCsv(['open'], [[true], [false]])).toBe('﻿open\r\ntrue\r\nfalse\r\n');
+  });
+});
+
+describe('toTsv, for the clipboard (DP1)', () => {
+  it('puts a tab between two cells, and no text breaks a row or starts a formula', () => {
+    const rows = [
+      ['=1+1', -5, null],
+      ['a\tb\r\nc', 0.1 + 0.2, '2026-12-01'],
+    ];
+    expect(toTsv({ headers: ['x', 'y', 'z'], rows })).toBe(
+      "x\ty\tz\r\n'=1+1\t-5\t\r\na b c\t0.30000000000000004\t2026-12-01",
+    );
   });
 });
 

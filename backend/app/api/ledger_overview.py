@@ -54,6 +54,9 @@ class LedgerHeadline(BaseModel):
     gain: float = Field(description="On what is held: the value less the cost")
     gain_pct: float | None = Field(description="Percent of the cost")
     no_gain: list[str] = Field(description="Held with no price or no shekel cost: not in `gain`")
+    warnings: list[str] = Field(
+        description="What these numbers stand on: a price carried, a holding at its cost (DP1)"
+    )
 
 
 class LedgerHoldingNow(BaseModel):
@@ -203,6 +206,14 @@ class Face:
             gain=gain,
             gain_pct=100.0 * gain / cost if cost > perf.EMPTY else None,
             no_gain=[r.symbol for r in lines if r.gain is None],
+            warnings=list(
+                dict.fromkeys(
+                    [
+                        *self.market.warnings,
+                        *(w for a in chosen for w in self.values[a.id].warnings),
+                    ]
+                )
+            ),
         )
 
 

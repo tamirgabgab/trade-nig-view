@@ -36,9 +36,22 @@ describe('PageChip (ER4)', () => {
       'aria-checked',
       'true',
     );
-    await user.click(screen.getByRole('menuitemradio', { name: 'Portfolio' }));
-    expect(useUiStore.getState().view).toBe('portfolio');
-    expect(screen.getByRole('button', { name: 'Page: Portfolio' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitemradio', { name: 'Screener' }));
+    expect(useUiStore.getState().view).toBe('screener');
+    expect(screen.getByRole('button', { name: 'Page: Screener' })).toBeInTheDocument();
+  });
+
+  it('says More pages on the two the switch names already, with the same menu (DP1)', async () => {
+    for (const view of ['today', 'portfolio'] as const) {
+      useUiStore.getState().setView(view);
+      const { unmount } = render(<PageChip />);
+      await userEvent.click(screen.getByRole('button', { name: 'More pages' }));
+      expect(screen.getAllByRole('menuitemradio')).toHaveLength(7);
+      expect(screen.getByRole('menuitemradio', { checked: true })).toHaveTextContent(
+        new RegExp(view, 'i'),
+      );
+      unmount();
+    }
   });
 
   it('works from the keyboard: Enter opens it on the open page, the arrows and Enter go, Esc gives the focus back (ER7)', async () => {
@@ -58,7 +71,7 @@ describe('PageChip (ER4)', () => {
     expect(screen.getByRole('menu', { name: 'Pages' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Page: Portfolio' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'More pages' })).toHaveFocus();
   });
 
   it('a menu left open by a move away (a hotkey, Back) is closed on the next page', async () => {
@@ -75,13 +88,14 @@ describe('PageChip (ER4)', () => {
     };
     // Straight to another page, and by way of the chart.
     for (const [from, ...to] of [
-      ['Watch board', 'today'],
-      ['Today', 'chart', 'portfolio'],
+      ['Page: Watch board', 'today'],
+      ['More pages', 'chart', 'portfolio'],
+      ['More pages', 'wall'],
     ] as const) {
-      await user.click(screen.getByRole('button', { name: `Page: ${from}` }));
+      await user.click(screen.getByRole('button', { name: from }));
       expect(screen.getByRole('menu', { name: 'Pages' })).toBeInTheDocument();
       go(...to);
-      expect(screen.getByRole('button', { name: /^Page:/ })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /^(Page:|More pages)/ })).toHaveAttribute(
         'aria-expanded',
         'false',
       );

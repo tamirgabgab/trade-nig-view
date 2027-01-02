@@ -39,14 +39,22 @@ def same(got: Any, want: Any, at: str = "") -> None:
         assert got == want, at
 
 
+def face(client: TestClient) -> Any:
+    """The overview without what is said of its numbers: words, later than the recording (DP1)."""
+    got = ok(client, "overview")
+    for headline in (got["total"], *got["accounts"].values()):
+        headline.pop("warnings")
+    return got
+
+
 def test_no_number_moved(rich_client: TestClient) -> None:
     ids = write_ledger(rich_client)
-    same(ok(rich_client, "overview"), BEFORE["overview"])
+    same(face(rich_client), BEFORE["overview"])
     same(ok(rich_client, "if-sold"), BEFORE["if_sold"])
     tax_settings(rich_client, incomes_ils={2026: 600_000})
     same(ok(rich_client, "if-sold"), BEFORE["if_sold_surtax"])
     add(rich_client, ids["Bank"], "2026-12-10", "buy", symbol="TEVA.TA", units=100, price=31)
-    same(ok(rich_client, "overview"), BEFORE["ahead"])
+    same(face(rich_client), BEFORE["ahead"])
 
 
 # Every number, computed again
@@ -172,7 +180,8 @@ HOLDING = ("price", "value", "weight_pct", "gain", "gain_pct")
 
 def test_every_number_the_overview_has_is_asked_for() -> None:
     """A number added to the overview needs its explanation, or a reason here."""
-    in_titles = {"start", "closes_from", "closes_to", "still", "no_gain"}  # dates and names
+    # Dates, names and words.
+    in_titles = {"start", "closes_from", "closes_to", "still", "no_gain", "warnings"}
     assert set(LedgerHeadline.model_fields) - in_titles == {*HEADLINE, "day", "profit"}
     names = {"account_id", "symbol", "currency"}
     assert set(LedgerHoldingNow.model_fields) - names == {*HOLDING, "day"}

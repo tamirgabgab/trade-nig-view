@@ -618,6 +618,22 @@ test('the theses that are due a look, by name, open the holdings (RM9)', async (
   });
 });
 
+test('five transactions typed one by one are listed, and the older open from one line (DP1)', async () => {
+  const t = { account_id: 1, currency: 'USD', symbol: 'AAPL', units: 1, amount: 50, kind: 'buy' };
+  const added = Array.from({ length: 7 }, (_, i) => ({ ...t, id: 9 - i, day: '2026-12-01' }));
+  const portfolio = { added, imported: [], holdings: [] };
+  stubApi({ '/api/today': { body: { ...emptyToday(), portfolio } } });
+  renderWithQuery(<TodayPage className={undefined} />);
+  const card = await screen.findByRole('group', { name: 'Portfolio · 7' });
+  const rows = () =>
+    within(card)
+      .getAllByText('Added buy AAPL')
+      .filter((row) => row.closest('details')?.open !== false);
+  expect(rows()).toHaveLength(5);
+  await userEvent.click(within(card).getByText('2 more transactions'));
+  expect(rows()).toHaveLength(7);
+});
+
 test('an import is one line that opens to its transactions, and one of the block’s count (UI2)', async () => {
   const user = userEvent.setup();
   const t = { account_id: 1, currency: 'USD', symbol: 'AAPL', units: 1, amount: 50 };

@@ -84,14 +84,16 @@ export function PlannerPortfolioStart({ target }: { target: 'market' | 'withdraw
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        size="sm"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Start from my portfolio
-      </Button>
+      <div className={styles.start}>
+        <Button
+          size="sm"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Start from my portfolio
+        </Button>
+      </div>
       {open && (
         <StartDialog
           target={target}

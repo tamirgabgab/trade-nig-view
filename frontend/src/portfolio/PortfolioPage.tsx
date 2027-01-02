@@ -53,6 +53,7 @@ import { PortfolioHeadline } from './PortfolioHeadline.tsx';
 import { PortfolioTab } from './PortfolioTab.tsx';
 import { removeWithUndo } from './removeWithUndo.ts';
 import { PricesDialog } from './PricesDialog.tsx';
+import { SaidAbove } from './saidAbove.ts';
 import { SectionJumps } from './SectionJumps.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { useSectionGo } from './useSectionGo.ts';
@@ -110,6 +111,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   // it reads the failed query once more, and so on without an end.
   const read = holdings.isFetched && transactions.isFetched && overview.isFetched;
   const chosen = byAccount && filter !== null ? named.get(filter) : undefined;
+  const face =
+    chosen === undefined ? overview.data?.total : overview.data?.accounts[String(chosen.id)];
+  const above = face?.warnings ?? [];
 
   const page = useRef<HTMLElement>(null);
   useSectionGo(page);
@@ -227,7 +231,13 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 chosen?.name ??
                 (list.some((a) => a.kind === 'model') ? 'Every real account' : 'All accounts')
               }
+              compact={tab !== 'holdings' && tab !== 'performance'}
             />
+            {above.length > 0 && (
+              <div className={styles.saidAbove}>
+                <Warnings of={above} />
+              </div>
+            )}
             <Tabs
               id="portfolio"
               label="Portfolio views"
@@ -237,185 +247,189 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 useUiStore.getState().setPageTab('portfolio', next);
               }}
             />
-            <div {...tabPanel('portfolio', tab)} className={styles.panel}>
-              {LONG_TABS.includes(tab) && (
-                <SectionJumps
-                  key={tab}
-                  tab={PAGE_TABS.portfolio.find(([id]) => id === tab)?.[1] ?? ''}
-                />
-              )}
-              {byAccount && (
-                <div className={styles.bar}>
-                  <AccountSelect value={filter} accounts={list} onChange={setFilter} />
-                  {chosen !== undefined && (
-                    <>
-                      <Button
-                        variant="danger"
-                        onClick={() => {
-                          askDelete(chosen);
-                        }}
-                      >
-                        Delete account
-                      </Button>
-                      {BASKET_KINDS.has(chosen.kind) && (
+            <SaidAbove value={above}>
+              <div {...tabPanel('portfolio', tab)} className={styles.panel}>
+                {LONG_TABS.includes(tab) && (
+                  <SectionJumps
+                    key={tab}
+                    tab={PAGE_TABS.portfolio.find(([id]) => id === tab)?.[1] ?? ''}
+                  />
+                )}
+                {byAccount && (
+                  <div className={styles.bar}>
+                    <AccountSelect value={filter} accounts={list} onChange={setFilter} />
+                    {chosen !== undefined && (
+                      <>
                         <Button
+                          variant="danger"
                           onClick={() => {
-                            setOpen({ dialog: 'basket', account: chosen });
+                            askDelete(chosen);
                           }}
                         >
-                          Set basket
+                          Delete account
                         </Button>
-                      )}
+                        {BASKET_KINDS.has(chosen.kind) && (
+                          <Button
+                            onClick={() => {
+                              setOpen({ dialog: 'basket', account: chosen });
+                            }}
+                          >
+                            Set basket
+                          </Button>
+                        )}
+                        <Button
+                          disabled={terms.data === undefined} // its fields start from the saved terms
+                          onClick={() => {
+                            setOpen({ dialog: 'terms', account: chosen });
+                          }}
+                        >
+                          Fees &amp; tax
+                        </Button>
+                      </>
+                    )}
+                    {tab === 'holdings' && (
                       <Button
-                        disabled={terms.data === undefined} // its fields start from the saved terms
                         onClick={() => {
-                          setOpen({ dialog: 'terms', account: chosen });
+                          setCheckSplits(true);
+                          void splits.refetch();
                         }}
                       >
-                        Fees &amp; tax
+                        Check splits
                       </Button>
-                    </>
-                  )}
-                  {tab === 'holdings' && (
-                    <Button
-                      onClick={() => {
-                        setCheckSplits(true);
-                        void splits.refetch();
+                    )}
+                  </div>
+                )}
+                {tab !== 'holdings' ? (
+                  <PortfolioTab tab={tab} account={filter} accounts={list} />
+                ) : !read ? (
+                  <Skeleton label="Reading your holdings…" />
+                ) : (
+                  <>
+                    <Failed error={holdings.error ?? transactions.error} />
+                    <LedgerHealth
+                      accounts={named}
+                      onFix={(fix) => {
+                        setOpen(
+                          'prices' in fix
+                            ? { dialog: 'prices', symbol: fix.prices, currency: fix.currency }
+                            : { dialog: 'transaction', seed: fix },
+                        );
                       }}
-                    >
-                      Check splits
-                    </Button>
-                  )}
-                </div>
-              )}
-              {tab !== 'holdings' ? (
-                <PortfolioTab tab={tab} account={filter} accounts={list} />
-              ) : !read ? (
-                <Skeleton label="Reading your holdings…" />
-              ) : (
-                <>
-                  <Failed error={holdings.error ?? transactions.error} />
-                  <LedgerHealth
-                    accounts={named}
-                    onFix={(fix) => {
-                      setOpen(
-                        'prices' in fix
-                          ? { dialog: 'prices', symbol: fix.prices, currency: fix.currency }
-                          : { dialog: 'transaction', seed: fix },
-                      );
-                    }}
-                  />
-                  {checkSplits && (
-                    <section className={styles.section} aria-label="Split proposals">
-                      <h2 className={styles.heading}>Splits to confirm</h2>
-                      {splits.isFetching && <p className={styles.note}>Reading Yahoo’s splits…</p>}
-                      <Warnings of={said} />
-                      {splits.data?.proposals.length === 0 && said.length === 0 && (
-                        <p className={styles.note}>
-                          No split is missing since the first trade of any symbol.
-                        </p>
-                      )}
-                      {shown(splits.data?.proposals ?? []).map((p) => (
-                        <p
-                          key={`${String(p.account_id)}-${p.symbol}-${p.day}`}
-                          className={styles.note}
-                        >
-                          {p.symbol} split {format(p.ratio, 'ratio')} for 1 on {formatDay(p.day)} (
-                          {named.get(p.account_id)?.name}){' '}
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              setOpen({
-                                dialog: 'transaction',
-                                seed: {
-                                  account_id: p.account_id,
-                                  kind: 'split',
-                                  symbol: p.symbol,
-                                  day: p.day,
-                                  ratio: p.ratio,
-                                  currency: p.currency,
-                                },
-                              });
-                            }}
+                    />
+                    {checkSplits && (
+                      <section className={styles.section} aria-label="Split proposals">
+                        <h2 className={styles.heading}>Splits to confirm</h2>
+                        {splits.isFetching && (
+                          <p className={styles.note}>Reading Yahoo’s splits…</p>
+                        )}
+                        <Warnings of={said} />
+                        {splits.data?.proposals.length === 0 && said.length === 0 && (
+                          <p className={styles.note}>
+                            No split is missing since the first trade of any symbol.
+                          </p>
+                        )}
+                        {shown(splits.data?.proposals ?? []).map((p) => (
+                          <p
+                            key={`${String(p.account_id)}-${p.symbol}-${p.day}`}
+                            className={styles.note}
                           >
-                            Add split
-                          </Button>
-                        </p>
-                      ))}
-                    </section>
-                  )}
+                            {p.symbol} split {format(p.ratio, 'ratio')} for 1 on {formatDay(p.day)}{' '}
+                            ({named.get(p.account_id)?.name}){' '}
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setOpen({
+                                  dialog: 'transaction',
+                                  seed: {
+                                    account_id: p.account_id,
+                                    kind: 'split',
+                                    symbol: p.symbol,
+                                    day: p.day,
+                                    ratio: p.ratio,
+                                    currency: p.currency,
+                                  },
+                                });
+                              }}
+                            >
+                              Add split
+                            </Button>
+                          </p>
+                        ))}
+                      </section>
+                    )}
 
-                  {holdings.data !== undefined && (
-                    <HoldingsTable
-                      holdings={shown(holdings.data.holdings)}
-                      accounts={filter === null ? list : list.filter((a) => a.id === filter)}
-                      accountOf={
-                        filter === null && list.length > 1
-                          ? (id) => named.get(id)?.name ?? ''
-                          : null
-                      }
-                      warnings={holdings.data.warnings}
-                      onPrices={({ symbol, currency }) => {
-                        setOpen({ dialog: 'prices', symbol, currency });
-                      }}
-                    />
-                  )}
+                    {holdings.data !== undefined && (
+                      <HoldingsTable
+                        holdings={shown(holdings.data.holdings)}
+                        accounts={filter === null ? list : list.filter((a) => a.id === filter)}
+                        accountOf={
+                          filter === null && list.length > 1
+                            ? (id) => named.get(id)?.name ?? ''
+                            : null
+                        }
+                        warnings={holdings.data.warnings}
+                        onPrices={({ symbol, currency }) => {
+                          setOpen({ dialog: 'prices', symbol, currency });
+                        }}
+                      />
+                    )}
 
-                  {employer.isFetched && theses.isFetched ? (
-                    <>
-                      <EmployerShares />
+                    {employer.isFetched && theses.isFetched ? (
+                      <>
+                        <EmployerShares />
 
-                      <Theses />
-                    </>
-                  ) : (
-                    <Skeleton label="Reading the employer’s shares and the theses…" />
-                  )}
+                        <Theses />
+                      </>
+                    ) : (
+                      <Skeleton label="Reading the employer’s shares and the theses…" />
+                    )}
 
-                  {holdings.data !== undefined && (
-                    <CashTable
-                      cash={shown(holdings.data.cash)}
-                      balances={shown(holdings.data.balances)}
-                      accountOf={(id) => named.get(id)?.name ?? ''}
-                    />
-                  )}
+                    {holdings.data !== undefined && (
+                      <CashTable
+                        cash={shown(holdings.data.cash)}
+                        balances={shown(holdings.data.balances)}
+                        accountOf={(id) => named.get(id)?.name ?? ''}
+                      />
+                    )}
 
-                  {transactions.data !== undefined && (
-                    <Transactions
-                      rows={shown(transactions.data)}
-                      accountOf={(id) => named.get(id)?.name ?? ''}
-                      onEdit={(t) => {
-                        setOpen({ dialog: 'transaction', seed: t, edit: t });
-                      }}
-                      onDelete={removeTxn}
-                    />
-                  )}
+                    {transactions.data !== undefined && (
+                      <Transactions
+                        rows={shown(transactions.data)}
+                        accountOf={(id) => named.get(id)?.name ?? ''}
+                        onEdit={(t) => {
+                          setOpen({ dialog: 'transaction', seed: t, edit: t });
+                        }}
+                        onDelete={removeTxn}
+                      />
+                    )}
 
-                  {shown(imports.data ?? []).length > 0 && (
-                    <section className={styles.section} aria-label="Imports">
-                      <h2 className={styles.heading}>Imports</h2>
-                      {shown(imports.data ?? []).map((i) => (
-                        <p key={i.id} className={styles.note}>
-                          {i.file_name}: {format(i.rows, 'count')} rows into{' '}
-                          {named.get(i.account_id)?.name}{' '}
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              undoImport.mutate(i.id, {
-                                onError: (e) => {
-                                  showToast(errorText(e));
-                                },
-                              });
-                            }}
-                          >
-                            Undo import
-                          </Button>
-                        </p>
-                      ))}
-                    </section>
-                  )}
-                </>
-              )}
-            </div>
+                    {shown(imports.data ?? []).length > 0 && (
+                      <section className={styles.section} aria-label="Imports">
+                        <h2 className={styles.heading}>Imports</h2>
+                        {shown(imports.data ?? []).map((i) => (
+                          <p key={i.id} className={styles.note}>
+                            {i.file_name}: {format(i.rows, 'count')} rows into{' '}
+                            {named.get(i.account_id)?.name}{' '}
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                undoImport.mutate(i.id, {
+                                  onError: (e) => {
+                                    showToast(errorText(e));
+                                  },
+                                });
+                              }}
+                            >
+                              Undo import
+                            </Button>
+                          </p>
+                        ))}
+                      </section>
+                    )}
+                  </>
+                )}
+              </div>
+            </SaidAbove>
           </>
         )}
       </div>

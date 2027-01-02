@@ -19,7 +19,9 @@ import { onPhone } from '../store/onPhone.ts';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Costs } from './Costs.tsx';
+import { ExportButtons } from './ExportButtons.tsx';
 import { IncomeChart } from './IncomeChart.tsx';
+import { dividendsTable, expectedTable, taxYearsTable } from './ledgerTables.ts';
 import { COUNTRIES, money, nearSale, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -123,7 +125,18 @@ export function IncomeTab() {
           <TaxYear said={data.warnings} />
           <IncomeChart income={data} />
           <section className={styles.section} aria-label="Dividends received">
-            <h2 className={styles.heading}>Dividends received</h2>
+            <div className={styles.headingRow}>
+              <h2 className={styles.heading}>Dividends received</h2>
+              <div className={styles.headingTools}>
+                {data.months.length > 0 && (
+                  <ExportButtons
+                    name="Dividends received"
+                    file={['dividends-received']}
+                    table={() => dividendsTable(data.months)}
+                  />
+                )}
+              </div>
+            </div>
             {data.months.length === 0 ? (
               <p className={styles.note}>No dividend in the ledger yet.</p>
             ) : (
@@ -141,7 +154,18 @@ export function IncomeTab() {
             )}
           </section>
           <section className={styles.section} aria-label="Dividends expected">
-            <h2 className={styles.heading}>Dividends expected</h2>
+            <div className={styles.headingRow}>
+              <h2 className={styles.heading}>Dividends expected</h2>
+              <div className={styles.headingTools}>
+                {data.expected.length > 0 && (
+                  <ExportButtons
+                    name="Dividends expected"
+                    file={['dividends-expected']}
+                    table={() => expectedTable(data.expected)}
+                  />
+                )}
+              </div>
+            </div>
             {data.expected.length === 0 ? (
               <p className={styles.note}>No announced dividend for the next year.</p>
             ) : (
@@ -210,9 +234,20 @@ function TaxYears({ data }: { data: LedgerIncome }) {
   const counted = data.bought_back !== 'exclude';
   return (
     <section className={styles.section} aria-label="Tax by year">
-      <h2 className={styles.heading}>
-        Capital-gains tax by year <Badge tone="warning">Estimated</Badge>
-      </h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>
+          Capital-gains tax by year <Badge tone="warning">Estimated</Badge>
+        </h2>
+        <div className={styles.headingTools}>
+          {data.years.length > 0 && (
+            <ExportButtons
+              name="Tax by year"
+              file={['tax-by-year']}
+              table={() => taxYearsTable(data.years)}
+            />
+          )}
+        </div>
+      </div>
       {data.years.length === 0 ? (
         <p className={styles.note}>No sale, dividend or tax in the ledger yet.</p>
       ) : (

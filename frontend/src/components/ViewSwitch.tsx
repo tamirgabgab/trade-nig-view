@@ -31,13 +31,20 @@ const VIEWS: { view: View; label: string; tooltip: string }[] = [
   },
 ];
 
+/** The two pages of every day (DP1). Not on the chart, whose own controls fill the bar: there they
+ *  are buttons of the rail. */
+const PAGES: typeof VIEWS = [
+  { view: 'today', label: 'Today', tooltip: 'Go to Today: what changed since the last look' },
+  { view: 'portfolio', label: 'Portfolio', tooltip: 'Go to your real portfolio' },
+];
+
 /** The app's views as a segmented control at the start of the top bar; the open one is current. */
 export function ViewSwitch() {
   const current = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
   return (
     <nav className={styles.switch} aria-label="Views">
-      {VIEWS.map(({ view, label, tooltip }) => (
+      {[...VIEWS, ...(current === 'chart' ? [] : PAGES)].map(({ view, label, tooltip }) => (
         <IconButton
           key={label}
           className={styles.item}

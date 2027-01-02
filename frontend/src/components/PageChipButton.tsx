@@ -8,8 +8,9 @@ import styles from './PageChip.module.css';
 import { RAIL_PAGES, type RailEntry } from './railItems.ts';
 import { useMenuButton } from './useMenuButton.ts';
 
-/** The open page's chip and its menu of the five pages (ER4). `pickedRef` is set when the menu
- *  picks another page, whose chip then takes the focus over (ER7). */
+/** The open page's chip and its menu of the rail's pages (ER4). `pickedRef` is set when the menu
+ *  picks another page, whose chip then takes the focus over (ER7). On a page the switch beside it
+ *  names already (DP1), it says what it opens: the other pages. */
 export function PageChipButton({
   page,
   pickedRef,
@@ -24,12 +25,13 @@ export function PageChipButton({
     wrapperRef.current?.querySelector('button')?.focus();
   }, [pickedRef, wrapperRef]);
   const Icon = page.icon;
+  const named = page.id !== 'today' && page.id !== 'portfolio';
   return (
     <div ref={wrapperRef} className={menuStyles.wrapper}>
       <button
         type="button"
         className={styles.chip}
-        aria-label={`Page: ${page.title}`}
+        aria-label={named ? `Page: ${page.title}` : 'More pages'}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -37,8 +39,8 @@ export function PageChipButton({
           setOpen(!open);
         }}
       >
-        <Icon size={16} aria-hidden="true" />
-        {page.title}
+        {named && <Icon size={16} aria-hidden="true" />}
+        {named ? page.title : 'More pages'}
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {menu.shown && (

@@ -65,6 +65,7 @@ const HEADLINE = {
   gain: -170.33,
   gain_pct: -5.37,
   no_gain: [],
+  warnings: [] as string[],
 };
 const NOW = {
   account_id: 1,
@@ -77,7 +78,11 @@ const NOW = {
   gain: -170.33,
   gain_pct: -5.37,
 };
-const OVERVIEW = { total: HEADLINE, accounts: { '1': HEADLINE }, holdings: [NOW] };
+const OVERVIEW = {
+  total: HEADLINE,
+  accounts: { '1': HEADLINE } as Record<string, typeof HEADLINE>,
+  holdings: [NOW],
+};
 const CSV = 'תאריך,סוג,נייר,כמות,סכום\n05/01/2026,קנייה,AAPL,10,1000\n06/01/2026,העברה,AAPL,1,1\n';
 
 let held = HOLDINGS;
@@ -676,10 +681,78 @@ describe('The portfolio’s face (QW4)', () => {
     const table = screen.getByRole('table', { name: 'Holdings' });
     expect(within(table).queryByRole('columnheader', { name: 'Account' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Allocation' }));
-    expect(kpi('Value')).toHaveTextContent('₪10,000.00All accounts');
+    expect(kpi('All accounts')).toHaveTextContent('₪10,000.00');
     expect(screen.queryByRole('combobox', { name: 'Account' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Holdings' }));
     expect(kpi('Value')).toHaveTextContent('₪7,000.00Broker');
+  });
+
+  it('is one line off Holdings and Performance: the value and three percents (DP1)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'Risk' }));
+    expect(screen.getByRole('region', { name: 'Portfolio value' })).toHaveTextContent(
+      'All accounts₪10,000.00Day+1.01%Since the start+12.35%On what is held−5.37%Prices of 22/12/2026 to 23/12/2026.',
+    );
+    expect(kpi('Day')?.title).toContain('Day’s change: +₪100.00\n');
+    expect(kpi('Day')?.title).toContain('ZZZ');
+    await user.click(screen.getByRole('tab', { name: 'Performance' }));
+    expect(kpi('Value')).toHaveTextContent('₪10,000.00All accounts');
+  });
+
+  it('says once, above the tabs, what the numbers of the account shown stand on (DP1)', async () => {
+    two();
+    const cost = (s: string) => `${s}: no price, counted at its cost`;
+    overview = {
+      ...TWO,
+      total: { ...HEADLINE, warnings: [cost('AAPL'), cost('MSFT')] },
+      accounts: {
+        '1': { ...HEADLINE, warnings: [cost('AAPL')] },
+        '2': { ...HEADLINE, warnings: [cost('MSFT')] },
+      },
+    };
+    held = { ...held, warnings: [cost('AAPL'), 'Only the tab says it'] as never[] };
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByText('Only the tab says it')).toBeVisible();
+    expect(screen.getAllByText(cost('AAPL'))).toHaveLength(1);
+    expect(screen.getByRole('tabpanel')).not.toHaveTextContent(cost('AAPL'));
+    // Another account's page does not say it above, so the tab does.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), '2');
+    expect(screen.getByText(cost('MSFT'))).toBeVisible();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(cost('AAPL'));
+  });
+
+  it('leaves every warning in its tab when the value could not be read (DP1)', async () => {
+    overview = null;
+    held = { ...HOLDINGS, warnings: ['AAPL: no price, counted at its cost'] as never[] };
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    expect(await screen.findByText('AAPL: no price, counted at its cost')).toBeVisible();
+  });
+
+  it('copies the holdings as shown, with the full numbers (DP1)', async () => {
+    two();
+    const user = userEvent.setup();
+    const { portfolio, set } = useSettingsStore.getState();
+    set({
+      portfolio: {
+        ...portfolio,
+        holdings: {
+          view: 'table',
+          columns: ['day', 'gain'],
+          sort: { column: 'value', descending: true },
+        },
+      },
+    });
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('button', { name: 'Copy for Excel: Holdings' }));
+    const cells = (await navigator.clipboard.readText()).split('\r\n').map((r) => r.split('\t'));
+    expect(cells).toEqual([
+      ['symbol', 'account', 'currency', 'day_ils', 'day_pct', 'gain_ils'],
+      ['MSFT', 'Broker', 'USD', '30', String((100 * 30) / 2970), '200'],
+      ['AAPL', 'Bank', 'USD', '30', String((100 * 30) / 2970), '-170.33'],
+    ]);
+    expect(useUiStore.getState().toast?.message).toBe('Copied Holdings');
   });
 
   it('sorts by a header, adds the rows up and keeps the columns picked', async () => {
@@ -724,7 +797,7 @@ describe('The portfolio’s face (QW4)', () => {
         '3': { ...HEADLINE, value: 3000, still: ['Pension'] },
       },
       holdings: TWO.holdings,
-    } as unknown as typeof OVERVIEW;
+    };
     const user = userEvent.setup();
     renderWithQuery(<PortfolioPage className={undefined} />);
     await user.click(await screen.findByRole('radio', { name: 'Map' }));

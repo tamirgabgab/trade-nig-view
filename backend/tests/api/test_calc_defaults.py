@@ -235,7 +235,7 @@ def test_a_document_from_before_def6_reads_whole_with_today_s_values(client: Tes
     del old["calculations"], old["backtests"]
     del old["my_defaults"]["trade_plan"]
     old["my_defaults"]["risk"] = {"position": 10_000, "side": "long", "level": 0.99}
-    assert SCHEMA_VERSION == 8  # v4 a blue accent, v5 a rate of 0, v6 a tab, v7 inbox, v8 income
+    assert SCHEMA_VERSION == 9  # v4 accent, v5 rate, v6 tab, v7 inbox, v8 income, v9 the rail
     saved = client.put("/api/settings", json={"revision": 0, "settings": old})
     assert saved.status_code == 200, saved.text
     got = client.get("/api/settings").json()["settings"]

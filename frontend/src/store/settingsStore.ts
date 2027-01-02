@@ -38,7 +38,12 @@ import {
   type CurrencySettings,
   type NumberSettings,
 } from '../components/formatNumber.ts';
-import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import {
+  GENERAL_DEFAULTS,
+  sanitizeGeneral,
+  withPortfolio,
+  type GeneralSettings,
+} from './generalSettings.ts';
 import { PRIVACY_DEFAULTS, sanitizePrivacy, type PrivacySettings } from './privacySettings.ts';
 import {
   NOTIFICATION_DEFAULTS,
@@ -393,18 +398,23 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'chartlab.settings',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Persisted => sanitizePersisted(s),
       // v2 (ER3): blue was the default, so a copy saved before it holds the theme's own, as the
       // backend's settings_v3_to_v4 moves the document. v3 (BT1): the rate's default was 0, as
-      // settings_v4_to_v5 moves it. v4 (WV6): notifications were kept 30 days.
+      // settings_v4_to_v5 moves it. v4 (WV6): notifications were kept 30 days. v5 (DP1): Portfolio
+      // is a button of the rail.
       migrate: (persisted, version) => {
         const s = sanitizePersisted(persisted);
         if (version < 2 && s.accent === 'blue') s.accent = 'theme';
         if (version < 3) s.calculations = withNewRate(s.calculations);
         if (version < 4 && s.notifications.inbox_days === 30)
           s.notifications = { ...s.notifications, inbox_days: NOTIFICATION_DEFAULTS.inbox_days };
+        if (version < 5) {
+          const { rail } = s.general;
+          s.general = { ...s.general, rail: { ...rail, pinned: withPortfolio(rail.pinned) } };
+        }
         return s;
       },
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),

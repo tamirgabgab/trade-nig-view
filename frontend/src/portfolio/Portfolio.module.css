@@ -55,6 +55,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: var(--space-1);
 }
 
 .headingTools {
@@ -95,6 +96,43 @@
 /* QW4: the page's face above its tabs; its room is kept while it is read. */
 .headline {
   min-height: 104px;
+}
+
+/* DP1: in one line, in the tabs that are not about the value itself. */
+.headlineRow {
+  min-height: 29px;
+}
+
+.face {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.face > div {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+
+.face dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
+}
+
+/* DP1: what the numbers above stand on, once for every tab. */
+.saidAbove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
 }
 
 /* QW4: one line that opens (the ledger's health); a warning while there is something to fix. */

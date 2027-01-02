@@ -10,6 +10,8 @@ import { IconButton } from '../components/IconButton.tsx';
 import { byYear, FOLD_FROM } from '../planner/byYear.ts';
 import planner from '../planner/Planner.module.css';
 import { YearRow } from '../planner/YearRow.tsx';
+import { ExportButtons } from './ExportButtons.tsx';
+import { transactionsTable } from './ledgerTables.ts';
 import { KIND_LABELS, KINDS, money, transactionName, unitPrice } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
@@ -107,7 +109,18 @@ export function Transactions({
   const years = [...byYear(found, (t) => t.day)];
   return (
     <section className={styles.section} aria-label="Transactions">
-      <h2 className={styles.heading}>Transactions</h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>Transactions</h2>
+        <div className={styles.headingTools}>
+          {found.length > 0 && (
+            <ExportButtons
+              name="Transactions"
+              file={['transactions', symbol, kind]}
+              table={() => transactionsTable(found, accountOf)}
+            />
+          )}
+        </div>
+      </div>
       {rows.length > 1 && (
         <div className={styles.bar}>
           <label className={styles.field}>

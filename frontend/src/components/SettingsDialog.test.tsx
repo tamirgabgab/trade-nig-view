@@ -563,10 +563,15 @@ describe('SettingsDialog (DEF0)', () => {
     });
     const file = JSON.parse(await (saved as unknown as Blob).text()) as {
       app: string;
+      schema_version: number;
       settings: { appearance: { theme: string } };
       templates?: unknown;
     };
     expect(file.app).toBe('ChartLab settings');
+    // Of an older version it would be moved up again on import: a button taken off the rail is back.
+    const models = join(import.meta.dirname, '../../../backend/app/models/settings.py');
+    const current = /^SCHEMA_VERSION = (\d+)$/m.exec(readFileSync(models, 'utf8'))?.[1];
+    expect(String(file.schema_version)).toBe(current);
     expect(file.settings.appearance.theme).toBe('midnight');
     // No backend to read the templates and the screens from: the settings alone, and a word
     // about both (LP11: the screens went missing without one).

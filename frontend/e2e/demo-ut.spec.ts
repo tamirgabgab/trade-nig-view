@@ -203,7 +203,9 @@ test('Phase UT in the order of the screens, dark', async ({ page }) => {
       const buttons = await rail(page)
         .getByRole('button')
         .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') ?? ''));
-      expect(buttons.indexOf('Open today') + 1).toBe(buttons.indexOf('Open calendar'));
+      // Portfolio stands between them since DP1.
+      const at = buttons.indexOf('Open today');
+      expect(buttons.slice(at, at + 3)).toEqual(['Open today', 'Open portfolio', 'Open calendar']);
       await rail(page).getByRole('button', { name: 'Open today' }).click();
       await expect(page).toHaveURL(/#\/today$/);
       await views(page).getByRole('button', { name: 'Chart', exact: true }).click();

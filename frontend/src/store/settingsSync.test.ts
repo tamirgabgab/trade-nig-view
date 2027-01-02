@@ -682,6 +682,28 @@ describe('settings sync (DEF0)', () => {
     }
   });
 
+  it('pins Portfolio to the rail of a file from before DP1, after Today or last', async () => {
+    const server = backend(0);
+    stop = startSettingsSync();
+    const old = appDefaults();
+    for (const [version, saved, read] of [
+      [8, ['news', 'today', 'calendar'], ['news', 'today', 'portfolio', 'calendar']],
+      [8, ['news'], ['news', 'portfolio']],
+      [8, ['portfolio', 'today'], ['portfolio', 'today']],
+      [9, ['news'], ['news']],
+    ] as const) {
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: version,
+        settings: {
+          ...old,
+          general: { ...old.general, rail: { ...old.general.rail, pinned: saved } },
+        },
+      });
+      expect(server.settings.general.rail?.pinned).toEqual(read);
+    }
+  });
+
   it('makes the one yearly income of a file from before TX5 2026’s, and next year’s 2028’s', async () => {
     const server = backend(0);
     stop = startSettingsSync();

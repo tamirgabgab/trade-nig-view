@@ -20,7 +20,9 @@ import { Skeleton } from '../components/Skeleton.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import planner from '../planner/Planner.module.css';
 import { AllocationOverTime } from './AllocationOverTime.tsx';
+import { ExportButtons } from './ExportButtons.tsx';
 import { ExposureTable } from './ExposureTable.tsx';
+import { allocationTable } from './ledgerTables.ts';
 import { money, unitPrice, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { noTrade } from './noTrade.ts';
@@ -104,9 +106,18 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
       )}
       {rows.length > 0 && (
         <section className={styles.section} aria-label="Allocation table">
-          <h2 className={styles.heading}>
-            By {label.toLowerCase()}: {money(data?.total, 'ILS')}
-          </h2>
+          <div className={styles.headingRow}>
+            <h2 className={styles.heading}>
+              By {label.toLowerCase()}: {money(data?.total, 'ILS')}
+            </h2>
+            <div className={styles.headingTools}>
+              <ExportButtons
+                name="Allocation"
+                file={['allocation', dimension]}
+                table={() => allocationTable(rows, dimension)}
+              />
+            </div>
+          </div>
           <table className={planner.table} aria-label={`Allocation by ${label.toLowerCase()}`}>
             <thead>
               <tr>

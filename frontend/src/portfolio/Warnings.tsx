@@ -1,6 +1,9 @@
+import { useContext } from 'react';
+
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { plural } from '../components/formatNumber.ts';
 import styles from './Portfolio.module.css';
+import { SaidAbove } from './saidAbove.ts';
 
 const CARRIED = /: price carried from (\d{4}-\d{2}-\d{2})$/;
 
@@ -8,6 +11,7 @@ const CARRIED = /: price carried from (\d{4}-\d{2}-\d{2})$/;
  * What the backend warns of, each once, its dates by Settings › Dates & time (QW4). Prices carried
  * from an earlier day come a line a holding: two or more are one line that opens (DH0), already
  * `open` where a decision is made. Every other warning says that a number is off, and stays shown.
+ * What the page says above its tabs, word for word, is not said again in one (DP1).
  */
 export function Warnings({
   of,
@@ -16,7 +20,8 @@ export function Warnings({
   of: readonly string[] | undefined;
   open?: boolean;
 }) {
-  const all = [...new Set(of)];
+  const above = useContext(SaidAbove);
+  const all = [...new Set(of)].filter((w) => !above.includes(w));
   const old = all.filter((w) => CARRIED.test(w));
   const fold = old.length > 1;
   const days = new Set(old.map((w) => CARRIED.exec(w)?.[1] ?? ''));

@@ -89,6 +89,7 @@ test('the names and the pins are kept in app.db across a reload', async ({ page 
         'chat',
         'learn',
         'today',
+        'portfolio',
         'calendar',
         'risk',
       ],

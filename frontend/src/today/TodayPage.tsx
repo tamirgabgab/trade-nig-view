@@ -98,6 +98,9 @@ function openProblem(p: Problem): void {
   else showOnChart(p.symbol, { tab: 'quality' });
 }
 
+/** The transactions typed one by one that the card lists; the older ones are behind a line (DP1). */
+const TYPED_SHOWN = 5;
+
 /** A transaction the ledger got since. */
 function TransactionRow({ t }: { t: Today['portfolio']['added'][number] }) {
   return (
@@ -291,9 +294,26 @@ function Blocks({ day, order }: { day: Today; order: readonly TodayCard[] }) {
       now: <PortfolioNow />,
       rows: (
         <>
-          {portfolio.added.map((t) => (
+          {portfolio.added.slice(0, TYPED_SHOWN).map((t) => (
             <TransactionRow key={`t${String(t.id)}`} t={t} />
           ))}
+          {portfolio.added.length > TYPED_SHOWN && (
+            <li>
+              <details className={styles.imported}>
+                <summary className={styles.row}>
+                  <ChevronRight size={14} aria-hidden />
+                  <span className={styles.main}>
+                    {plural(portfolio.added.length - TYPED_SHOWN, 'more transaction')}
+                  </span>
+                </summary>
+                <ul className={styles.rows}>
+                  {portfolio.added.slice(TYPED_SHOWN).map((t) => (
+                    <TransactionRow key={t.id} t={t} />
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
           {portfolio.imported.map((i) => (
             <li key={`i${String(i.id)}`}>
               <details className={styles.imported}>

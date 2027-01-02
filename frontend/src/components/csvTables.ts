@@ -16,7 +16,7 @@ import { pointText } from './trendText.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import type { ScreenResult } from '../api/screens.ts';
 import type { ChartData } from '../store/chartDataStore.ts';
-import { csvFileName, csvTime, downloadCsv, type CsvCell, type CsvTable } from './csv.ts';
+import { csvFileName, csvTime, downloadCsv, fields, type CsvCell, type CsvTable } from './csv.ts';
 import { valueOutputs } from './useChartIndicators.ts';
 
 /** A symbol's exchange zone (`SymbolInfo.timezone`); null: not known. */
@@ -26,11 +26,6 @@ export const zonesOf =
   (symbols: readonly { symbol: string; timezone: string }[] | undefined): ZoneOf =>
   (symbol) =>
     symbols?.find((s) => s.symbol === symbol)?.timezone ?? null;
-
-/** The named fields of each row, the names being the headers. */
-function fields<T>(rows: readonly T[], keys: readonly (keyof T & string)[]): CsvTable {
-  return { headers: keys, rows: rows.map((row) => keys.map((key) => row[key] as CsvCell)) };
-}
 
 const TRADE = [
   'side',

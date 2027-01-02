@@ -31,6 +31,7 @@ import {
 import { takeOldMarks } from './newsStore.ts';
 import { onPhone } from './onPhone.ts';
 import { sanitizePrivacy } from './privacySettings.ts';
+import { withPortfolio, type RailItem } from './generalSettings.ts';
 import { NOTIFICATION_DEFAULTS, sanitizeNotifications } from './notificationSettings.ts';
 import { sanitizePortfolio } from './portfolioSettings.ts';
 import { sanitizeQuant } from './quantSettings.ts';
@@ -628,8 +629,8 @@ export function saveBackupDir(dir: string | null): Promise<void> {
  *  default accent as blue: the theme's own; one before BT1 (under 5) saved the default rate as 0:
  *  the new default; one before BT5 (under 6) opens Agents on its new Home; one before
  *  WV6 (under 7) keeps notifications a year, not 30 days; one before TX5 has one yearly income:
- *  2026's, and next year's: 2028's. As the backend's `settings_v1_to_v2` to `settings_v7_to_v8`
- *  move a saved document. */
+ *  2026's, and next year's: 2028's; one before DP1 (under 9) has no Portfolio button in its rail.
+ *  As the backend's `settings_v1_to_v2` to `settings_v8_to_v9` move a saved document. */
 function upgrade(doc: Record<string, unknown>, version: unknown): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
@@ -662,6 +663,14 @@ function upgrade(doc: Record<string, unknown>, version: unknown): Record<string,
         moved['agents'] = 'home';
       if (moved['research'] === 'agent') moved['research'] = 'returns';
       out = { ...out, general: { ...general, start_tabs: moved } };
+    }
+  }
+  const opens = out['general'];
+  if (typeof version === 'number' && version < 9 && isRecord(opens) && isRecord(opens['rail'])) {
+    const { rail } = opens;
+    if (Array.isArray(rail['pinned'])) {
+      const pinned = withPortfolio(rail['pinned'] as RailItem[]);
+      out = { ...out, general: { ...opens, rail: { ...rail, pinned } } };
     }
   }
   const inbox = out['notifications'];

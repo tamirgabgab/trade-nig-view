@@ -15,7 +15,9 @@ describe('the sections Ctrl+K goes to (WV3)', () => {
       .join('\n');
     const missing = PORTFOLIO_SECTIONS.map(([, name]) => name).filter((name) => {
       const quoted = name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return !new RegExp(`<section [^>]*aria-label="${quoted}"[^>]*>\\s*<h2`).test(source);
+      return !new RegExp(
+        `<section [^>]*aria-label="${quoted}"[^>]*>\\s*(<div [^>]*>\\s*)?<h2`,
+      ).test(source);
     });
     expect(missing).toEqual([]);
   });

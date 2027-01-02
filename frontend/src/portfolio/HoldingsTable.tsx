@@ -29,9 +29,11 @@ import {
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import type { WallSource } from '../store/wallStore.ts';
+import { ExportButtons } from './ExportButtons.tsx';
 import { Failed } from './Failed.tsx';
 import { holdingCell, holdingRows, holdingTotal } from './holdingRows.tsx';
 import { HoldingsMap } from './HoldingsMap.tsx';
+import { holdingsTable } from './ledgerTables.ts';
 import { holdingId } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -122,6 +124,19 @@ export function HoldingsTable({
               setView({ ...view, view: next });
             }}
           />
+          {!mapped && holdings.length > 0 && (
+            <ExportButtons
+              name="Holdings"
+              file={['holdings', accounts.length === 1 ? (accounts[0]?.name ?? null) : null]}
+              table={() =>
+                holdingsTable(
+                  sorted,
+                  view.columns,
+                  (id) => accounts.find((a) => a.id === id)?.name ?? '',
+                )
+              }
+            />
+          )}
           {!mapped && (
             <ColumnsMenu
               label="Holdings columns"

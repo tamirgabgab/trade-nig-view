@@ -20,8 +20,9 @@ const BOTTOM = 18;
 const TICK_PX = 12;
 /** The equity's share of the height; the drawdown's band takes the rest (G3, UX10). */
 const EQUITY_SHARE = 0.75;
-/** A date tick's room on the time axis (a DD/MM/YYYY label and the gap after it). */
-const DATE_ROOM = 100;
+/** From one date tick to the next: a DD/MM/YYYY label and a half (the ends' stand inside the axis,
+ *  the others are centred) and a gap, at a text scale of 1 (DP1). */
+const DATE_ROOM = 115;
 
 /** An SVG coordinate to a tenth of a pixel (geometry, not display text). */
 // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
@@ -198,7 +199,11 @@ export function EquityChart({
   // the ends included. An intraday curve over a few days names each day once.
   const dayOf = (i: number) => formatBarTime(localDate(time[i] ?? '', zone), zone);
   const [first, end] = [Math.ceil(view.from), Math.floor(view.to)];
-  const spread = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), end - first + 1);
+  const spread = Math.min(
+    6,
+    Math.max(2, Math.floor(columns / (DATE_ROOM * textScale)) + 1),
+    end - first + 1,
+  );
   const dateTicks = Array.from({ length: Math.max(spread, 0) }, (_, k) =>
     Math.round(first + (k * (end - first)) / Math.max(spread - 1, 1)),
   ).filter((i, k, all) => k === 0 || dayOf(i) !== dayOf(all[k - 1] ?? 0));

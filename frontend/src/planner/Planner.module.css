@@ -428,6 +428,11 @@
   font-size: var(--text-small);
 }
 
+/* "Start from my portfolio", clear of the field above it and of the card below it (DP1). */
+.start {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 /* The line over results of other inputs (UI1): it stays in sight while they scroll. */
 .stale {
   position: sticky;

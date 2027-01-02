@@ -113,8 +113,8 @@ from app.planner.vehicles import PRESETS, Kind
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
 #: ER3, made a saved blue accent the theme's own; v5, BT1, made a risk-free rate of 0 the new
 #: 2%; v6, BT5, moved Agents' start tab to its Home; v7, WV6, keeps notifications a year; v8, TX5,
-#: gave each year an income of its own).
-SCHEMA_VERSION = 8
+#: gave each year an income of its own; v9, DP1, pins Portfolio to the rail).
+SCHEMA_VERSION = 9
 
 #: The light presets (Follow Windows' day) and the dark ones (its night).
 DayTheme = Literal["light", "paper"]
@@ -350,6 +350,7 @@ class Rail(BaseModel):
                 "chat",
                 "learn",
                 "today",
+                "portfolio",
                 "calendar",
             ],
         )
@@ -803,6 +804,28 @@ def settings_v7_to_v8(document: dict[str, object]) -> dict[str, object]:
     if following is not None:
         incomes["2028"] = following
     return {**document, "portfolio": {**rest, "incomes_ils": incomes}}
+
+
+def settings_v8_to_v9(document: dict[str, object]) -> dict[str, object]:
+    """DP1: Portfolio is a button of the rail (the user's answer), after Today, or last when Today
+    is not pinned."""
+    general = document.get("general")
+    rail = cast("dict[str, object]", general).get("rail") if isinstance(general, dict) else None
+    pinned = cast("dict[str, object]", rail).get("pinned") if isinstance(rail, dict) else None
+    if not isinstance(pinned, list) or "portfolio" in pinned:
+        return document
+    items = cast("list[object]", pinned)
+    at = items.index("today") + 1 if "today" in items else len(items)
+    return {
+        **document,
+        "general": {
+            **cast("dict[str, object]", general),
+            "rail": {
+                **cast("dict[str, object]", rail),
+                "pinned": [*items[:at], "portfolio", *items[at:]],
+            },
+        },
+    }
 
 
 class RiskDefaults(BaseModel):

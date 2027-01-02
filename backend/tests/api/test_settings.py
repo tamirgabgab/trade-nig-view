@@ -259,6 +259,33 @@ def test_the_one_yearly_income_becomes_2026s_once(
     assert again["portfolio"]["incomes_ils"] == {**read, "2027": 800_000}
 
 
+@pytest.mark.parametrize(
+    ("saved", "read"),
+    [
+        (["news", "today", "calendar"], ["news", "today", "portfolio", "calendar"]),
+        (["news"], ["news", "portfolio"]),
+        ([], ["portfolio"]),
+        (["portfolio", "today"], ["portfolio", "today"]),  # pinned already: where it is
+    ],
+)
+def test_portfolio_is_pinned_to_a_saved_rail_once(
+    client: TestClient, saved: list[str], read: list[str]
+) -> None:
+    """DP1 (schema v9): Portfolio joins a saved rail after Today; unpinned after, it stays out."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    v8 = AppSettings().model_dump(mode="json")
+    v8["general"]["rail"] = {"names": True, "pinned": saved}
+    store.put("app", 0, {"schema_version": 8, **v8})
+    got = client.get("/api/settings").json()
+    want = {**v8, "general": {**v8["general"], "rail": {"names": True, "pinned": read}}}
+    assert got["settings"] == want
+    got["settings"]["general"]["rail"]["pinned"] = ["news"]
+    body = {"revision": got["revision"], "settings": got["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
+    again = client.get("/api/settings").json()["settings"]
+    assert again["general"]["rail"]["pinned"] == ["news"]
+
+
 def test_an_income_is_of_a_year_the_tax_tables_have(client: TestClient) -> None:
     for wrong in ({"2021": 1}, {"2026": -1}, {"2101": 1}, {"now": 1}):
         body = {"revision": 0, "settings": {"portfolio": {"incomes_ils": wrong}}}
@@ -475,8 +502,8 @@ def test_the_desk_settings_default_and_validate(client: TestClient) -> None:
 
 
 def test_the_rail_defaults_round_trips_and_is_checked(client: TestClient) -> None:
-    """UT2: closed with seven tabs, Learn and Calendar pinned; an unknown or repeated button is a
-    422; a document saved before UT2 reads the default rail."""
+    """UT2: closed with seven tabs, Learn and three pages pinned (DP1); an unknown or repeated
+    button is a 422; a document saved before UT2 reads the default rail."""
     got = client.get("/api/settings").json()
     assert got["settings"]["general"]["rail"] == {
         "names": False,
@@ -490,6 +517,7 @@ def test_the_rail_defaults_round_trips_and_is_checked(client: TestClient) -> Non
             "chat",
             "learn",
             "today",
+            "portfolio",
             "calendar",
         ],
     }

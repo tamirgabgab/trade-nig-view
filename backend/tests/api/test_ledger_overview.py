@@ -113,8 +113,14 @@ def test_a_typed_price_and_a_fund_with_no_basket_are_still(client: TestClient) -
     assert total["still"] == ["NOPE.TA", "XYZ.TA", "Pension"]
     assert (total["gain"], total["no_gain"]) == (200, ["NOPE.TA"])
     assert (total["closes_from"], total["closes_to"]) == (None, None)
-    nope, typed = got["holdings"]
-    assert (nope["price"], nope["value"], nope["gain"], nope["day"]) == (None, 1000, None, None)
+    # DP1: each account's own warnings, word for word Allocation's.
+    nope = "NOPE.TA: no price, counted at its cost"
+    assert nope in total["warnings"]
+    assert got["accounts"][str(a)]["warnings"] == total["warnings"]
+    assert got["accounts"][str(fund)]["warnings"] == []
+    assert total["warnings"] == client.get("/api/ledger/allocation").json()["warnings"]
+    row, typed = got["holdings"]
+    assert (row["price"], row["value"], row["gain"], row["day"]) == (None, 1000, None, None)
     assert (typed["price"], typed["gain"], typed["gain_pct"], typed["day"]) == (120, 200, 20, None)
 
 

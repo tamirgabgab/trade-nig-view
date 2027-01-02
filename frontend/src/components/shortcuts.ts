@@ -21,9 +21,9 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Ctrl+/'], action: 'Open or close the Claude chat' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       {
-        keys: ['Alt+Shift+1–9'],
+        keys: ['Alt+Shift+1–9', 'Alt+Shift+0'],
         action:
-          'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio',
+          'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board, the Portfolio or (0) Today',
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
       { keys: ['Alt+Q'], action: 'Quick look at the focused row’s symbol, or close it' },

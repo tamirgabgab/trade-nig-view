@@ -220,7 +220,7 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
     async () => {
       await page.getByRole('button', { name: 'Page: Watch board' }).click();
       await page.getByRole('menuitemradio', { name: 'Portfolio' }).click();
-      await expect(page.getByRole('button', { name: 'Page: Portfolio' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'More pages' })).toBeVisible();
       await expect.poll(() => down('Portfolio', /Your real portfolio/)).toBeGreaterThan(0.4);
     },
   );
@@ -230,7 +230,7 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
     '1830',
     'Today: the blocks with something new first, then one line "Nothing new in:" whose names open their places',
     async () => {
-      await page.getByRole('button', { name: 'Page: Portfolio' }).click();
+      await page.getByRole('button', { name: 'More pages' }).click();
       await page.getByRole('menuitemradio', { name: 'Today' }).click();
       const today = page.getByRole('region', { name: 'Today', exact: true });
       const quiet = today.getByText(/^Nothing new in:/);

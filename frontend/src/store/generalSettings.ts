@@ -160,6 +160,7 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
       'chat',
       'learn',
       'today',
+      'portfolio',
       'calendar',
     ],
   },
@@ -279,6 +280,14 @@ function sanitizeToday(raw: unknown): TodayLayout {
     chart: oneOf(['value', 'growth'] as const, r['chart'], D.chart),
     span: oneOf(TODAY_SPANS, r['span'], D.span),
   };
+}
+
+/** Portfolio pinned to a rail saved before DP1, after Today or last, as the backend's
+ *  `settings_v8_to_v9` moves the document. */
+export function withPortfolio(pinned: RailItem[]): RailItem[] {
+  if (pinned.includes('portfolio')) return pinned;
+  const at = pinned.includes('today') ? pinned.indexOf('today') + 1 : pinned.length;
+  return pinned.toSpliced(at, 0, 'portfolio');
 }
 
 function sanitizeRail(raw: unknown): Rail {

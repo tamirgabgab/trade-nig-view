@@ -12,6 +12,8 @@ import { Gain } from '../components/Gain.tsx';
 import planner from '../planner/Planner.module.css';
 import { onPhone } from '../store/onPhone.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { ExportButtons } from './ExportButtons.tsx';
+import { salesTable } from './ledgerTables.ts';
 import { money } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -219,7 +221,25 @@ export function PastSales({
   return (
     <>
       <section className={styles.section} aria-label="After each sale">
-        <h2 className={styles.heading}>After each sale</h2>
+        <div className={styles.headingRow}>
+          <h2 className={styles.heading}>After each sale</h2>
+          <div className={styles.headingTools}>
+            {data.sales.length > 0 && (
+              <ExportButtons
+                name="Each sale"
+                file={['sales']}
+                table={() =>
+                  salesTable(
+                    data.sales,
+                    currency,
+                    (id) => accounts.find((a) => a.id === id)?.name ?? '',
+                    intoText,
+                  )
+                }
+              />
+            )}
+          </div>
+        </div>
         {data.sales.length === 0 ? (
           <p className={styles.note}>No sale in the ledger yet.</p>
         ) : (

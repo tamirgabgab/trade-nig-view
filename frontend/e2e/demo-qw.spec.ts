@@ -454,7 +454,7 @@ test('the portfolio seen, and private', async ({ page }) => {
       '2036',
       'Today opens the portfolio’s card with the last session: its change, and what moved it most',
       async () => {
-        await page.getByRole('button', { name: /^Page: / }).click();
+        await page.getByRole('button', { name: 'More pages' }).click();
         await page.getByRole('menuitemradio', { name: 'Today' }).click();
         const line = page.getByRole('button', { name: /moved it most/ });
         await expect(line).toHaveText(

@@ -66,7 +66,7 @@ export function useAppHotkeys(): void {
       useFindStore.getState().show(false);
     },
   );
-  // On every view (UX5): `?`, the palette and Alt+Shift+1–9 to a view (6, 7, 8, 9: LP1, LP9, NT6, XY12).
+  // On every view (UX5): `?`, the palette and Alt+Shift+1–9, 0 to a view (6, 7, 8, 9: LP1, LP9, NT6, XY12; 0: DP1).
   useGlobalHotkey(
     opensShortcuts,
     () => {
@@ -89,10 +89,10 @@ export function useAppHotkeys(): void {
     },
     true,
   );
-  for (const [i, view] of VIEW_ORDER.slice(0, 9).entries()) {
+  for (const [i, view] of VIEW_ORDER.slice(0, 10).entries()) {
     // eslint-disable-next-line react-hooks/rules-of-hooks -- a constant list: same order every render
     useGlobalHotkey(
-      altKey(`Digit${String(i + 1)}`, true),
+      altKey(`Digit${String((i + 1) % 10)}`, true),
       () => {
         ui().setView(view);
       },

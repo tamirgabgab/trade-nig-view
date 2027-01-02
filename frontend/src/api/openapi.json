@@ -55151,6 +55151,14 @@
             "type": "array",
             "title": "No Gain",
             "description": "Held with no price or no shekel cost: not in `gain`"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "What these numbers stand on: a price carried, a holding at its cost (DP1)"
           }
         },
         "type": "object",
@@ -55165,7 +55173,8 @@
           "twr_pct",
           "gain",
           "gain_pct",
-          "no_gain"
+          "no_gain",
+          "warnings"
         ],
         "title": "LedgerHeadline",
         "description": "In shekels; the percents are percent."

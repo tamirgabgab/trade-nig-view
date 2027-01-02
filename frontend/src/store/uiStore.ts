@@ -72,8 +72,8 @@ export type View =
 
 /** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9), the
  *  Watch board (NT6) and the real portfolio (XY12): Alt+Shift+1–9 go to them (UX5); then Today
- *  (UT5) and the wall of charts (WV4), of the rail and the palette only, and a day's page (WV6),
- *  which its links open: its "tab" is the day, 'YYYY-MM-DD'; last a symbol's page and the background
+ *  (UT5; Alt+Shift+0, DP1) and the wall of charts (WV4), of the rail and the palette only, and a
+ *  day's page (WV6), which its links open: its "tab" is the day, 'YYYY-MM-DD'; last a symbol's page and the background
  *  services' status (DH8), of the top bar's dot; then the alerts' page, the phone's alone (PH3: the
  *  computer has their panel). */
 export const VIEW_ORDER: readonly View[] = [

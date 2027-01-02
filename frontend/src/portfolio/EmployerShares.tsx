@@ -8,7 +8,9 @@ import { formatDay } from '../components/calendar.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import planner from '../planner/Planner.module.css';
 import { AwardDialog } from './AwardDialog.tsx';
+import { ExportButtons } from './ExportButtons.tsx';
 import { FillAwardsDialog } from './FillAwardsDialog.tsx';
+import { awardsTable } from './ledgerTables.ts';
 import { SHARES_ID, awardIn, awardName, money, unitsText } from './ledgerView.ts';
 import { Failed } from './Failed.tsx';
 import { Warnings } from './Warnings.tsx';
@@ -39,7 +41,18 @@ export function EmployerShares() {
   };
   return (
     <section id={SHARES_ID} className={styles.section} aria-label="Employer’s shares">
-      <h2 className={styles.heading}>Employer’s shares</h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>Employer’s shares</h2>
+        <div className={styles.headingTools}>
+          {data !== undefined && data.awards.length > 0 && (
+            <ExportButtons
+              name="Employer’s shares"
+              file={['employer-shares']}
+              table={() => awardsTable(data.awards)}
+            />
+          )}
+        </div>
+      </div>
       <p className={styles.note}>
         RSU grants and ESPP purchases held with the trustee: in no account above, so nothing is
         counted twice. What has not vested is lost if you leave, and is in no total. Claude does not
