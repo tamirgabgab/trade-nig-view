@@ -127,45 +127,41 @@ function Numbers({
   ] as const;
   const whole =
     'At the last closes, cash and funds included. The employer’s shares are in Net worth.';
-  if (compact) {
-    return (
-      <dl className={styles.face}>
-        <div title={whole}>
-          <dt>{name}</dt>
-          <dd>{value}</dd>
-        </div>
-        {changes.map((c) => (
-          <div key={c.label} title={`${c.label}: ${gainMoney(c.amount, 'ILS')}\n${c.title}`}>
-            <dt>{c.brief}</dt>
-            <dd>{c.pct}</dd>
-          </div>
-        ))}
-        <div>
-          <dt>{closesText(of)}</dt>
-        </div>
-      </dl>
-    );
-  }
   return (
     <>
-      <dl className={strip.strip}>
-        <Kpi label="Value" lead value={value} sub={name} title={whole} />
-        {changes.map((c) => (
-          <Kpi
-            key={c.label}
-            label={c.label}
-            value={explained(c.number, c.amount, gainMoney(c.amount, 'ILS'))}
-            tone={c.amount}
-            sub={
-              <>
-                {c.pct}
-                {c.after}
-              </>
-            }
-            title={c.title}
-          />
-        ))}
-      </dl>
+      {compact ? (
+        <dl className={styles.face}>
+          <div title={whole}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+          {changes.map((c) => (
+            <div key={c.label} title={`${c.label}: ${gainMoney(c.amount, 'ILS')}\n${c.title}`}>
+              <dt>{c.brief}</dt>
+              <dd>{c.pct}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <dl className={strip.strip}>
+          <Kpi label="Value" lead value={value} sub={name} title={whole} />
+          {changes.map((c) => (
+            <Kpi
+              key={c.label}
+              label={c.label}
+              value={explained(c.number, c.amount, gainMoney(c.amount, 'ILS'))}
+              tone={c.amount}
+              sub={
+                <>
+                  {c.pct}
+                  {c.after}
+                </>
+              }
+              title={c.title}
+            />
+          ))}
+        </dl>
+      )}
       <p className={styles.note}>{closesText(of)}</p>
     </>
   );

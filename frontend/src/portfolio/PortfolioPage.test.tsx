@@ -721,6 +721,10 @@ describe('The portfolio’s face (QW4)', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), '2');
     expect(screen.getByText(cost('MSFT'))).toBeVisible();
     expect(screen.getByRole('tabpanel')).toHaveTextContent(cost('AAPL'));
+    // A tab of every account together says it of them all, whatever account Holdings shows.
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
+    expect(screen.getByText(cost('AAPL'))).toBeVisible();
+    expect(screen.getByText(cost('MSFT'))).toBeVisible();
   });
 
   it('leaves every warning in its tab when the value could not be read (DP1)', async () => {

@@ -8,14 +8,14 @@
 
 ## Rounds
 
-| Round | What | Model |
-|---|---|---|
-| **DP1** | Today and Portfolio one click away on every page; the portfolio's headline in one line where it is not the subject, and what is said of it once; nine tables to a file and to Excel; a shorter Today; two spacing faults | Sonnet 5.6, medium |
-| DP2 | A purchase tried out before it is made, as a sale is: the holding's weight and the concentration after it, the rules it would cross, the risk, the fee, the conversion, and the cash left | Opus 5.6, high |
-| DP3 | Typing less: **Add transaction** from `Ctrl+K`, rows pasted from Excel, a file dragged onto the page, a monthly deposit that repeats; and a check of the units and the cash against the bank's page | Opus 5.6, high |
-| DP4 | The year ahead in amounts (dividends, tax dates, deposits), and two alerts: a holding some percent below its cost, the portfolio some percent below its peak | Opus 5.6, high |
-| DP5 | The ledger's history of changes: what was added, edited and deleted, and putting one back | Opus 5.6, high |
-| DP6 | A chart's pane folded and enlarged (Lightweight Charts 5.3 to 5.4), and the phase's close | Sonnet 5.6, high |
+| Round | What |
+|---|---|
+| **DP1** | Today and Portfolio one click away on every page; the portfolio's headline in one line where it is not the subject, and what is said of it once; nine tables to a file and to Excel; a shorter Today; two spacing faults |
+| DP2 | A purchase tried out before it is made, as a sale is: the holding's weight and the concentration after it, the rules it would cross, the risk, the fee, the conversion, and the cash left |
+| DP3 | Typing less: **Add transaction** from `Ctrl+K`, rows pasted from Excel, a file dragged onto the page, a monthly deposit that repeats; and a check of the units and the cash against the bank's page |
+| DP4 | The year ahead in amounts (dividends, tax dates, deposits), and two alerts: a holding some percent below its cost, the portfolio some percent below its peak |
+| DP5 | The ledger's history of changes: what was added, edited and deleted, and putting one back |
+| DP6 | A chart's pane folded and enlarged (Lightweight Charts 5.3 to 5.4), and the phase's close |
 
 A Telegram message still never holds an amount, a holding or an account's name (Phase RM), DP4's alerts included.
 
