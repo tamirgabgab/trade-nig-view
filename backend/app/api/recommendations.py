@@ -6,25 +6,26 @@ sends an order anywhere. A board reads one of the profile's saved models (the ne
 asked), only on the symbols that model was walked forward on, on the profile's decision bars
 closed by the cursor: now, or the end of a past day (``as_of``: the board as it would have been;
 a bar within the model's data is marked in-sample). A model that does not beat buy-and-hold has no
-ticket: its board says so and shows the evidence. The :math:`N` first tickets are the board
-(``recommend.ranked``; :math:`N` Settings > Agents', 5 by default, DEF7); the symbols with nothing
-to do are counted.
+ticket: its board says so, where it fails (``NoEdge``) and the evidence. The :math:`N` first tickets
+are the board (``recommend.ranked``; :math:`N` Settings > Agents', 5 by default, DEF7); the symbols
+with nothing to do are counted.
 
 **The recommended portfolio (AG4, ADR 0094):** how the capital splits over the :math:`N`, equally
 (:math:`1/N` each, as each ticket is sized) or by risk parity (:math:`\tau / (N \sigma)`,
 :math:`\tau` Settings > Agents' board target volatility, 10% by default, :math:`\sigma` the
 symbol's HAR forecast a year at the last close), through the profile's limits in Settings > Agents
 (``portfolio.admit``): each ticket that leaves a position gets an amount, its units
-the ticket's scaled to it, the limit that cut it, and what is left is cash.
+the ticket's scaled to it, the limits that cut it, and what is left is cash.
 """
 
 from __future__ import annotations
 
+import math
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, BeforeValidator, Field, TypeAdapter
 
 from app.agent.definition import Frozen
 from app.agent.meta_filter import Filters, FilterState
@@ -44,6 +45,7 @@ from app.api.ideas import why
 from app.api.leaderboard import NO_EDGE, saved_models
 from app.api.relations_run import Relations
 from app.api.strategies import Evidence, SavedModel, StrategyNotFoundError, model_of
+from app.backtest.account import passes
 from app.backtest.families import Side, side_of
 from app.backtest.portfolio import Limits, Reason, admit
 from app.backtest.profiles import PROFILES, ProfileId
@@ -54,6 +56,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.agents import BOARD_CAPITAL, BOARD_TARGET_VOLATILITY_PCT, RECOMMENDATIONS
 from app.models.bars import Interval
+from app.models.calc import RISK_FALL_PCT
 from app.models.settings import Agents
 from app.storage.documents import DocumentStore
 
@@ -72,6 +75,23 @@ class ModelChoice(BaseModel):
     side: Side = Field(description="The side its rules trade (AG2)")
 
 
+class NoEdge(BaseModel):
+    """Why a model gives no ticket: where its evidence fails what its role asks (``beats``). A
+    period with no account to judge fails neither way."""
+
+    fails_out_of_sample: bool
+    fails_holdout: bool
+    risk_fall_pct: float | None = Field(
+        description="The deepest fall its run allowed, % of holding's; null: not a model that "
+        "cuts risk"
+    )
+
+
+def _limits(v: object) -> object:
+    """A board stored before ADR 0334 holds one limit's name, or null."""
+    return [v] if isinstance(v, str) else v or []
+
+
 class Allocation(BaseModel):
     symbol: str
     asked_pct: float | None = Field(
@@ -79,7 +99,9 @@ class Allocation(BaseModel):
     )
     amount: float = Field(description="Dollars, after the limits")
     units: float | None = Field(description="The entry's units at that amount; null: no size")
-    cut: Reason | None = Field(description="The limit that cut it")
+    cut: Annotated[list[Reason], BeforeValidator(_limits)] = Field(
+        description="The limits that cut it, in their order; empty: none"
+    )
 
 
 class BoardPortfolio(BaseModel):
@@ -99,6 +121,7 @@ class BoardOut(BaseModel):
     strategy: RulesStrategy | None = Field(description="The model: its rules, exits and sizing")
     data_until: date | None = Field(description="The last day of the data it was chosen on")
     evidence: Evidence | None = Field(description="Null: saved before AG1b")
+    no_edge: NoEdge | None = Field(default=None, description="Null: an edge, or no evidence")
     capital: float = Field(description="Each ticket is sized on 1/count of it")
     cursor: int = Field(description="UTC epoch s: the bars closed by it are read")
     count: int = Field(
@@ -138,6 +161,30 @@ def choices(models: dict[str, tuple[RulesStrategy, SavedModel]]) -> list[ModelCh
         ModelChoice(name=n, edge=not n.endswith(NO_EDGE), side=side_of(m[0]))
         for n, m in models.items()
     ]
+
+
+def no_edge_of(model: SavedModel) -> NoEdge | None:
+    """``beats`` on a saved model's evidence, each period by itself."""
+    e = model.evidence
+    if e is None:
+        return None
+    role = e.role
+    if role is None:
+        return NoEdge(
+            fails_out_of_sample=e.beat * 2 <= e.scored,
+            fails_holdout=e.holdout_beat * 2 <= e.holdout_symbols,
+            risk_fall_pct=None,
+        )
+    config = {} if model.walk is None else model.walk.config
+    fall = float(cast("float", config.get("risk_fall_pct", RISK_FALL_PCT)))
+    oos, held = (
+        a is not None and not passes(role, fall, a) for a in (e.account, e.holdout_account)
+    )
+    return NoEdge(
+        fails_out_of_sample=oos,
+        fails_holdout=held,
+        risk_fall_pct=fall if role == "risk" else None,
+    )
 
 
 def _lab(request: Request) -> Relations | None:
@@ -198,7 +245,7 @@ def get_recommendations(
         }
     )
     if not board.edge:
-        return board
+        return board.model_copy(update={"no_edge": no_edge_of(data)})
     frozen = Frozen(name=name, strategy=strategy, data_until=data.data_until)
     account = _FIRST, BacktestSettings(capital=capital / n)
     by_symbol = {} if data.evidence is None else {s.symbol: s for s in data.evidence.symbols}
@@ -315,16 +362,24 @@ def portfolio_of(
         share = 1 / n if weighting == "equal" else tau / 100 / (n * sigma)
         weights.append(share if sigma > 0 else None)
     asked = [0.0 if w is None else w * capital for w in weights]
-    admitted = admit(asked, [t.symbol for t in held], {}, capital, capital, limits)
+    symbols = [t.symbol for t in held]
+    admitted = admit(asked, symbols, {}, capital, capital, limits)
+    # ``admit`` names the first limit that cut an entry (the journal's reason); the exposure can
+    # cut one again: what each had before the exposure and the cash tells.
+    alone = limits.model_copy(update={"max_exposure_pct": None})
+    before = admit(asked, symbols, {}, capital, math.inf, alone)
     allocations = [
         Allocation(
             symbol=t.symbol,
             asked_pct=None if w is None else 100 * w,
             amount=amount,
             units=None if t.size is None else t.size.units * amount / t.size.capital,
-            cut=why,
+            cut=[
+                *([] if first is None else [first]),
+                *(["max_exposure"] if limits.max_exposure_pct and amount < whole else []),
+            ],
         )
-        for t, w, (amount, why) in zip(held, weights, admitted, strict=True)
+        for t, w, (amount, _), (whole, first) in zip(held, weights, admitted, before, strict=True)
     ]
     return BoardPortfolio(
         weighting=weighting,

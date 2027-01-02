@@ -59,9 +59,8 @@ test (section "Fixed"); design changes are written down for the user's decision 
 
 ## Open: design questions for the user
 
-1. **"Cut by" shows the first limit only.** When two AG4 limits cut one entry (a cap, then a correlation cap), the
-   ticket and the fill name the first. Showing every limit that cut it changes the journal's row shape (a list for a
-   string): new rows only, the old ones keep one name.
+1. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** "Cut by" named the first limit
+   only. It names every one on the Capital split; the journal's rows and the Risk card keep the first.
 2. **The band's state goes to Claude.** `rec_<x>_band` (below, inside, above) places a record against a band drawn
    from the models' out-of-sample and holdout returns. ADR 0098 sends the state and holds back the percentiles; the
    state is a coarse function of the holdout. Keep it, or send it only for bands built without the holdout.
@@ -78,14 +77,12 @@ test (section "Fixed"); design changes are written down for the user's decision 
 6. **`FillCheck.assumed` is the slippage only.** With the half-spread or range slippage on, the engine's price also
    carries them, so the measured-against-assumed line is not exact then (accounts leave both off, so it is exact
    for them).
-7. **The Close card's expected value** is always the fee alone (no forecast term), even when the forecast is negative;
-   the board sorts it after entries, but the number reads as a small loss rather than "the fee to get out".
-8. **"Does not beat buy-and-hold out of sample"** (the no-edge headline) is shorter than the rule: more than half the
-   symbols must beat it both out of sample and on the holdout.
-9. **A restore in the hidden backend's hours.** `restore.ps1` stops the hidden backend, but the scheduled task
-   (`agents-background.ps1`, every 15 minutes) can start it again while the restore waits for its prompts. The
-   guide says to run `install-agents.ps1 -Remove` first; a guard in the restore (a lock file the task respects)
-   would make it safe on its own.
+7. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** A Close's expected value, always
+   the fee alone, read as a small loss: it is called the fee.
+8. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** The no-edge headline was shorter
+   than the rule. The screen says the rule of the model's role (ADR 0259) and where it failed.
+9. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** The accounts' task looks every
+   minute and could start the hidden backend in the middle of a restore. A lock keeps it and the desktop icon off.
 10. **A symbol with no spread table at an agent's first run** reads the rolling table on each run (the old
     behaviour, for that symbol only), so its past fills can still be re-priced once its table fills. Freezing it
     when its table first appears would need the hash to accept a later addition.

@@ -5,7 +5,8 @@
 .DESCRIPTION
     Started by the "ChartLab agents" scheduled task (install-agents.ps1) every 15 minutes in its
     window. It watches every minute until the window ends: when no backend answers and ChartLab is
-    not open, it starts one hidden (no reload, its output in data\agents-background.log), and at
+    not open, it starts one hidden (no reload, its output in data\agents-background.log), not
+    while a restore or a rollback of app.db runs, and at
     the window's end it stops the one it started. The desktop shortcut (dev.ps1) takes over: it
     stops the hidden backend and starts its own; when its window closes, the hidden one is back
     within a minute, and the bars closed meanwhile are decided at once (marked late).
@@ -41,13 +42,16 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 while ((Get-Date) -lt $stop) {
     $open = Get-PidFile $ForegroundPid
-    if (-not $open -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
+    $restoring = Get-PidFile $RestorePid
+    if (-not $open -and -not $restoring -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
         # 'python -m', not an .exe: Smart App Control blocks uv's launchers.
         $serveArgs = @('run', 'python', '-m', 'app.serve')
         $backend = Start-Process -FilePath 'uv' -ArgumentList $serveArgs -PassThru `
             -WorkingDirectory $BackendDir -WindowStyle Hidden `
             -RedirectStandardOutput $log -RedirectStandardError "$log.err"
         Write-PidFile $BackgroundPid $backend
+        # A restore that began meanwhile looked for this PID too early.
+        if (Get-PidFile $RestorePid) { Stop-BackgroundBackend }
     }
     Start-Sleep -Seconds 60
 }

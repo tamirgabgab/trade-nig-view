@@ -29,10 +29,10 @@ WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
 #: Fields added since, checked at their default instead (DEF7: the board's count of tickets;
 #: QB5: a ticket's correlation with its sector, none on a past board or with no run; XY11: an
 #: agent's origin, none unless the chat proposed it; BT1: the interest, off; BT4: the stop rule,
-#: off, and a trend portfolio's plan, none).
+#: off, and a trend portfolio's plan, none; AG13: why a model has no edge, none with one).
 NEW: dict[str, Any] = {
     "count": 5, "relation": None, "origin": None, "cash_interest": False,
-    "stop_below_band": False, "trend": None,
+    "stop_below_band": False, "trend": None, "no_edge": None,
 }  # fmt: skip
 
 
@@ -45,6 +45,8 @@ def _close(got: Any, want: Any, at: str = "") -> None:
             assert got[k] == NEW[k], f"{at}.{k}"
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]
         for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
+            if k == "cut":  # one limit's name or null, before AG13: every limit that cut it
+                w = [] if w is None else [w]  # noqa: PLW2901
             if k not in WALL:
                 _close(got[k], w, f"{at}.{k}")
     elif isinstance(want, list):

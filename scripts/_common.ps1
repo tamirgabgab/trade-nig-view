@@ -52,10 +52,12 @@ function Save-Installed([string]$Dir, [string]$Into, [string[]]$Files) {
 
 # The background backend of the live accounts (AG2, agents-background.ps1) and the app's own
 # (dev.ps1): each writes its PID in data\, so the app can stop the background one and the
-# background one never starts while the app runs.
+# background one never starts while the app runs. A restore or a rollback of app.db writes its own
+# too (Invoke-Restore): neither backend starts until it ends.
 $script:DataDir = Join-Path $RepoRoot 'data'
 $script:BackgroundPid = Join-Path $DataDir 'backend-background.pid'
 $script:ForegroundPid = Join-Path $DataDir 'backend-foreground.pid'
+$script:RestorePid = Join-Path $DataDir 'restore.pid'
 
 function Test-Url([string]$Url) {
     try {
@@ -122,4 +124,34 @@ function Stop-BackgroundBackend {
         Start-Sleep -Seconds 1
     }
     Remove-Item $BackgroundPid -ErrorAction SilentlyContinue
+}
+
+# 'app.storage.backup @BackupArgs' (a restore or a rollback) with no backend running, and none
+# started until it ends (ADR 0334). It ends the script with its exit code: a value returned would
+# be caught with the output, and the questions asked would not show.
+function Invoke-Restore([string[]]$BackupArgs) {
+    if (Get-PidFile $RestorePid) {
+        Write-Host 'A backup is being put back in another window: finish it there first.' -ForegroundColor Yellow
+        exit 1
+    }
+    New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+    # Written before the checks: a backend starting now sees it, or is seen here.
+    Write-PidFile $RestorePid (Get-Process -Id $PID)
+    Push-Location $BackendDir
+    try {
+        if (Get-PidFile $ForegroundPid) {
+            Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
+            exit 1
+        }
+        Stop-BackgroundBackend
+        if (Test-Url 'http://127.0.0.1:8000/api/health') {
+            Write-Host 'A backend still answers on port 8000: stop it (Ctrl+C in its window), then run this again.' -ForegroundColor Yellow
+            exit 1
+        }
+        uv run python -m app.storage.backup @BackupArgs
+        exit $LASTEXITCODE
+    } finally {
+        Pop-Location
+        Remove-Item $RestorePid -ErrorAction SilentlyContinue
+    }
 }

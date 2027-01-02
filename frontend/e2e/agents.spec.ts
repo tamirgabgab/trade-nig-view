@@ -57,7 +57,8 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
       timeout: 60_000,
     });
   } else {
-    await expect(view.getByRole('heading', { name: 'No edge found: hold the index' })).toBeVisible({
+    const none = view.getByRole('region', { name: 'No edge found: hold the index' });
+    await expect(none).toContainText(/Rule: .+ It failed (?:in both|out of sample|on the holdout)\./, {
       timeout: 60_000,
     });
   }

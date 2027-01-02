@@ -126,8 +126,8 @@ divisor stays 5 even though four recommendations hold: the fifth's share is cash
 
 **The exposure limit.** If all five recommendations had $\sigma = 5\,\%$, each would ask 40,000. The per-symbol limit
 trims each to 25,000 (125,000 in all). The exposure room is 100,000, so each is scaled by
-$100{,}000 / 125{,}000 = 0.8$ to 20,000. The **Cut by** column says "per-symbol limit": it names the first limit that
-cut the entry, and the amount is after all of them.
+$100{,}000 / 125{,}000 = 0.8$ to 20,000. The **Cut by** column says "per-symbol limit, exposure limit": both cut it,
+in that order, and the amount is after both.
 
 ### An account's entries
 
@@ -157,7 +157,8 @@ switch trips. A `kill` row is written with that drawdown, each sleeve exits at i
   positions, today's change, the fall from the peak, and how many entries were blocked or trimmed, by limit.
 - **A `block` row** in the journal names the limit and the dollars asked and given. A given of 0 is "blocked"; a
   given above 0 is "trimmed". A daily loss `stop` row shows the day's change.
-- **Cut by** on the **Capital split** is the same idea for a plan: the limit that cut a recommendation's share.
+- **Cut by** on the **Capital split** is the same idea for a plan: every limit that cut a recommendation's share. An
+  account's `block` row and the Risk card's counts name the first one only.
 - **The kill switch is for good.** After it the account enters nothing and holds nothing. It cannot be paused or
   resumed. **Reset** retires it (it stays in the history) and starts a new account; **Retire** ends it.
 - **Notes.** A daily loss stop and the kill switch each make a note, shown as a message and, with the page hidden,

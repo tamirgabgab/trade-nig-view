@@ -145,7 +145,10 @@ export function TicketView({
         As of the close of {when(t.time)}: {formatPrice(t.close, 2)}
       </p>
       <dl className={styles.list} aria-label="Key numbers">
-        <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
+        <Row
+          term={t.action === 'close' ? 'Fee to get out' : 'Expected value after costs'}
+          value={signedPercent(t.expected_value)}
+        />
         {e && (
           <>
             <Row

@@ -4,15 +4,20 @@ edge, a ticket's order, size and exits, a past day's board marked in-sample, the
 from __future__ import annotations
 
 import math
+from datetime import date
 from typing import Any, cast
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.recommendations import no_edge_of
+from app.api.strategies import Evidence, SavedModel, WalkOf
+from app.backtest.account import AgainstHolding, Role
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 from tests.api.test_leaderboard import URL as BOARDS
 from tests.api.test_leaderboard import finish, long_term, synthetic
+from tests.unit.test_account import _account
 
 URL = "/api/recommendations"
 #: Long on every bar: each symbol is held, so the board orders them by the forecast alone.
@@ -106,12 +111,12 @@ def test_a_planted_edge_ranks_first(client: TestClient) -> None:
     assert [a["symbol"] for a in equal["allocations"]] == [t["symbol"] for t in tickets]
     for a in equal["allocations"]:
         assert (a["asked_pct"], a["amount"]) == (pytest.approx(20), pytest.approx(20_000))
-        assert (a["units"], a["cut"]) == (None, None)  # held: no entry to size
+        assert (a["units"], a["cut"]) == (None, [])  # held: no entry to size
     assert equal["cash"] == pytest.approx(20_000)
     # A volatility of 5 % a year asks about 40 % each: each trimmed to the symbol's 25 %.
     for a in parity["allocations"]:
         assert a["asked_pct"] > 25
-        assert (a["amount"], a["cut"]) == (pytest.approx(25_000), "max_symbol")
+        assert (a["amount"], a["cut"]) == (pytest.approx(25_000), ["max_symbol"])
     assert parity["cash"] == pytest.approx(0, abs=1e-6)
 
 
@@ -174,6 +179,57 @@ def test_a_model_that_does_not_beat_buy_and_hold_shows_no_edge(client: TestClien
     evidence = board["evidence"]
     assert evidence["beat"] * 2 <= evidence["scored"]
     assert [s["symbol"] for s in evidence["symbols"]] == walks
+    # Where it fails is what named it (AG13): at least one period, by the account it was judged on.
+    no_edge = board["no_edge"]
+    assert no_edge["fails_out_of_sample"] or no_edge["fails_holdout"]
+    assert no_edge["risk_fall_pct"] is None
+    for fails, account in (("out_of_sample", "account"), ("holdout", "holdout_account")):
+        mine, held = (evidence[account][k]["cagr"] for k in ("strategy", "buy_and_hold"))
+        assert no_edge[f"fails_{fails}"] == (mine <= held)
+
+
+GOOD, BAD = _account((0.12, 0.9, -0.2), HELD := (0.10, 0.6, -0.5)), _account((0.1, 0.6, -0.5), HELD)
+
+
+def _evidence(role: Role | None, **fields: Any) -> SavedModel:
+    """A saved model of ``role``, its run's fall 50 %; 3 of 4 symbols beat it in both periods."""
+    counts = {"beat": 3, "scored": 4, "holdout_beat": 3, "holdout_symbols": 4}
+    shared = {"family": "f", "side": "long", "median_dsr": None, "trades": 9, "symbols": []}
+    return SavedModel(
+        data_until=date(2020, 1, 1),
+        evidence=Evidence.model_validate(shared | counts | {"role": role} | fields),
+        walk=WalkOf(family="f", symbols=[], config={"risk_fall_pct": 50}, holdout=0),
+    )
+
+
+@pytest.mark.parametrize("role", ["beat", "risk"])
+def test_why_a_model_has_no_edge_is_the_period_its_account_fails(role: Role) -> None:
+    fall = 50 if role == "risk" else None
+
+    def fails(oos: AgainstHolding | None, held: AgainstHolding | None) -> tuple[bool, bool]:
+        got = no_edge_of(_evidence(role, account=oos, holdout_account=held))
+        assert got is not None
+        assert got.risk_fall_pct == fall
+        return got.fails_out_of_sample, got.fails_holdout
+
+    assert [fails(a, b) for a in (GOOD, BAD) for b in (GOOD, BAD)] == [
+        (False, False), (False, True), (True, False), (True, True),
+    ]  # fmt: skip
+    assert fails(BAD, None) == (True, False)  # no account, nothing to judge: no period named
+
+
+def test_why_a_model_of_before_roles_has_no_edge_is_half_its_symbols() -> None:
+    def fails(**counts: int) -> tuple[bool, bool]:
+        got = no_edge_of(_evidence(None, account=BAD, holdout_account=BAD, **counts))
+        assert got is not None
+        return got.fails_out_of_sample, got.fails_holdout
+
+    assert (fails(), fails(beat=2), fails(holdout_beat=2)) == (
+        (False, False),
+        (True, False),  # exactly half is not more than half
+        (False, True),
+    )
+    assert no_edge_of(SavedModel(data_until=date(2020, 1, 1))) is None  # saved before AG1b
 
 
 def test_a_profile_without_a_model_and_an_unknown_model(client: TestClient) -> None:

@@ -9264,9 +9264,9 @@ export interface components {
             units: number | null;
             /**
              * Cut
-             * @description The limit that cut it
+             * @description The limits that cut it, in their order; empty: none
              */
-            cut: ("daily_loss" | "max_positions" | "max_symbol" | "max_exposure") | null;
+            cut: ("daily_loss" | "max_positions" | "max_symbol" | "max_exposure")[];
         };
         /**
          * AppMessage
@@ -10436,6 +10436,8 @@ export interface components {
             data_until: string | null;
             /** @description Null: saved before AG1b */
             evidence: components["schemas"]["Evidence"] | null;
+            /** @description Null: an edge, or no evidence */
+            no_edge?: components["schemas"]["NoEdge"] | null;
             /**
              * Capital
              * @description Each ticket is sized on 1/count of it
@@ -30059,6 +30061,22 @@ export interface components {
              * @description In the second period: 1 is the best
              */
             place: number;
+        };
+        /**
+         * NoEdge
+         * @description Why a model gives no ticket: where its evidence fails what its role asks (``beats``). A
+         *     period with no account to judge fails neither way.
+         */
+        NoEdge: {
+            /** Fails Out Of Sample */
+            fails_out_of_sample: boolean;
+            /** Fails Holdout */
+            fails_holdout: boolean;
+            /**
+             * Risk Fall Pct
+             * @description The deepest fall its run allowed, % of holding's; null: not a model that cuts risk
+             */
+            risk_fall_pct: number | null;
         };
         /** Note */
         Note: {

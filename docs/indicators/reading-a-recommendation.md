@@ -82,6 +82,9 @@ A Position-profile model's recommendations at the default capital of $100,000. T
   +0.62 %. For a long entry $k = 2$: $EV = 0.62 + 100 \cdot 2 \cdot \ln(1 - 0.0005) = +0.52\,\%$. The same forecast on a
   short would give $-0.62 - 0.10 = -0.72\,\%$; on a position already held ($k = 1$) it gives $+0.57\,\%$. An expected
   return of +0.05 % gives -0.05 %: the costs eat it.
+- **A close.** It leaves no position ($s = 0$), so the forecast drops out and what is left is one fill's cost, $-0.05\,\%$.
+  The list and the recommendation call it by its name, **Fee** and **Fee to get out**: it says what closing costs, not
+  what the trade is expected to lose.
 - **Evidence, one trial.** The model's out-of-sample Sharpe ratio is 1.5 over 3 years (756 daily bars). Had it been the
   only configuration tried, its Deflated Sharpe would be 0.995.
 - **Evidence, 100 trials.** Suppose 100 configurations of the same rules were run on the symbol, their annual Sharpe
@@ -183,7 +186,9 @@ The context is shown beside the order; it changes no number above, unless the mo
 - **Bar not final yet:** the last bar is provisional and may still change when the final data arrive. See
   [Backtest vs live](learn:backtest-vs-live).
 - **No edge found: hold the index:** the model does not beat buy-and-hold (or does not cut risk, when it was run for
-  that), so it gives no recommendation, and the tab shows its evidence instead. That is an answer, not a gap.
+  that), so it gives no recommendation, and the tab shows the rule, where the model failed it and its evidence instead.
+  That is an answer, not a gap. It must pass **both** out of sample and on the holdout: a model that passes one of them
+  is still "no edge".
 
 ### The filter line and the Why
 

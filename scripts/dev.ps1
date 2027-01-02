@@ -37,6 +37,9 @@ function Start-ChartLab {
     # stopped, and it stays off while this window is open (its PID file).
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
     Write-PidFile $ForegroundPid (Get-Process -Id $PID)
+    if (Get-PidFile $RestorePid) {
+        throw 'A backup is being put back in another window. Finish it there, then open ChartLab again.'
+    }
     Stop-BackgroundBackend
 
     # A ChartLab started another way (python -m app.serve in a terminal) answers still: use it.

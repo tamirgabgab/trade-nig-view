@@ -51,7 +51,7 @@ def test_n_sizes_each_ticket_and_the_portfolio(client: TestClient) -> None:
     equal, parity = board["portfolios"]
     for a in equal["allocations"]:  # a half each, cut to the Position profile's 25 % a symbol
         assert (a["asked_pct"], a["amount"]) == (pytest.approx(50), pytest.approx(25_000))
-        assert a["cut"] == "max_symbol"
+        assert a["cut"] == ["max_symbol"]
     assert parity["target_volatility_pct"] == 4
     # 4 % / (2 x 5 %) = 40 % each asked, cut to the symbol's 25 %.
     assert all(a["asked_pct"] > 25 for a in parity["allocations"])
@@ -74,6 +74,37 @@ def test_the_board_s_limits_are_settings(client: TestClient) -> None:
     parity = _board(client)["portfolios"][1]
     assert parity["limits"]["max_symbol_pct"] == 10
     assert all(a["amount"] == pytest.approx(10_000) for a in parity["allocations"])
+
+
+@pytest.mark.parametrize(
+    ("limits", "amount", "cut"),
+    [
+        ({"max_symbol_pct": 15, "max_exposure_pct": 40}, 10_000, ["max_symbol", "max_exposure"]),
+        ({"max_symbol_pct": 15, "max_exposure_pct": 60}, 15_000, ["max_symbol"]),
+        ({"max_symbol_pct": 15, "max_exposure_pct": None}, 15_000, ["max_symbol"]),
+        ({"max_symbol_pct": None, "max_exposure_pct": 40}, 10_000, ["max_exposure"]),
+        ({"max_symbol_pct": None, "max_exposure_pct": None}, 20_000, []),
+    ],
+)
+def test_the_board_names_every_limit_that_cut_an_entry(
+    client: TestClient, limits: dict[str, float | None], amount: float, cut: list[str]
+) -> None:
+    """Four tickets ask for a fifth of 100,000 each (AG13)."""
+    _four(client)
+    settings = client.get("/api/settings").json()["settings"]["agents"]["limits"]
+    _agents(client, limits=settings | {"position": settings["position"] | limits})
+    equal = _board(client)["portfolios"][0]["allocations"]
+    assert [(a["amount"], a["cut"]) for a in equal] == [(pytest.approx(amount), cut)] * 4
+
+
+def test_the_cash_running_out_is_no_limit(client: TestClient) -> None:
+    _four(client)
+    settings = client.get("/api/settings").json()["settings"]["agents"]["limits"]
+    off = {"max_symbol_pct": 30, "max_exposure_pct": None}
+    _agents(client, limits=settings | {"position": settings["position"] | off})
+    parity = _board(client)["portfolios"][1]["allocations"]  # each asks for over 30 %
+    assert [a["amount"] for a in parity] == [pytest.approx(x) for x in (3e4, 3e4, 3e4, 1e4)]
+    assert all(a["cut"] == ["max_symbol"] for a in parity)
 
 
 def test_the_filter_off_hides_the_line_and_computes_nothing(client: TestClient) -> None:

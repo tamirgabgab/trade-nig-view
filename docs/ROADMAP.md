@@ -741,6 +741,9 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
   version, so none moves without one (the review's Open 4) — done 2027-01-01 (ADR 0332)
 - [x] AG12 — HRP's weights are the same on every computer: where all the correlations are equal the names decide the
   order, as documented, and not the processor's rounding (the review's Open 11) — done 2027-01-02 (ADR 0333)
+- [x] AG13 — a restore or a rollback of `app.db` keeps the hidden backend and the desktop icon off until it ends; the
+  Capital split names every limit that cut an entry, a Close shows its fee by name, and "No edge found" says the rule
+  and where the model failed it (the review's Open 1, 7, 8, 9) — done 2027-01-02 (ADR 0334)
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every

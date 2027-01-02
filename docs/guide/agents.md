@@ -138,8 +138,11 @@ run leaves after its last close is the recommendation: an order waiting, or a po
   within each, the higher expected value first (a recommendation with none last), then the model's holdout result on
   the symbol above buy-and-hold. The evidence is shown but does not reorder.
 - **No edge found: hold the index:** a model saved "(does not beat buy-and-hold)" or "(does not cut risk)" gives no
-  recommendation. The tab shows its evidence instead (out-of-sample and holdout symbols that beat buy-and-hold, its
-  account's return and deepest fall against holding's, the median Deflated Sharpe),
+  recommendation. The tab says the **Rule** it was judged by and where it failed (out of sample, on the holdout or in
+  both). A model run to beat the index: on one account of its symbols, a higher return a year than holding them. One
+  run to cut risk: a better Sharpe than holding them, and a deepest fall within its run's share of holding's. One saved
+  before those roles: more than half its symbols beat holding them. Below are its evidence (out-of-sample and holdout
+  symbols that beat buy-and-hold, its account's return and deepest fall against holding's, the median Deflated Sharpe)
   and **Open the leaderboard**, which opens the Strategy tab to run it again.
 - "Nothing to do on the model's symbols": every symbol is flat with no order.
 
@@ -208,7 +211,8 @@ does not tell you.
     where $s$ is the side the recommendation leaves (1 long, −1 short, 0 flat), $E$ the expected return, $c$ a fill's
     cost as the engine prices a decision (the commission and the slippage, a fraction of the price; a recommendation
     pays the default commission and no slippage) and $k$ the fills still to pay: 2 for an entry and its exit, 3 for a
-    reversal, 1 for a close or a held position's exit.
+    reversal, 1 for a close or a held position's exit. A close leaves no position, so its number is the fill's cost
+    alone: it is called **Fee to get out** (**Fee** in the list).
   - **Meta-label filter:** whether the [filter](#the-meta-label-filter) would take the trade or pass on it, its
     P(earn), its model and the model's events per parameter ("Take (P(earn) 61.00%, GAM, EPV 14.20); shown only"). An
     entry's at the last close, a held position's at the close before its entry; none for a close. "No filter: Not
@@ -278,8 +282,8 @@ entry or a position held), through the profile's [limits](#limits-and-the-kill-s
   volatility forecast a year at the last close, so a calm symbol gets more than a wild one. "no forecast": the symbol
   has too few bars for one.
 - **The table:** each symbol's weight asked (% of the capital), the dollars after the limits, the units at those
-  dollars (an entry's; "—" for a position held), and **Cut by**: the limit that cut it (the per-symbol limit, the
-  positions limit or the exposure limit).
+  dollars (an entry's; "—" for a position held), and **Cut by**: every limit that cut it (the per-symbol limit, the
+  positions limit, the exposure limit). The per-symbol limit and then the exposure can both cut one.
 - **Cash left:** what no recommendation takes.
 
 Under the recommendations, **Forecast calibration** checks the forecast behind each recommendation's **Chance up**:
@@ -795,15 +799,13 @@ Get-Content data\agents-background.log.err -Tail 30
 
 **7. Backups.** The backend backs up `app.db`, which holds the accounts and their journals, once a day while it runs,
 the hidden one too ([Backups](learn:guide-data#backups)). `.\scripts\backup.ps1` makes one now. To put one back,
-close ChartLab; in the task's hours, remove the task first, or it starts the hidden backend again within a minute
-while the restore runs, then install it again:
+close ChartLab and run the restore. Until it ends (or its window is closed) the task starts no hidden backend, and the
+desktop icon says a backup is being put back instead of opening:
 
 ```powershell
 cd $HOME\chartlab
 .\scripts\backup.ps1               # a backup now
-.\scripts\install-agents.ps1 -Remove
 .\scripts\restore.ps1              # pick a number, then y
-.\scripts\install-agents.ps1
 ```
 
 **8. When the computer was off or asleep.** Nothing decides while no backend runs. The first run after (the task's

@@ -188,6 +188,25 @@ jobs:
           .\scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 exit $LASTEXITCODE" }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
+          # No backend starts while one is put back (ADR 0334): its lock is gone by now, and while
+          # it is held (by this shell) the icon refuses, a second restore too, and the accounts'
+          # background task starts none. A lock whose process is gone holds nothing.
+          . .\scripts\_common.ps1
+          if (Test-Path $RestorePid) { throw 'the restore left its lock' }
+          Write-PidFile $RestorePid (Get-Process -Id $PID)
+          $said = powershell -NoProfile -File scripts\dev.ps1 -NoUpdate | Out-String
+          if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "dev.ps1 during a restore: exit $LASTEXITCODE, $said" }
+          if (Test-Path $ForegroundPid) { throw 'dev.ps1 left its PID file' }
+          powershell -NoProfile -File scripts\restore.ps1 -From $made[0].Name -Yes
+          if ($LASTEXITCODE -ne 1) { throw "a second restore: exit $LASTEXITCODE" }
+          $task = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\agents-background.ps1', '-Always' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 15
+          if ($task.HasExited) { throw 'the background task stopped' }
+          if (Test-Path $BackgroundPid) { throw 'the background task started a backend during a restore' }
+          taskkill /PID $task.Id /T /F | Out-Null
+          Set-Content $RestorePid "$PID 1" -Encoding ascii
+          .\scripts\restore.ps1 -From $made[0].Name -Yes
+          if ($LASTEXITCODE -ne 0) { throw "restore.ps1 beside a stale lock: exit $LASTEXITCODE" }
           # DH1: with a password the second copy is encrypted, and a new computer (another data
           # folder) restores it from there.
           $env:BACKUP_PASSWORD = 'made-up-for-this-run'
@@ -218,6 +237,7 @@ jobs:
           if (@(Get-ChildItem "$d\backups" -Filter 'app-v1-to-v2-*.db').Count -ne 1) { throw 'no backup before the upgrade' }
           .\scripts\rollback.ps1 -Yes
           if ($LASTEXITCODE -ne 0) { throw "rollback.ps1 exit $LASTEXITCODE" }
+          if (Test-Path data\restore.pid) { throw 'the rollback left its lock' }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
           Push-Location backend
           $v = uv run python -c "from pathlib import Path; from app.storage.schema import file_version; print(file_version(Path(r'$d\app.db')))"

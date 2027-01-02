@@ -122,7 +122,8 @@ after that, so a PC that is off for a week gets its backup the next time the app
 - `.\scripts\backup.ps1` backs up by hand (`-Bars` for `bars.db` too), safe while the app runs.
 - `.\scripts\restore.ps1` puts one back: it lists the backups (when, the size, and for `app.db` how many strategies,
   accounts, watchlists and layouts it holds), asks which, and asks to confirm. ChartLab must be closed: it refuses
-  while the icon's window is open, and stops the hidden backend (the scheduled task starts it again). The file it
+  while the icon's window is open, and stops the hidden backend. Until it ends neither starts (the icon says a backup
+  is being put back); then the scheduled task starts the hidden one again. The file it
   replaces is never deleted: it becomes `data\app-replaced-<time>.db`, with its `-wal` and `-shm`.
 - **From the second folder**, also on a new computer: `.\scripts\restore.ps1 -Folder "<the folder>"`. An encrypted copy
   is opened with `.env`'s password, or asks for it. A wrong one changes nothing. On a new computer

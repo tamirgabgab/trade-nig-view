@@ -175,7 +175,8 @@ cd $HOME\chartlab
 ```
 
 "ChartLab is open: close its window first" means the desktop icon's window still runs; "A backend still answers
-on port 8000" means another one does (a `.\scripts\dev.ps1` window): stop it with `Ctrl+C`.
+on port 8000" means another one does (a `.\scripts\dev.ps1` window): stop it with `Ctrl+C`. "A backup is being put back
+in another window" means a restore or a rollback still waits there: answer its question, or close that window.
 [Backups](learn:guide-data#backups) tells how they are made and kept.
 
 ### The accounts do not move

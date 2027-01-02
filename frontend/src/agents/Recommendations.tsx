@@ -4,7 +4,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useAccounts, useStoredBoard } from '../api/accounts.ts';
 import { useBoard, type Board } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
-import { errorText } from '../api/client.ts';
+import { errorText, type Schemas } from '../api/client.ts';
 import { useEvaluation } from '../api/evaluation.ts';
 import { fetchStrategy, useProfiles } from '../api/strategies.ts';
 import { formatDay } from '../components/calendar.ts';
@@ -39,6 +39,23 @@ function openLeaderboard() {
   useUiStore.getState().setView('chart');
 }
 
+/** What the model had to do, and the period it did not do it in (`app.api.recommendations`). */
+function ruleText(
+  { fails_out_of_sample: oos, fails_holdout: holdout, risk_fall_pct: fall }: Schemas['NoEdge'],
+  role: string | null,
+): string {
+  const rule =
+    role === null
+      ? 'more than half its symbols beat holding them'
+      : `on one account of its symbols, ${
+          fall === null
+            ? 'a higher return a year than holding them'
+            : `a better Sharpe than holding them and a deepest fall of at most ${format(fall, 'percent')} of holding’s`
+        }`;
+  const failed = oos && holdout ? 'in both' : oos ? 'out of sample' : 'on the holdout';
+  return `Rule: ${rule}, both out of sample and on the holdout.${oos || holdout ? ` It failed ${failed}.` : ''}`;
+}
+
 /** What a board with no ticket says: no model, no edge, or nothing to do. */
 function Empty({ board, label }: { board: Board; label: string }) {
   if (board.model === null) {
@@ -62,9 +79,10 @@ function Empty({ board, label }: { board: Board; label: string }) {
       <section className={styles.noEdge} aria-labelledby="no-edge">
         <h2 id="no-edge">No edge found: hold the index</h2>
         <p>
-          {board.model} {noEdgeText(board.model)} out of sample and on the holdout, so it gives no
-          recommendation. Buying and holding an index fund is the plan this evidence supports.
+          {board.model} {noEdgeText(board.model)}, so it gives no recommendation. Buying and holding
+          an index fund is the plan this evidence supports.
         </p>
+        {board.no_edge && e && <p>{ruleText(board.no_edge, e.role ?? null)}</p>}
         {e && (
           <p className={styles.muted}>
             {e.family}: beat buy-and-hold on {e.beat} of {e.scored} symbols out of sample and{' '}
@@ -298,8 +316,13 @@ export function Recommendations() {
                         <span className={styles.itemHead}>
                           <strong>{symbolName(t.symbol)}</strong>
                           <Badge tone={actionTone(t.action)}>{actionWord(t)}</Badge>
-                          <span className={styles.ev} title="Expected value after costs">
-                            EV {signedPercent(t.expected_value)}
+                          <span
+                            className={styles.ev}
+                            title={
+                              t.action === 'close' ? 'Fee to get out' : 'Expected value after costs'
+                            }
+                          >
+                            {t.action === 'close' ? 'Fee' : 'EV'} {signedPercent(t.expected_value)}
                           </span>
                         </span>
                         <span className={styles.muted}>{listLine(t, when)}</span>

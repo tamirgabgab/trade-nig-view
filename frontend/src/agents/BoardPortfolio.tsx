@@ -25,7 +25,7 @@ const CUTS: Record<string, string> = {
 /**
  * The board's recommended portfolio (AG4, ADR 0094): the capital over the tickets that leave a
  * position, equally (1/N each, N the board's count) or by risk parity, through the profile's limits; each one's
- * dollars and units, the limit that cut it, and the cash left.
+ * dollars and units, the limits that cut it, and the cash left.
  */
 export function BoardPortfolio({ board }: { board: Board }) {
   const [weighting, setWeighting] = useState<Weighting>('equal');
@@ -57,7 +57,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
               <td>{a.asked_pct != null ? format(a.asked_pct, 'percent') : 'no forecast'}</td>
               <td>{format(a.amount, 'money')}</td>
               <td>{a.units != null ? unitsNumber(a.units) : '—'}</td>
-              <td>{a.cut != null ? (CUTS[a.cut] ?? a.cut) : ''}</td>
+              <td>{a.cut.map((c) => CUTS[c] ?? c).join(', ')}</td>
             </tr>
           ))}
         </tbody>

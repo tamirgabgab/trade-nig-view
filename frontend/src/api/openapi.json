@@ -24017,22 +24017,18 @@
             "description": "The entry's units at that amount; null: no size"
           },
           "cut": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "daily_loss",
-                  "max_positions",
-                  "max_symbol",
-                  "max_exposure"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "daily_loss",
+                "max_positions",
+                "max_symbol",
+                "max_exposure"
+              ]
+            },
+            "type": "array",
             "title": "Cut",
-            "description": "The limit that cut it"
+            "description": "The limits that cut it, in their order; empty: none"
           }
         },
         "type": "object",
@@ -26647,6 +26643,17 @@
               }
             ],
             "description": "Null: saved before AG1b"
+          },
+          "no_edge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoEdge"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: an edge, or no evidence"
           },
           "capital": {
             "type": "number",
@@ -68966,6 +68973,38 @@
           "place"
         ],
         "title": "NextOut"
+      },
+      "NoEdge": {
+        "properties": {
+          "fails_out_of_sample": {
+            "type": "boolean",
+            "title": "Fails Out Of Sample"
+          },
+          "fails_holdout": {
+            "type": "boolean",
+            "title": "Fails Holdout"
+          },
+          "risk_fall_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Fall Pct",
+            "description": "The deepest fall its run allowed, % of holding's; null: not a model that cuts risk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fails_out_of_sample",
+          "fails_holdout",
+          "risk_fall_pct"
+        ],
+        "title": "NoEdge",
+        "description": "Why a model gives no ticket: where its evidence fails what its role asks (``beats``). A\nperiod with no account to judge fails neither way."
       },
       "Note": {
         "properties": {

@@ -4,6 +4,7 @@ on the same bars, its shekels, pause, retire, the notes, the late summary and th
 
 from __future__ import annotations
 
+import json
 import threading
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -456,6 +457,14 @@ def test_update_now_is_the_step_and_the_board_is_stored(
     found = _state(api).agent_boards.get("position")
     assert found is not None
     assert all("filter" not in t for t in found[1]["board"]["tickets"])
+    # A board stored before AG13 holds one limit's name, or null: it is read still.
+    old = json.loads(json.dumps(found[1]))
+    (split,) = (p for p in old["board"]["portfolios"] if p["weighting"] == "equal")
+    line = {"symbol": "A", "asked_pct": 30, "amount": 1, "units": None}
+    split["allocations"] = [line | {"cut": "max_symbol"}, line | {"cut": None}]
+    _state(api).agent_boards.put("position", found[0], old)
+    stored = api.get("/api/accounts/boards/position").json()["board"]["portfolios"][0]
+    assert [a["cut"] for a in stored["allocations"]] == [["max_symbol"], []]
     # A newer model: the account's is still the one read; once retired, the newest is, and the
     # stored board is not served until a step makes it again.
     found = _state(api).strategies.get(MODEL)
