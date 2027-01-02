@@ -24,7 +24,14 @@ import styles from './Agents.module.css';
 import { BoardCalibrationLine } from './BoardCalibrationLine.tsx';
 import { BoardPortfolio } from './BoardPortfolio.tsx';
 import { FilterCard } from './FilterCard.tsx';
-import { actionTone, actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
+import {
+  actionTone,
+  actionWord,
+  barDay,
+  listLine,
+  signedPercent,
+  valueTerm,
+} from './ticketText.ts';
 import { TicketView } from './TicketView.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Button } from '../components/Button.tsx';
@@ -52,8 +59,9 @@ function ruleText(
             ? 'a higher return a year than holding them'
             : `a better Sharpe than holding them and a deepest fall of at most ${format(fall, 'percent')} of holding’s`
         }`;
-  const failed = oos && holdout ? 'in both' : oos ? 'out of sample' : 'on the holdout';
-  return `Rule: ${rule}, both out of sample and on the holdout.${oos || holdout ? ` It failed ${failed}.` : ''}`;
+  const both = `Rule: ${rule}, both out of sample and on the holdout.`;
+  if (!oos && !holdout) return both;
+  return `${both} It failed ${oos && holdout ? 'in both' : oos ? 'out of sample' : 'on the holdout'}.`;
 }
 
 /** What a board with no ticket says: no model, no edge, or nothing to do. */
@@ -316,12 +324,7 @@ export function Recommendations() {
                         <span className={styles.itemHead}>
                           <strong>{symbolName(t.symbol)}</strong>
                           <Badge tone={actionTone(t.action)}>{actionWord(t)}</Badge>
-                          <span
-                            className={styles.ev}
-                            title={
-                              t.action === 'close' ? 'Fee to get out' : 'Expected value after costs'
-                            }
-                          >
+                          <span className={styles.ev} title={valueTerm(t)}>
                             {t.action === 'close' ? 'Fee' : 'EV'} {signedPercent(t.expected_value)}
                           </span>
                         </span>

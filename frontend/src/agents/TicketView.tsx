@@ -24,6 +24,7 @@ import {
   summaryLine,
   unitsText,
   validText,
+  valueTerm,
 } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { familyVerdict } from '../components/familyText.ts';
@@ -145,10 +146,7 @@ export function TicketView({
         As of the close of {when(t.time)}: {formatPrice(t.close, 2)}
       </p>
       <dl className={styles.list} aria-label="Key numbers">
-        <Row
-          term={t.action === 'close' ? 'Fee to get out' : 'Expected value after costs'}
-          value={signedPercent(t.expected_value)}
-        />
+        <Row term={valueTerm(t)} value={signedPercent(t.expected_value)} />
         {e && (
           <>
             <Row

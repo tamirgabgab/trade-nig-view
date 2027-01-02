@@ -153,6 +153,10 @@ export function summaryLine(t: Ticket): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+/** What a ticket's `expected_value` is: a close leaves no position, so the fee alone. */
+export const valueTerm = (t: Ticket) =>
+  t.action === 'close' ? 'Fee to get out' : 'Expected value after costs';
+
 /** The list's one line of the order. */
 export function listLine(t: Ticket, when: (time: string | number) => string): string {
   if (t.action === 'hold' && t.held) {
