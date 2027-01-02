@@ -161,7 +161,8 @@ function Invoke-Restore([string[]]$BackupArgs) {
         exit $LASTEXITCODE
     } finally {
         Pop-Location
-        Remove-OwnPidFile $RestorePid
+        # Last its own: without it the icon would take the other for an open ChartLab.
         Remove-OwnPidFile $ForegroundPid
+        Remove-OwnPidFile $RestorePid
     }
 }

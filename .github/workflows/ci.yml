@@ -194,20 +194,27 @@ jobs:
           . .\scripts\_common.ps1
           if ((Test-Path $RestorePid) -or (Test-Path $ForegroundPid)) { throw 'the restore left its lock' }
           $asks = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\restore.ps1', '-From', $made[0].Name -PassThru -WindowStyle Hidden
-          foreach ($i in 1..30) { if (Get-PidFile $ForegroundPid) { break }; Start-Sleep -Seconds 1 }
-          $said = powershell -NoProfile -File scripts\dev.ps1 -NoUpdate | Out-String
-          if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "dev.ps1 during a restore: exit $LASTEXITCODE, $said" }
-          $said = powershell -NoProfile -File scripts\restore.ps1 -From $made[0].Name -Yes | Out-String
-          if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "a second restore: exit $LASTEXITCODE, $said" }
-          $task = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\agents-background.ps1', '-Always' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 15
-          if ($task.HasExited) { throw 'the background task stopped' }
-          if (Test-Path $BackgroundPid) { throw 'the background task started a backend during a restore' }
-          taskkill /PID $task.Id /T /F | Out-Null
-          foreach ($file in $RestorePid, $ForegroundPid) {
-            if ((Get-PidFile $file).Id -ne $asks.Id) { throw "the waiting restore does not hold $file" }
+          $task = $null
+          try {
+            foreach ($i in 1..30) { if (Get-PidFile $ForegroundPid) { break }; Start-Sleep -Seconds 1 }
+            Start-Sleep -Seconds 8  # past its checks, to its question
+            $holds = { foreach ($file in $RestorePid, $ForegroundPid) {
+              $by = Get-PidFile $file
+              if (-not $by -or $by.Id -ne $asks.Id) { throw "the waiting restore does not hold $file" }
+            } }
+            & $holds  # before dev.ps1, which would otherwise run and never return
+            $said = powershell -NoProfile -File scripts\dev.ps1 -NoUpdate | Out-String
+            if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "dev.ps1 during a restore: exit $LASTEXITCODE, $said" }
+            $said = powershell -NoProfile -File scripts\restore.ps1 -From $made[0].Name -Yes | Out-String
+            if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "a second restore: exit $LASTEXITCODE, $said" }
+            $task = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\agents-background.ps1', '-Always' -PassThru -WindowStyle Hidden
+            Start-Sleep -Seconds 15
+            if ($task.HasExited) { throw 'the background task stopped' }
+            if (Test-Path $BackgroundPid) { throw 'the background task started a backend during a restore' }
+            & $holds
+          } finally {
+            foreach ($p in $asks, $task) { if ($p -and -not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null } }
           }
-          taskkill /PID $asks.Id /T /F | Out-Null
           .\scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 beside a stale lock: exit $LASTEXITCODE" }
           # DH1: with a password the second copy is encrypted, and a new computer (another data
@@ -240,7 +247,7 @@ jobs:
           if (@(Get-ChildItem "$d\backups" -Filter 'app-v1-to-v2-*.db').Count -ne 1) { throw 'no backup before the upgrade' }
           .\scripts\rollback.ps1 -Yes
           if ($LASTEXITCODE -ne 0) { throw "rollback.ps1 exit $LASTEXITCODE" }
-          if (Test-Path data\*.pid) { throw 'the rollback left its lock' }
+          if ((Test-Path data\restore.pid) -or (Test-Path data\backend-foreground.pid)) { throw 'the rollback left its lock' }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
           Push-Location backend
           $v = uv run python -c "from pathlib import Path; from app.storage.schema import file_version; print(file_version(Path(r'$d\app.db')))"

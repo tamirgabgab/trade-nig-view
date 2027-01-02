@@ -41,7 +41,7 @@ if ((Get-Date) -ge $stop) {
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 while ((Get-Date) -lt $stop) {
-    $open = Get-PidFile $ForegroundPid
+    $open = (Get-PidFile $ForegroundPid) -or (Get-PidFile $RestorePid)
     if (-not $open -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
         # 'python -m', not an .exe: Smart App Control blocks uv's launchers.
         $serveArgs = @('run', 'python', '-m', 'app.serve')
@@ -50,7 +50,7 @@ while ((Get-Date) -lt $stop) {
             -RedirectStandardOutput $log -RedirectStandardError "$log.err"
         Write-PidFile $BackgroundPid $backend
         # A ChartLab opened or a restore begun meanwhile looked for this PID too early.
-        if (Get-PidFile $ForegroundPid) { Stop-BackgroundBackend }
+        if ((Get-PidFile $ForegroundPid) -or (Get-PidFile $RestorePid)) { Stop-BackgroundBackend }
     }
     Start-Sleep -Seconds 60
 }
