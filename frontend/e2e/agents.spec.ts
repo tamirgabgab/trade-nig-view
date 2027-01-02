@@ -58,9 +58,12 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     });
   } else {
     const none = view.getByRole('region', { name: 'No edge found: hold the index' });
-    await expect(none).toContainText(/Rule: .+ It failed (?:in both|out of sample|on the holdout)\./, {
-      timeout: 60_000,
-    });
+    await expect(none).toContainText(
+      /Rule: .+ It failed (?:in both|out of sample|on the holdout)\./,
+      {
+        timeout: 60_000,
+      },
+    );
   }
   await page.screenshot({ path: 'test-results/agents-recommendations.png' });
   await expectAccessible(page, 'Recommendations');

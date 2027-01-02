@@ -13,11 +13,12 @@ from fastapi.testclient import TestClient
 
 from app.api.recommendations import no_edge_of
 from app.api.strategies import Evidence, SavedModel, WalkOf
+from app.assistant.claude import ClaudeGuardError, guard
 from app.backtest.account import AgainstHolding, Role
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 from tests.api.test_leaderboard import URL as BOARDS
 from tests.api.test_leaderboard import finish, long_term, synthetic
-from tests.unit.test_account import _account
+from tests.unit.test_account import _account  # pyright: ignore[reportPrivateUsage]
 
 URL = "/api/recommendations"
 #: Long on every bar: each symbol is held, so the board orders them by the forecast alone.
@@ -194,7 +195,13 @@ GOOD, BAD = _account((0.12, 0.9, -0.2), HELD := (0.10, 0.6, -0.5)), _account((0.
 def _evidence(role: Role | None, **fields: Any) -> SavedModel:
     """A saved model of ``role``, its run's fall 50 %; 3 of 4 symbols beat it in both periods."""
     counts = {"beat": 3, "scored": 4, "holdout_beat": 3, "holdout_symbols": 4}
-    shared = {"family": "f", "side": "long", "median_dsr": None, "trades": 9, "symbols": []}
+    shared: dict[str, Any] = {
+        "family": "f",
+        "side": "long",
+        "median_dsr": None,
+        "trades": 9,
+        "symbols": [],
+    }
     return SavedModel(
         data_until=date(2020, 1, 1),
         evidence=Evidence.model_validate(shared | counts | {"role": role} | fields),
@@ -216,6 +223,10 @@ def test_why_a_model_has_no_edge_is_the_period_its_account_fails(role: Role) -> 
         (False, False), (False, True), (True, False), (True, True),
     ]  # fmt: skip
     assert fails(BAD, None) == (True, False)  # no account, nothing to judge: no period named
+    got = no_edge_of(_evidence(role, account=GOOD, holdout_account=BAD))
+    assert got is not None
+    with pytest.raises(ClaudeGuardError):  # a holdout's result: never in a call to Claude
+        guard(got.model_dump_json(), [], holdout=True)
 
 
 def test_why_a_model_of_before_roles_has_no_edge_is_half_its_symbols() -> None:

@@ -46,8 +46,8 @@ def _close(got: Any, want: Any, at: str = "") -> None:
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]
         for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
             if k == "cut":  # one limit's name or null, before AG13: every limit that cut it
-                w = [] if w is None else [w]  # noqa: PLW2901
-            if k not in WALL:
+                _close(got[k], [] if w is None else [w], f"{at}.{k}")
+            elif k not in WALL:
                 _close(got[k], w, f"{at}.{k}")
     elif isinstance(want, list):
         assert len(got) == len(want), at  # pyright: ignore[reportUnknownArgumentType]
