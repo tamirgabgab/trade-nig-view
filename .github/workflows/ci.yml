@@ -197,6 +197,12 @@ jobs:
           $said = powershell -NoProfile -File scripts\dev.ps1 -NoUpdate | Out-String
           if ($LASTEXITCODE -ne 1 -or $said -notmatch 'A backup is being put back') { throw "dev.ps1 during a restore: exit $LASTEXITCODE, $said" }
           if (Test-Path $ForegroundPid) { throw 'dev.ps1 left its PID file' }
+          # The icon's window waits for Enter with its message, and is no open ChartLab meanwhile.
+          $icon = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\dev.ps1', '-NoUpdate', '-Open' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 10
+          if ($icon.HasExited) { throw 'the icon did not wait with its message' }
+          if (Test-Path $ForegroundPid) { throw 'the refused icon counts as an open ChartLab' }
+          taskkill /PID $icon.Id /T /F | Out-Null
           powershell -NoProfile -File scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 1) { throw "a second restore: exit $LASTEXITCODE" }
           $task = Start-Process powershell -ArgumentList '-NoProfile', '-File', 'scripts\agents-background.ps1', '-Always' -PassThru -WindowStyle Hidden
@@ -205,8 +211,22 @@ jobs:
           if (Test-Path $BackgroundPid) { throw 'the background task started a backend during a restore' }
           taskkill /PID $task.Id /T /F | Out-Null
           Set-Content $RestorePid "$PID 1" -Encoding ascii
+          # The accounts' task is stopped while one is put back (its loop can be older than the
+          # lock), and started again after.
+          $loop = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -Command Start-Sleep 600'
+          $system = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount
+          Register-ScheduledTask -TaskName 'ChartLab agents' -Action $loop -Principal $system | Out-Null
+          Start-ScheduledTask -TaskName 'ChartLab agents'
+          Start-Sleep -Seconds 3
+          $first = (Get-ScheduledTaskInfo -TaskName 'ChartLab agents').LastRunTime
           .\scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 beside a stale lock: exit $LASTEXITCODE" }
+          Start-Sleep -Seconds 3
+          $again = (Get-ScheduledTaskInfo -TaskName 'ChartLab agents').LastRunTime
+          $state = (Get-ScheduledTask -TaskName 'ChartLab agents').State
+          if ($again -le $first -or $state -ne 'Running') { throw "the task did not stop and start again: $first, $again, $state" }
+          Stop-ScheduledTask -TaskName 'ChartLab agents'
+          Unregister-ScheduledTask -TaskName 'ChartLab agents' -Confirm:$false
           # DH1: with a password the second copy is encrypted, and a new computer (another data
           # folder) restores it from there.
           $env:BACKUP_PASSWORD = 'made-up-for-this-run'

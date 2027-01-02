@@ -137,12 +137,15 @@ function Invoke-Restore([string[]]$BackupArgs) {
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
     # Written before the checks: a backend starting now sees it, or is seen here.
     Write-PidFile $RestorePid (Get-Process -Id $PID)
+    # The accounts' task, when it runs: its loop can be from before an update, and know no lock.
+    $task = Get-ScheduledTask -TaskName 'ChartLab agents' -ErrorAction SilentlyContinue | Where-Object State -EQ 'Running'
     Push-Location $BackendDir
     try {
         if (Get-PidFile $ForegroundPid) {
             Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
             exit 1
         }
+        if ($task) { Stop-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue }
         Stop-BackgroundBackend
         if (Test-Url 'http://127.0.0.1:8000/api/health') {
             Write-Host 'A backend still answers on port 8000: stop it (Ctrl+C in its window), then run this again.' -ForegroundColor Yellow
@@ -153,5 +156,6 @@ function Invoke-Restore([string[]]$BackupArgs) {
     } finally {
         Pop-Location
         Remove-Item $RestorePid -ErrorAction SilentlyContinue
+        if ($task) { Start-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue }
     }
 }

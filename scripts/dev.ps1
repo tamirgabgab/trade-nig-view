@@ -135,7 +135,17 @@ function Start-ChartLab {
 }
 
 try {
-    Start-ChartLab
+    try {
+        Start-ChartLab
+    } finally {
+        # Before the error below waits to be read: a window that only shows one is no open ChartLab.
+        # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
+        # window closed) names a process that is gone: the background backend reads it as none.
+        $own = Get-PidFile $ForegroundPid
+        if ($own -and $own.Id -eq $PID) {
+            Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
+        }
+    }
 } catch {
     Write-Host ''
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
@@ -144,11 +154,4 @@ try {
         Read-Host 'Press Enter to close this window'
     }
     exit 1
-} finally {
-    # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
-    # window closed) names a process that is gone: the background backend reads it as none.
-    $own = Get-PidFile $ForegroundPid
-    if ($own -and $own.Id -eq $PID) {
-        Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
-    }
 }
