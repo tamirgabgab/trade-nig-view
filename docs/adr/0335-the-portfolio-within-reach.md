@@ -26,6 +26,8 @@
 ## Limits
 - Between Holdings or Performance and another tab, the tabs move by about 75 px, the headline's two heights.
 - The chart still needs the rail or a key to reach Portfolio.
+- The two words take one symbol's room from the market strip. On a window 1280 wide it holds three on a view and two beside the chip (Today, Portfolio and the other pages), so the third of the app's own list
+  (the dollar) is not seen there; from 1366 three fit everywhere, and four from 1440 on a view.
 - A sentence that differs by a word between the overview and a tab is shown twice. Both come from the same functions today, and a test holds the overview's equal to the allocation's.
 
 ## Tests

@@ -123,6 +123,7 @@ test('the market strip: up to four symbols of yours, as many as the bar has room
   await settings.getByLabel('Symbol 3').fill('NVDA');
   await settings.getByLabel('Symbol 4').fill('MSFT');
   await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 800 });
   await expect(strip(page)).toHaveText([/^SPX/, /^BTC/, /^NVDA/, /^MSFT/]);
 
   // The bar never overflows, and a symbol is there whole or not at all.
@@ -137,6 +138,8 @@ test('the market strip: up to four symbols of yours, as many as the bar has room
     fit.push(await strip(page).filter({ visible: true }).count());
   }
   expect(fit[0]).toBe(4);
+  // At 1280 as many as the app's own list has; Today and Portfolio took the fourth's room (DP1).
+  expect(fit[1]).toBe(3);
   expect(fit.at(-1)).toBeLessThan(4);
   expect(fit).toEqual([...fit].sort((x, y) => y - x));
 
