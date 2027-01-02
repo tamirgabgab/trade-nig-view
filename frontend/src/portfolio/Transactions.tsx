@@ -111,15 +111,13 @@ export function Transactions({
     <section className={styles.section} aria-label="Transactions">
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Transactions</h2>
-        <div className={styles.headingTools}>
-          {found.length > 0 && (
-            <ExportButtons
-              name="Transactions"
-              file={['transactions', symbol, kind]}
-              table={() => transactionsTable(found, accountOf)}
-            />
-          )}
-        </div>
+        {found.length > 0 && (
+          <ExportButtons
+            name="Transactions"
+            file={['transactions', symbol, kind]}
+            table={() => transactionsTable(found, accountOf)}
+          />
+        )}
       </div>
       {rows.length > 1 && (
         <div className={styles.bar}>

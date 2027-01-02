@@ -223,22 +223,20 @@ export function PastSales({
       <section className={styles.section} aria-label="After each sale">
         <div className={styles.headingRow}>
           <h2 className={styles.heading}>After each sale</h2>
-          <div className={styles.headingTools}>
-            {data.sales.length > 0 && (
-              <ExportButtons
-                name="Each sale"
-                file={['sales']}
-                table={() =>
-                  salesTable(
-                    data.sales,
-                    currency,
-                    (id) => accounts.find((a) => a.id === id)?.name ?? '',
-                    intoText,
-                  )
-                }
-              />
-            )}
-          </div>
+          {data.sales.length > 0 && (
+            <ExportButtons
+              name="Each sale"
+              file={['sales']}
+              table={() =>
+                salesTable(
+                  data.sales,
+                  currency,
+                  (id) => accounts.find((a) => a.id === id)?.name ?? '',
+                  intoText,
+                )
+              }
+            />
+          )}
         </div>
         {data.sales.length === 0 ? (
           <p className={styles.note}>No sale in the ledger yet.</p>

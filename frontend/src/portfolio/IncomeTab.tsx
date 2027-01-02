@@ -127,15 +127,13 @@ export function IncomeTab() {
           <section className={styles.section} aria-label="Dividends received">
             <div className={styles.headingRow}>
               <h2 className={styles.heading}>Dividends received</h2>
-              <div className={styles.headingTools}>
-                {data.months.length > 0 && (
-                  <ExportButtons
-                    name="Dividends received"
-                    file={['dividends-received']}
-                    table={() => dividendsTable(data.months)}
-                  />
-                )}
-              </div>
+              {data.months.length > 0 && (
+                <ExportButtons
+                  name="Dividends received"
+                  file={['dividends-received']}
+                  table={() => dividendsTable(data.months)}
+                />
+              )}
             </div>
             {data.months.length === 0 ? (
               <p className={styles.note}>No dividend in the ledger yet.</p>
@@ -156,15 +154,13 @@ export function IncomeTab() {
           <section className={styles.section} aria-label="Dividends expected">
             <div className={styles.headingRow}>
               <h2 className={styles.heading}>Dividends expected</h2>
-              <div className={styles.headingTools}>
-                {data.expected.length > 0 && (
-                  <ExportButtons
-                    name="Dividends expected"
-                    file={['dividends-expected']}
-                    table={() => expectedTable(data.expected)}
-                  />
-                )}
-              </div>
+              {data.expected.length > 0 && (
+                <ExportButtons
+                  name="Dividends expected"
+                  file={['dividends-expected']}
+                  table={() => expectedTable(data.expected)}
+                />
+              )}
             </div>
             {data.expected.length === 0 ? (
               <p className={styles.note}>No announced dividend for the next year.</p>
@@ -238,15 +234,13 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         <h2 className={styles.heading}>
           Capital-gains tax by year <Badge tone="warning">Estimated</Badge>
         </h2>
-        <div className={styles.headingTools}>
-          {data.years.length > 0 && (
-            <ExportButtons
-              name="Tax by year"
-              file={['tax-by-year']}
-              table={() => taxYearsTable(data.years)}
-            />
-          )}
-        </div>
+        {data.years.length > 0 && (
+          <ExportButtons
+            name="Tax by year"
+            file={['tax-by-year']}
+            table={() => taxYearsTable(data.years)}
+          />
+        )}
       </div>
       {data.years.length === 0 ? (
         <p className={styles.note}>No sale, dividend or tax in the ledger yet.</p>

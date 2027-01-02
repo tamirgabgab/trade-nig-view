@@ -43,15 +43,13 @@ export function EmployerShares() {
     <section id={SHARES_ID} className={styles.section} aria-label="Employer’s shares">
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Employer’s shares</h2>
-        <div className={styles.headingTools}>
-          {data !== undefined && data.awards.length > 0 && (
-            <ExportButtons
-              name="Employer’s shares"
-              file={['employer-shares']}
-              table={() => awardsTable(data.awards)}
-            />
-          )}
-        </div>
+        {data !== undefined && data.awards.length > 0 && (
+          <ExportButtons
+            name="Employer’s shares"
+            file={['employer-shares']}
+            table={() => awardsTable(data.awards)}
+          />
+        )}
       </div>
       <p className={styles.note}>
         RSU grants and ESPP purchases held with the trustee: in no account above, so nothing is

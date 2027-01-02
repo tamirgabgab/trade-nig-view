@@ -110,13 +110,11 @@ export function AllocationTab({ accounts }: { accounts: readonly LedgerAccount[]
             <h2 className={styles.heading}>
               By {label.toLowerCase()}: {money(data?.total, 'ILS')}
             </h2>
-            <div className={styles.headingTools}>
-              <ExportButtons
-                name="Allocation"
-                file={['allocation', dimension]}
-                table={() => allocationTable(rows, dimension)}
-              />
-            </div>
+            <ExportButtons
+              name="Allocation"
+              file={['allocation', dimension]}
+              table={() => allocationTable(rows, dimension)}
+            />
           </div>
           <table className={planner.table} aria-label={`Allocation by ${label.toLowerCase()}`}>
             <thead>

@@ -20,15 +20,13 @@ export function CashTable({
     <section className={styles.section} aria-label="Cash and balances">
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Cash and balances</h2>
-        <div className={styles.headingTools}>
-          {cash.length + balances.length > 0 && (
-            <ExportButtons
-              name="Cash and balances"
-              file={['cash-and-balances']}
-              table={() => cashTable(cash, balances, accountOf)}
-            />
-          )}
-        </div>
+        {cash.length + balances.length > 0 && (
+          <ExportButtons
+            name="Cash and balances"
+            file={['cash-and-balances']}
+            table={() => cashTable(cash, balances, accountOf)}
+          />
+        )}
       </div>
       <table className={planner.table} aria-label="Cash and balances">
         <thead>
