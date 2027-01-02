@@ -115,6 +115,12 @@ function Get-PidFile([string]$Path) {
     return $null
 }
 
+# Remove a PID file of this process only, never another's.
+function Remove-OwnPidFile([string]$Path) {
+    $own = Get-PidFile $Path
+    if ($own -and $own.Id -eq $PID) { Remove-Item $Path -ErrorAction SilentlyContinue }
+}
+
 function Stop-BackgroundBackend {
     $process = Get-PidFile $BackgroundPid
     if ($process) {
@@ -134,16 +140,17 @@ function Invoke-Restore([string[]]$BackupArgs) {
         Write-Host 'A backup is being put back in another window: finish it there first.' -ForegroundColor Yellow
         exit 1
     }
-    if (Get-PidFile $ForegroundPid) {
-        Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
-        exit 1
-    }
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
     Push-Location $BackendDir
     try {
-        # It holds the open app's PID file too: the accounts' task starts nothing beside that one,
-        # also a task that has run since before an update brought this lock. Its own tells the icon.
+        # Written before the check: the icon looks for it again once it wrote its own.
         Write-PidFile $RestorePid (Get-Process -Id $PID)
+        if (Get-PidFile $ForegroundPid) {
+            Write-Host 'ChartLab is open: close its window first, then run this again.' -ForegroundColor Yellow
+            exit 1
+        }
+        # The open app's too: the accounts' task starts nothing beside it, also a task that has run
+        # since before an update brought this lock.
         Write-PidFile $ForegroundPid (Get-Process -Id $PID)
         Stop-BackgroundBackend
         if (Test-Url 'http://127.0.0.1:8000/api/health') {
@@ -154,6 +161,7 @@ function Invoke-Restore([string[]]$BackupArgs) {
         exit $LASTEXITCODE
     } finally {
         Pop-Location
-        Remove-Item $RestorePid, $ForegroundPid -ErrorAction SilentlyContinue
+        Remove-OwnPidFile $RestorePid
+        Remove-OwnPidFile $ForegroundPid
     }
 }

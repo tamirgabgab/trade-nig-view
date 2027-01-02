@@ -14,7 +14,8 @@
 
 ## Decision (the user's, 2027-01-02)
 - **A lock for a restore and a rollback, for the task and for the desktop icon.** `Invoke-Restore` in `_common.ps1` writes `data\restore.pid` the way the backends write theirs: a process id and its start time,
-  so a window that was closed holds nothing. While it is held `dev.ps1` stops with a message (thrown, so the icon's window stays to be read), and a second restore refuses. The restore also holds the
+  so a window that was closed holds nothing. While it is held `dev.ps1` stops with a message (thrown, so the icon's window stays to be read), and a second restore refuses.
+  Each of the two writes its own file before it looks (the icon: again) for the other's, so the two never both go ahead. The restore also holds the
   open app's own `data\backend-foreground.pid`, which `agents-background.ps1` has always looked at: PowerShell reads a script once, so a task that runs since before the update that brought the lock would
   not know a new file. The task looks at it once more after it started a backend, for a restore (or the app) that began in between.
 - **Every limit in "Cut by", on the Capital split only.** `portfolio.admit`, the journal's `block` rows and the Risk card keep the first limit: `reason` is part of what a decision is, and a past row that changed

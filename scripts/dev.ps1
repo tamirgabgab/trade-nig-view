@@ -22,12 +22,16 @@ param([switch]$Open, [switch]$NoUpdate)
 $AppUrl = 'http://localhost:5173'
 $HealthUrl = 'http://127.0.0.1:8000/api/health'
 
-function Start-ChartLab {
-    $Host.UI.RawUI.WindowTitle = 'ChartLab - close this window to stop'
-
+function Assert-NoRestore {
     if (Get-PidFile $RestorePid) {
         throw 'A backup is being put back in another window. Finish it there, then open ChartLab again.'
     }
+}
+
+function Start-ChartLab {
+    $Host.UI.RawUI.WindowTitle = 'ChartLab - close this window to stop'
+
+    Assert-NoRestore
 
     # Another ChartLab window (its PID file): show it. Not by the addresses: the hidden backend
     # serves them too, and it gives way to this window (below).
@@ -41,6 +45,7 @@ function Start-ChartLab {
     # stopped, and it stays off while this window is open (its PID file).
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
     Write-PidFile $ForegroundPid (Get-Process -Id $PID)
+    Assert-NoRestore  # one that began since the first look
     Stop-BackgroundBackend
 
     # A ChartLab started another way (python -m app.serve in a terminal) answers still: use it.
@@ -148,8 +153,5 @@ try {
 } finally {
     # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
     # window closed) names a process that is gone: the background backend reads it as none.
-    $own = Get-PidFile $ForegroundPid
-    if ($own -and $own.Id -eq $PID) {
-        Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
-    }
+    Remove-OwnPidFile $ForegroundPid
 }
