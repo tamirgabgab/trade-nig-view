@@ -46,15 +46,18 @@ a frame of its own.
 
 ### Views
 
-- **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view; 6: the calendar). Every view
+- **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view; 6: the calendar, 9: the
+  Portfolio, 0: Today). On every page but the chart, **Today** and **Portfolio** stand after them; on the chart, which
+  needs the room, they are the rail's. Every view
   keeps its state while you are elsewhere: its tab, its profile, a run's results; a view's data is fetched again
   on return when it is old. The address names the place (`#/agents/accounts/long_term`: the view, its tab and,
   in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
   dialog or Agents panel first. Each view but the chart opens on its header: its title, its tabs, its `?`. Agents
   has seven tabs: **Home**, **Recommendations**, **Ranking**, **Accounts**, **Research agent**, **Paper agents** and
   **Reviews** (the Agents chapter).
-- **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board, Portfolio
-  Wall or Status): the open page's icon and name. A click opens a menu of the seven pages; the open one is ticked.
+- **Page** (after the views, while the Calendar, the Screener, the Watch board, the Wall or the Status is open): the open
+  page's icon and name. On Today and Portfolio, which the views already show, it says **More pages**. A click opens a menu
+  of the seven pages; the open one is ticked.
 - **The window's title:** on the chart, the symbol with its last price and the day's change (`NVDA 834.34 +2.85% ·
   ChartLab`), so the price is seen on the taskbar and in Alt+Tab; on a page, the page's name. Unread notifications
   put their number in front (`(3) …`), as on the bell. It never holds an amount or a holding of yours.
@@ -987,10 +990,10 @@ background: see [Settings](learn:guide-settings#chart).
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
   - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open today**
-    ([Today](#today)), **Open calendar** ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
+    ([Today](#today)), **Open portfolio** ([The real portfolio](learn:guide-portfolio)), **Open calendar** ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
 
   At first the rail pins **Watchlist**, **Data window**, **Alerts**, **Trade plan**, **Strategy**, **News**,
-  **Claude chat**, **Learn pages**, **Today** and **Calendar**, so it fits a 1280×800 window without scrolling.
+  **Claude chat**, **Learn pages**, **Today**, **Portfolio** and **Calendar**, so it fits a 1280×800 window without scrolling.
 ![The rail with its names, and More tabs open](img/rail-names.png)
 
 - **More tabs** (the `…` at the rail's foot): the buttons that are not pinned, by group; a pick opens the tab or the
@@ -1179,7 +1182,8 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
 
 ![Today](img/today.png)
 
-The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`) opens one page of what you have, what is
+**Today** after the views, the rail's **Open today** on the chart (or `Alt+Shift+0`, `Ctrl+K` › **Open today**, the
+address `#/today`) opens one page of what you have, what is
 ahead, and what changed in your own things since the last look, in cards with their rows and the page that holds the
 rest. A row opens where its item lives. Information, not advice.
 
@@ -1192,7 +1196,7 @@ What is, always shown (with no portfolio or goal yet, **Add an account** and **A
   **All**. It ends today: a transaction typed ahead is in the value above it, and a line says so. They are [the Performance tab's](learn:guide-portfolio#value-and-returns) own numbers, and the choice is kept.
   Then the ledger's transactions added since the last look, and the holdings that moved most (**Open portfolio**). A file
   you imported is one line, **Imported 84 transactions**, with its name and account; a click on it opens its
-  transactions. Claude reads the ledger only with Settings › Keys & privacy's switch on.
+  transactions. Of those you typed the newest 5 are shown, and **12 more transactions** opens the rest. Claude reads the ledger only with Settings › Keys & privacy's switch on.
 - **Coming up:** the next 14 days of what you hold (earnings, dividends' ex dates and splits; a Model portfolio holds
   nothing) and of the market: the days off and the half days of New York and Tel Aviv, the Bank of Israel's decisions,
   the main US releases and the tax dates. The nearest 8, and **Show 2 more** opens the rest. Lines under them say
@@ -1537,6 +1541,9 @@ A **Download CSV** button beside a table saves it as a file Excel opens as it is
 commas, CRLF line ends): the chart's bars, a backtest's trades and equity, the decision journal, a paper account's
 trades and journal, the alerts' log, the screener's results, the leaderboard and the ranking (the Planner's tables
 too, see its chapter).
+
+On the [Portfolio](learn:guide-portfolio#the-tables-in-a-file-or-in-excel) a second button, **Copy for Excel**, puts the same
+table on the clipboard, to be pasted into an open sheet.
 
 - **The rows on screen:** a filter or a sort on screen is the file's too (the journal's **Only** and **Tag**, the
   leaderboard's sector, the screener's order).

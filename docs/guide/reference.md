@@ -250,7 +250,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `Ctrl+K` | Open the command palette (symbols, actions, settings, what you saved, a calculator) |
 | Every view | `Ctrl+/` | Open or close the Claude chat |
 | Every view | `?` | Show keyboard shortcuts |
-| Every view | `Alt+Shift+1–9` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio |
+| Every view | `Alt+Shift+1–9` `Alt+Shift+0` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board, the Portfolio or (0) Today |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
 | Every view | `Alt+Q` | Quick look at the focused row’s symbol, or close it |
 | Every view | `Alt+Shift+M` | Hide or show your amounts |

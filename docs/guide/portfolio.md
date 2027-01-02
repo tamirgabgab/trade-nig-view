@@ -1,7 +1,7 @@
 # The real portfolio
 
-The **Portfolio** page (the rail's **Portfolio**, under **More tabs** until you pin it; `Alt+Shift+9`; the palette's
-**Open portfolio**) is a ledger of your real holdings: the accounts, every transaction, and what each account holds
+The **Portfolio** page (after the views on every page; on the chart, the rail's **Open portfolio**; `Alt+Shift+9`; the
+palette's **Open portfolio**) is a ledger of your real holdings: the accounts, every transaction, and what each account holds
 at its first-in-first-out cost. It is marked **Real**, apart from the paper accounts of the Agents view.
 
 You type the ledger or import it from your broker's CSV file. ChartLab never connects to a broker or a bank: no
@@ -17,7 +17,9 @@ mortgage; **Goals** the odds that it reaches an amount by a day.
 
 ## The headline
 
-Four numbers stand above every tab, and under them the days of the closes they use:
+Four numbers stand above every tab, and with them the days of the closes they use. On **Holdings** and **Performance** they
+are large, in shekels and percent. On the other tabs they are one line, the value in shekels and the rest in percent, so
+the tab starts higher; point at one for its shekels:
 
 - **Value**: the holdings and the cash today, in shekels at the newest Bank of Israel rate. Your
   [employer's shares](#shares-from-your-employer) are not in it; [Net worth](#net-worth) adds them.
@@ -34,6 +36,10 @@ The headline follows the account picked in **Account**, on the **Holdings**, **P
 other tabs are always of every real account together, so there the list is not shown and the headline says **All
 accounts** (**Every real account** when you also have a Model portfolio, which is never in it).
 
+**What is said of the numbers** (a holding with no price, a close or a dollar rate that is old, a fund counted by its
+basket) stands once under the headline, in orange, for every tab. A tab adds only what is its own. On Holdings,
+Performance and Decisions with one account picked, it is that account's.
+
 Each tab has its own address (`#/portfolio/income-tax`): Back returns to the tab before, and a tab can be bookmarked or
 opened in a second window.
 
@@ -43,6 +49,19 @@ nothing to show is not in the row.
 
 To show the page to someone without its amounts, press [**Hide
 amounts**](learn:guide-chart#the-right-end-of-the-toolbar) (`Alt+Shift+M`): the percents and the weights stay.
+
+## The tables in a file, or in Excel
+
+Nine tables have two buttons at the right of their heading: **Holdings**, **Employer's shares**, **Cash and balances** and
+**Transactions** (Holdings), the table of **Allocation**, **Each sale** (Decisions), and **Dividends received**, **Dividends
+expected** and **Tax by year** (Income & tax).
+
+- **Download CSV** saves the table [as a file Excel opens](learn:guide-chart#csv-files).
+- **Copy for Excel** puts it on the clipboard: click a cell of an open sheet and press `Ctrl+V`.
+
+Both have the rows on screen in their order (a filter of Transactions, a sort of Holdings), a column for each value with
+the API's English name, and every number at full precision. They are of your own money, so mind where they go: while
+**Hide amounts** is on they still have the full numbers, and the message after a copy says so. The phone has neither.
 
 ## Where a number comes from
 

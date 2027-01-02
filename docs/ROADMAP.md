@@ -1319,3 +1319,12 @@ Asked for by the user on 2027-01-01 ([PH_PLAN.md](PH_PLAN.md)): an installed app
 - [x] PH2 — The phone's frame, Today and Portfolio, and the installation (ADR 0321)
 - [x] PH3 — Chart, Alerts, Calendar and Markets for a finger (ADR 0322)
 - [x] PH4 — What was before what is ahead, the last look when the computer is off, and the close: a security review ([PH_REVIEW.md](PH_REVIEW.md)), the guide, one demo (ADR 0323)
+
+### Phase DP — The portfolio, day to day (planned 2027-01-02)
+Asked for by the user on 2027-01-02 ([DP_PLAN.md](DP_PLAN.md)): the real portfolio is easier to reach, to type into and to take out. Six rounds, each with its own questions first.
+- [x] DP1 — Today and Portfolio on every page, the headline in one line and its warnings once, nine tables to a file and to Excel, a shorter Today (ADR 0335)
+- [ ] DP2 — A purchase tried out: weight, concentration, rules, risk, fee, conversion, cash left
+- [ ] DP3 — Typing less, and a check against the bank's page
+- [ ] DP4 — The year ahead in amounts, and two alerts on the portfolio
+- [ ] DP5 — The ledger's history of changes, with putting one back
+- [ ] DP6 — A chart's pane folded and enlarged, and the close

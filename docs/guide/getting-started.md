@@ -82,7 +82,8 @@ the API dot in the top bar then ends in "(OFFLINE=1, fixtures only)". The bar sn
 ## The five views
 
 The buttons at the left of the top toolbar, after the ChartLab name, switch between the app's five views
-(`Alt+Shift+1` to `5`). Every view keeps its state while you are in another one: the chart its charts, a page its
+(`Alt+Shift+1` to `5`). **Today** and **Portfolio** stand after them on every page but the chart, where the rail on the
+right has them (`Alt+Shift+0` and `9`). Every view keeps its state while you are in another one: the chart its charts, a page its
 tab and its results.
 
 | View | What it is for | Chapter |

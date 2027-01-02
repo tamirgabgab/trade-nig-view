@@ -206,8 +206,8 @@ user's machine.
 - **Themes that follow Windows** (ER3, ADR 0229): the accent "Theme's own" by default (amber on Amber terminal,
   terracotta on Paper, blue elsewhere); Follow Windows switches between a day and a night preset of your choice as
   Windows does; two more presets, High contrast (text at 7:1) and True black (for OLED screens).
-- **Where am I** (ER4, ADR 0231): a chip after the views names the open page (Today, Calendar, Screener, Watch board,
-  Portfolio) and switches between them; Today shows what is new first and folds the rest into one line; an empty
+- **Where am I** (ER4, ADR 0231; DP1, ADR 0335): on every page but the chart Today and Portfolio stand after the views (the
+  chart's rail has them), and a chip names the other pages (Calendar, Screener, Watch board, Wall, Status) and switches between them; Today shows what is new first and folds the rest into one line; an empty
   Watch board or Portfolio shows its first step in the middle, under a sketch of the rows to come.
 - **The chart's extras** (ER5, ADR 0235): a chart's own background from its right-click menu, kept in the layout
   (As in Settings by default); a snapshot with the background under it, as the screen shows it (the camera menu's
@@ -376,6 +376,10 @@ user's machine.
   tab, for the account you pick; Holdings has each symbol's price, day, value, weight and gain, a total, headers that
   sort and a **Columns** menu, both kept; **Ledger health** is one line that opens; each tab has its own address
   (`#/portfolio/risk`).
+- **The portfolio within reach** (DP1, ADR 0335): Today and Portfolio stand after the views on every page (on the chart, in
+  the rail; `Alt+Shift+0` is Today); the four numbers are one line on the tabs that are about something else, and what is said
+  of them (an old price, a holding with none) stands once above the tabs; nine tables, Holdings to Each sale, have
+  **Download CSV** and **Copy for Excel** with the full numbers; Today folds the older transactions you typed.
 - **Hide amounts, and the portfolio seen** (QW5, ADR 0254): a button in the top bar, `Alt+Shift+M`, writes every amount
   and quantity of yours as `••••` on every page, until you press it again; percents, weights and market prices stay, and
   an exported file keeps the full numbers. Holdings has a **Map** beside its table (a square a holding, by value, coloured
@@ -1004,7 +1008,7 @@ user's machine.
 - One way to show a number (UX4, ADR 0105): at most 2 decimals everywhere (a price by its symbol's tick, statistics
   and the ₪/$ rate 3), the true minus and a sign on every change, dates as DD/MM/YYYY, gains and losses in the up
   and down colours on cards and tables, correlation in blue and orange. Every view opens on its header (title, tabs,
-  `?`), keeps its tab and results while you are elsewhere, and answers Ctrl+K, `?` and Alt+Shift+1 to 5; a render
+  `?`), keeps its tab and results while you are elsewhere, and answers Ctrl+K, `?` and Alt+Shift+1 to 9 and 0; a render
   error shows Try again instead of a blank page (UX5).
 - One meaning per word and flows that finish (UX6, ADR 0108): a saved leaderboard row leads to its recommendations
   or to an account, a blocked button says why before the click, empty screens have the button that acts, side
