@@ -57,11 +57,11 @@ test (section "Fixed"); design changes are written down for the user's decision 
    - "late" means two things (a run row written for a bar before the last cursor; a reconciliation fill written more
      than 2 minutes after the open): both glossaries say so.
 
-## Open: design questions for the user
+## Open: design questions for the user (all closed, 2027-01-02)
 
 1. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** "Cut by" named the first limit
    only. It names every one on the Capital split; the journal's rows and the Risk card keep the first.
-2. **The band's state goes to Claude.** `rec_<x>_band` (below, inside, above) places a record against a band drawn
+2. **Stays as it is (the user's decision, 2027-01-02).** **The band's state goes to Claude.** `rec_<x>_band` (below, inside, above) places a record against a band drawn
    from the models' out-of-sample and holdout returns. ADR 0098 sends the state and holds back the percentiles; the
    state is a coarse function of the holdout. Keep it, or send it only for bands built without the holdout.
 3. **Done (2027-01-01, AG9, [ADR 0330](adr/0330-an-agents-bars-start-where-its-first-run-read-them.md)).** A live run
@@ -74,7 +74,7 @@ test (section "Fixed"); design changes are written down for the user's decision 
 5. **Done (2027-01-01, AG10, [ADR 0331](adr/0331-the-backtests-numbers-are-recorded.md)).** The golden test compares the
    engine with its model, so a change to both passed. Six runs of `/backtest` are recorded (Day, a coin, every exit but
    ruin, priced orders, sizes and typed costs); they move only on purpose, by a command that shows before and after.
-6. **`FillCheck.assumed` is the slippage only.** With the half-spread or range slippage on, the engine's price also
+6. **Stays as it is (the user's decision, 2027-01-02).** **`FillCheck.assumed` is the slippage only.** With the half-spread or range slippage on, the engine's price also
    carries them, so the measured-against-assumed line is not exact then (accounts leave both off, so it is exact
    for them).
 7. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** A Close's expected value, always
@@ -83,7 +83,7 @@ test (section "Fixed"); design changes are written down for the user's decision 
    than the rule. The screen says the rule of the model's role (ADR 0259) and where it failed.
 9. **Done (2027-01-02, AG13, [ADR 0334](adr/0334-a-restore-keeps-every-backend-off.md)).** The accounts' task looks every
    minute and could start the hidden backend in the middle of a restore. A lock keeps it and the desktop icon off.
-10. **A symbol with no spread table at an agent's first run** reads the rolling table on each run (the old
+10. **Stays as it is (the user's decision, 2027-01-02).** **A symbol with no spread table at an agent's first run** reads the rolling table on each run (the old
     behaviour, for that symbol only), so its past fills can still be re-priced once its table fills. Freezing it
     when its table first appears would need the hash to accept a later addition.
 11. **Done (2027-01-02, AG12, [ADR 0333](adr/0333-hrps-ties-go-by-name.md)).** HRP's order of symbols whose
